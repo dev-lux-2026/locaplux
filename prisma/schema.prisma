@@ -69,6 +69,13 @@ model User {
   default_delivery_available Boolean?                   @default(true)
   lat                        Float?
   lng                        Float?
+  pickup_street              String?
+  pickup_number              String?
+  pickup_postal              String?
+  pickup_city                String?
+  pickup_country             String?
+  pickup_lat                 Float?
+  pickup_lng                 Float?
   deletedAt                  DateTime?                  @db.Timestamptz(6)
   addresses                  Address[]
   adminLogs                  AdminLog[]                 @relation("AdminLogs")

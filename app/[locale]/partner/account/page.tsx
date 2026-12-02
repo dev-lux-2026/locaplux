@@ -353,6 +353,68 @@ export default function PartnerAccountPage() {
             }
           />
         </section>
+        
+{/* SECTION — Adresse d'enlèvement / d'expédition */}
+        <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-gray-900">
+              Adresse d&apos;enlèvement et d&apos;expédition (optionnel)
+            </h2>
+            <p className="text-xs text-gray-500">
+              À remplir uniquement si votre dépôt ou point de retrait est
+              différent de votre adresse principale ci-dessus. Cette adresse
+              reste strictement confidentielle et n&apos;est jamais affichée aux
+              acheteurs avant la commande.
+            </p>
+          </div>
+
+          <input
+            className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+            placeholder="Rue du dépôt / point d'enlèvement"
+            value={partner.pickup_street || ""}
+            onChange={(e) =>
+              setPartner({ ...partner, pickup_street: e.target.value })
+            }
+          />
+
+          <div className="grid grid-cols-3 gap-4">
+            <input
+              className="border border-gray-300 p-2.5 rounded-lg text-sm"
+              placeholder="Numéro"
+              value={partner.pickup_number || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, pickup_number: e.target.value })
+              }
+            />
+
+            <input
+              className="border border-gray-300 p-2.5 rounded-lg text-sm"
+              placeholder="Code postal"
+              value={partner.pickup_postal || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, pickup_postal: e.target.value })
+              }
+            />
+
+            <input
+              className="border border-gray-300 p-2.5 rounded-lg text-sm"
+              placeholder="Ville"
+              value={partner.pickup_city || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, pickup_city: e.target.value })
+              }
+            />
+          </div>
+
+          <input
+            className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+            placeholder="Pays"
+            value={partner.pickup_country || ""}
+            onChange={(e) =>
+              setPartner({ ...partner, pickup_country: e.target.value })
+            }
+          />
+        </section>
 
         {/* SECTION — Paramètres de livraison */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">

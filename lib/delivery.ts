@@ -109,11 +109,26 @@ export async function calculateDeliveryForProduct(params: {
     };
   }
 
-  const partner = await prisma.user.findUnique({
+  // Récupération du vendeur (stocké sous partnerId)
+  const seller = await prisma.user.findUnique({
     where: { id: product.partnerId },
     select: {
+      id: true,
+      address: true,
+      street: true,
+      number: true,
+      postal: true,
+      city: true,
+      country: true,
       lat: true,
       lng: true,
+      pickup_street: true,
+      pickup_number: true,
+      pickup_postal: true,
+      pickup_city: true,
+      pickup_country: true,
+      pickup_lat: true,
+      pickup_lng: true,
       delivery_price_per_km: true,
       delivery_min_price: true,
       delivery_max_price: true,
@@ -122,15 +137,84 @@ export async function calculateDeliveryForProduct(params: {
     },
   });
 
-  if (!partner || partner.lat == null || partner.lng == null) {
+  if (!seller) {
     return {
       ok: false,
-      error: "Le partenaire n'a pas encore configuré son adresse d'expédition.",
+      error: "Vendeur introuvable.",
+      status: 404,
+    };
+  }
+
+  const pickupAddr = {
+    street: cleanStr(seller.pickup_street),
+    number: cleanStr(seller.pickup_number),
+    postal: cleanStr(seller.pickup_postal),
+    city: cleanStr(seller.pickup_city),
+    country: cleanStr(seller.pickup_country),
+  };
+
+  const hasPickupAddress = Boolean(
+    pickupAddr.street || pickupAddr.postal || pickupAddr.city
+  );
+
+  let sellerCoords: { lat: number; lng: number } | null = null;
+
+  if (hasPickupAddress) {
+    // 1. Priorité à l'adresse d'enlèvement / d'expédition du vendeur
+    if (seller.pickup_lat != null && seller.pickup_lng != null) {
+      sellerCoords = {
+        lat: Number(seller.pickup_lat),
+        lng: Number(seller.pickup_lng),
+      };
+    } else {
+      sellerCoords = await geocodeAddress(pickupAddr);
+      if (sellerCoords) {
+        await prisma.user
+          .update({
+            where: { id: seller.id },
+            data: {
+              pickup_lat: sellerCoords.lat,
+              pickup_lng: sellerCoords.lng,
+            },
+          })
+          .catch(() => {});
+      }
+    }
+  } else {
+    // 2. Repli sur l'adresse principale du vendeur
+    if (seller.lat != null && seller.lng != null) {
+      sellerCoords = { lat: Number(seller.lat), lng: Number(seller.lng) };
+    } else {
+      const mainAddr = {
+        street: cleanStr(seller.street) || cleanStr(seller.address),
+        number: cleanStr(seller.number),
+        postal: cleanStr(seller.postal),
+        city: cleanStr(seller.city),
+        country: cleanStr(seller.country),
+      };
+
+      sellerCoords = await geocodeAddress(mainAddr);
+      if (sellerCoords) {
+        await prisma.user
+          .update({
+            where: { id: seller.id },
+            data: { lat: sellerCoords.lat, lng: sellerCoords.lng },
+          })
+          .catch(() => {});
+      }
+    }
+  }
+
+  if (!sellerCoords) {
+    return {
+      ok: false,
+      error: "L'adresse d'expédition du vendeur n'est pas encore renseignée.",
       status: 400,
     };
   }
 
-  const user = userId
+  // Récupération de l'adresse du client / acheteur connecté
+  const buyer = userId
     ? await prisma.user.findUnique({
         where: { id: userId },
         select: {
@@ -156,14 +240,17 @@ export async function calculateDeliveryForProduct(params: {
         number: cleanStr(customAddress?.number),
         postal: cleanStr(customAddress?.postal),
         city: cleanStr(customAddress?.city),
-        country: cleanStr(customAddress?.country) || cleanStr(user?.country) || "Luxembourg",
+        country:
+          cleanStr(customAddress?.country) ||
+          cleanStr(buyer?.country) ||
+          "Luxembourg",
       }
     : {
-        street: cleanStr(user?.street),
-        number: cleanStr(user?.number),
-        postal: cleanStr(user?.postal),
-        city: cleanStr(user?.city),
-        country: cleanStr(user?.country),
+        street: cleanStr(buyer?.street),
+        number: cleanStr(buyer?.number),
+        postal: cleanStr(buyer?.postal),
+        city: cleanStr(buyer?.city),
+        country: cleanStr(buyer?.country),
       };
 
   if (!resolvedAddress.city && !resolvedAddress.postal) {
@@ -176,82 +263,80 @@ export async function calculateDeliveryForProduct(params: {
     };
   }
 
-  // Vérification des pays autorisés par le partenaire (si configuré)
+  // Vérification des pays autorisés par le vendeur (si configuré)
   if (
-    Array.isArray(partner.delivery_allowed_countries) &&
-    partner.delivery_allowed_countries.length > 0 &&
+    Array.isArray(seller.delivery_allowed_countries) &&
+    seller.delivery_allowed_countries.length > 0 &&
     resolvedAddress.country
   ) {
     const normalizedTarget = resolvedAddress.country.toLowerCase();
-    const allowed = partner.delivery_allowed_countries.some(
+    const allowed = seller.delivery_allowed_countries.some(
       (c) => c.trim().toLowerCase() === normalizedTarget
     );
     if (!allowed) {
       return {
         ok: false,
-        error: `Ce partenaire ne livre pas vers ${resolvedAddress.country}.`,
+        error: `Ce vendeur ne livre pas vers ${resolvedAddress.country}.`,
         status: 400,
       };
     }
   }
 
-  let coords: { lat: number; lng: number } | null = null;
+  let buyerCoords: { lat: number; lng: number } | null = null;
 
-  // Si on utilise l'adresse du compte et que lat/lng sont déjà en cache sur User
-  if (!hasCustom && user?.lat != null && user?.lng != null) {
-    coords = { lat: Number(user.lat), lng: Number(user.lng) };
+  if (!hasCustom && buyer?.lat != null && buyer?.lng != null) {
+    buyerCoords = { lat: Number(buyer.lat), lng: Number(buyer.lng) };
   } else {
-    coords = await geocodeAddress(resolvedAddress);
+    buyerCoords = await geocodeAddress(resolvedAddress);
 
-    // Mise en cache des coordonnées sur le profil User si c'est son adresse principale
-    if (!hasCustom && userId && coords) {
+    if (!hasCustom && userId && buyerCoords) {
       await prisma.user
         .update({
           where: { id: userId },
-          data: { lat: coords.lat, lng: coords.lng },
+          data: { lat: buyerCoords.lat, lng: buyerCoords.lng },
         })
         .catch(() => {});
     }
   }
 
-  if (!coords) {
+  if (!buyerCoords) {
     return {
       ok: false,
       error:
-        "Adresse introuvable. Vérifiez le code postal, la ville et le pays.",
+        "Adresse de livraison introuvable. Vérifiez le code postal, la ville et le pays.",
       status: 400,
     };
   }
 
   const distanceKm = haversine(
-    Number(partner.lat),
-    Number(partner.lng),
-    coords.lat,
-    coords.lng
+    sellerCoords.lat,
+    sellerCoords.lng,
+    buyerCoords.lat,
+    buyerCoords.lng
   );
 
   if (
-    partner.delivery_max_km != null &&
-    distanceKm > Number(partner.delivery_max_km)
+    seller.delivery_max_km != null &&
+    distanceKm > Number(seller.delivery_max_km)
   ) {
     return {
       ok: false,
       error: `Livraison impossible : distance de ${distanceKm.toFixed(
         1
-      )} km supérieure au rayon maximal du partenaire (${Number(
-        partner.delivery_max_km
+      )} km supérieure au rayon maximal du vendeur (${Number(
+        seller.delivery_max_km
       )} km).`,
       status: 400,
     };
   }
 
-  let price = distanceKm * Number(partner.delivery_price_per_km ?? 0.8);
+  let price = distanceKm * Number(seller.delivery_price_per_km ?? 0.8);
 
-  if (partner.delivery_min_price != null) {
-    price = Math.max(price, Number(partner.delivery_min_price));
+  if (seller.delivery_min_price != null) {
+    price = Math.max(price, Number(seller.delivery_min_price));
   }
-  if (partner.delivery_max_price != null) {
-    price = Math.min(price, Number(partner.delivery_max_price));
+  if (seller.delivery_max_price != null) {
+    price = Math.min(price, Number(seller.delivery_max_price));
   }
 
   const roundedDistance = Math.round(distanceKm * 10) / 10;
@@ -264,7 +349,7 @@ export async function calculateDeliveryForProduct(params: {
       price: roundedPrice,
       destinationLabel: formatDestinationLabel(resolvedAddress),
       address: resolvedAddress,
-      coords,
+      coords: buyerCoords,
     },
   };
 }
