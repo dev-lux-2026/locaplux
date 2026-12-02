@@ -26,8 +26,37 @@ export interface DeliveryQuoteResult {
   };
 }
 
+const COUNTRY_ALIASES: Record<string, string> = {
+  lu: "LU",
+  luxembourg: "LU",
+  luxemburg: "LU",
+  letzebuerg: "LU",
+  "lëtzebuerg": "LU",
+  fr: "FR",
+  france: "FR",
+  be: "BE",
+  belgique: "BE",
+  belgie: "BE",
+  "belgië": "BE",
+  belgium: "BE",
+  de: "DE",
+  allemagne: "DE",
+  deutschland: "DE",
+  germany: "DE",
+  nl: "NL",
+  "pays-bas": "NL",
+  nederland: "NL",
+  netherlands: "NL",
+};
+
 function cleanStr(val: unknown): string {
   return typeof val === "string" ? val.trim() : "";
+}
+
+function normalizeCountryCode(value: string): string {
+  const cleaned = value.trim().toLowerCase();
+  if (!cleaned) return "";
+  return COUNTRY_ALIASES[cleaned] ?? cleaned.toUpperCase();
 }
 
 export function formatDestinationLabel(addr: {
@@ -42,14 +71,9 @@ export function formatDestinationLabel(addr: {
   return [streetPart, cityPart, addr.country].filter(Boolean).join(", ");
 }
 
-async function geocodeAddress(addr: {
-  street?: string;
-  number?: string;
-  postal?: string;
-  city?: string;
-  country?: string;
-}): Promise<{ lat: number; lng: number } | null> {
-  const query = formatDestinationLabel(addr);
+async function geocodeSingleQuery(
+  query: string
+): Promise<{ lat: number; lng: number } | null> {
   if (!query) return null;
 
   try {
@@ -76,6 +100,27 @@ async function geocodeAddress(addr: {
   } catch {
     return null;
   }
+}
+
+async function geocodeAddress(addr: {
+  street?: string;
+  number?: string;
+  postal?: string;
+  city?: string;
+  country?: string;
+}): Promise<{ lat: number; lng: number } | null> {
+  const fullQuery = formatDestinationLabel(addr);
+  const fullResult = await geocodeSingleQuery(fullQuery);
+  if (fullResult) return fullResult;
+
+  const fallbackQuery = [addr.postal, addr.city, addr.country]
+    .filter(Boolean)
+    .join(", ");
+  if (fallbackQuery && fallbackQuery !== fullQuery) {
+    return geocodeSingleQuery(fallbackQuery);
+  }
+
+  return null;
 }
 
 export async function calculateDeliveryForProduct(params: {
@@ -169,15 +214,20 @@ export async function calculateDeliveryForProduct(params: {
     } else {
       sellerCoords = await geocodeAddress(pickupAddr);
       if (sellerCoords) {
-        await prisma.user
-          .update({
+        try {
+          await prisma.user.update({
             where: { id: seller.id },
             data: {
               pickup_lat: sellerCoords.lat,
               pickup_lng: sellerCoords.lng,
             },
-          })
-          .catch(() => {});
+          });
+        } catch (err) {
+          console.error(
+            "Erreur mise à jour coordonnées pickup vendeur:",
+            err
+          );
+        }
       }
     }
   } else {
@@ -195,12 +245,14 @@ export async function calculateDeliveryForProduct(params: {
 
       sellerCoords = await geocodeAddress(mainAddr);
       if (sellerCoords) {
-        await prisma.user
-          .update({
+        try {
+          await prisma.user.update({
             where: { id: seller.id },
             data: { lat: sellerCoords.lat, lng: sellerCoords.lng },
-          })
-          .catch(() => {});
+          });
+        } catch (err) {
+          console.error("Erreur mise à jour coordonnées vendeur:", err);
+        }
       }
     }
   }
@@ -213,7 +265,7 @@ export async function calculateDeliveryForProduct(params: {
     };
   }
 
-  // Récupération de l'adresse du client / acheteur connecté
+  // Récupération de l'adresse de l'acheteur connecté
   const buyer = userId
     ? await prisma.user.findUnique({
         where: { id: userId },
@@ -251,37 +303,8 @@ export async function calculateDeliveryForProduct(params: {
         number: cleanStr(buyer?.number),
         postal: cleanStr(buyer?.postal),
         city: cleanStr(buyer?.city),
-        country: cleanStr(buyer?.country),
+        country: cleanStr(buyer?.country) || "Luxembourg",
       };
-
-      const COUNTRY_ALIASES: Record<string, string> = {
-  lu: "LU",
-  luxembourg: "LU",
-  luxemburg: "LU",
-  letzebuerg: "LU",
-  "lëtzebuerg": "LU",
-  fr: "FR",
-  france: "FR",
-  be: "BE",
-  belgique: "BE",
-  belgie: "BE",
-  "belgië": "BE",
-  belgium: "BE",
-  de: "DE",
-  allemagne: "DE",
-  deutschland: "DE",
-  germany: "DE",
-  nl: "NL",
-  "pays-bas": "NL",
-  nederland: "NL",
-  netherlands: "NL",
-};
-
-function normalizeCountryCode(value: string): string {
-  const cleaned = value.trim().toLowerCase();
-  if (!cleaned) return "";
-  return COUNTRY_ALIASES[cleaned] ?? cleaned.toUpperCase();
-}
 
   if (!resolvedAddress.city && !resolvedAddress.postal) {
     return {
@@ -320,12 +343,14 @@ function normalizeCountryCode(value: string): string {
     buyerCoords = await geocodeAddress(resolvedAddress);
 
     if (!hasCustom && userId && buyerCoords) {
-      await prisma.user
-        .update({
+      try {
+        await prisma.user.update({
           where: { id: userId },
           data: { lat: buyerCoords.lat, lng: buyerCoords.lng },
-        })
-        .catch(() => {});
+        });
+      } catch (err) {
+        console.error("Erreur mise à jour coordonnées acheteur:", err);
+      }
     }
   }
 
