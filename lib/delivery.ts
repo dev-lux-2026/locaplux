@@ -253,6 +253,35 @@ export async function calculateDeliveryForProduct(params: {
         country: cleanStr(buyer?.country),
       };
 
+      const COUNTRY_ALIASES: Record<string, string> = {
+  lu: "LU",
+  luxembourg: "LU",
+  luxemburg: "LU",
+  letzebuerg: "LU",
+  "lëtzebuerg": "LU",
+  fr: "FR",
+  france: "FR",
+  be: "BE",
+  belgique: "BE",
+  belgie: "BE",
+  "belgië": "BE",
+  belgium: "BE",
+  de: "DE",
+  allemagne: "DE",
+  deutschland: "DE",
+  germany: "DE",
+  nl: "NL",
+  "pays-bas": "NL",
+  nederland: "NL",
+  netherlands: "NL",
+};
+
+function normalizeCountryCode(value: string): string {
+  const cleaned = value.trim().toLowerCase();
+  if (!cleaned) return "";
+  return COUNTRY_ALIASES[cleaned] ?? cleaned.toUpperCase();
+}
+
   if (!resolvedAddress.city && !resolvedAddress.postal) {
     return {
       ok: false,
@@ -269,9 +298,9 @@ export async function calculateDeliveryForProduct(params: {
     seller.delivery_allowed_countries.length > 0 &&
     resolvedAddress.country
   ) {
-    const normalizedTarget = resolvedAddress.country.toLowerCase();
+    const targetCode = normalizeCountryCode(resolvedAddress.country);
     const allowed = seller.delivery_allowed_countries.some(
-      (c) => c.trim().toLowerCase() === normalizedTarget
+      (c) => normalizeCountryCode(c) === targetCode
     );
     if (!allowed) {
       return {
