@@ -23,11 +23,11 @@ export default function ProfilePage() {
     number: "", // 👈 C'est cette ligne qui manquait au type du state
     postal: "",
     city: "",
-    country: "France",
+    country: "Luxembourg",
     shippingAddress: "",
     shippingPostal: "",
     shippingCity: "",
-    shippingCountry: "France",
+    shippingCountry: "Luxembourg",
   });
 
   // Synchronisation des données de session dès que l'utilisateur est connecté
@@ -39,11 +39,11 @@ export default function ProfilePage() {
         number: user.number || "", 
         postal: user.postal || "",
         city: user.city || "",
-        country: user.country || "France",
+        country: user.country || "Luxembourg",
         shippingAddress: user.shippingAddress || "",
         shippingPostal: user.shippingPostal || "",
         shippingCity: user.shippingCity || "",
-        shippingCountry: user.shippingCountry || "France",
+        shippingCountry: user.shippingCountry || "Luxembourg",
       });
     }
   }, [user]);
@@ -82,14 +82,21 @@ export default function ProfilePage() {
         throw new Error("Erreur lors de la sauvegarde côté serveur");
       }
 
-      // 🔄 2. Rafraîchissement à chaud du cookie NextAuth (évite d'avoir à se reconnecter)
+      // 🔄 2. Rafraîchissement à chaud du cookie NextAuth avec les données exactes renvoyées par la base
+      const data = await res.json();
+
       await update({
         ...session,
         user: {
           ...session?.user,
-          ...formData,
-          street: formData.address, // Mappe address vers street pour cohérence auth
-        }
+          phone: data.user.phone,
+          address: data.user.address,
+          street: data.user.street,
+          number: data.user.number,
+          postal: data.user.postal,
+          city: data.user.city,
+          country: data.user.country,
+        },
       });
 
       toast.success("Vos coordonnées ont été enregistrées avec succès !");
@@ -338,7 +345,7 @@ export default function ProfilePage() {
                 <p className="text-[15px] text-gray-800 mt-2 leading-relaxed">
                   {user?.number ? `${user.number}, ` : ""} {user?.street || user?.address}<br />
                   {user?.postal} {user?.city}<br />
-                  <span className="text-xs font-medium text-gray-500">{user?.country || "France"}</span>
+                  <span className="text-xs font-medium text-gray-500">{user?.country || "Luxembourg"}</span>
                 </p>
               ) : (
                 <p className="text-[14px] text-gray-400 italic mt-2">Aucune adresse enregistrée.</p>
@@ -351,7 +358,7 @@ export default function ProfilePage() {
                 <p className="text-[15px] text-gray-800 mt-2 leading-relaxed">
                   {user.shippingAddress}<br />
                   {user.shippingPostal} {user.shippingCity}<br />
-                  <span className="text-xs font-medium text-gray-500">{user.shippingCountry || "France"}</span>
+                  <span className="text-xs font-medium text-gray-500">{user.shippingCountry || "Luxembourg"}</span>
                 </p>
               ) : (user?.address || user?.street) ? (
                 <p className="text-[14px] text-gray-500 italic mt-2">Identique à l'adresse de facturation.</p>

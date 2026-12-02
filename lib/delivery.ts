@@ -218,6 +218,7 @@ export async function calculateDeliveryForProduct(params: {
     ? await prisma.user.findUnique({
         where: { id: userId },
         select: {
+          address: true,
           street: true,
           number: true,
           postal: true,
@@ -246,7 +247,7 @@ export async function calculateDeliveryForProduct(params: {
           "Luxembourg",
       }
     : {
-        street: cleanStr(buyer?.street),
+        street: cleanStr(buyer?.street) || cleanStr(buyer?.address),
         number: cleanStr(buyer?.number),
         postal: cleanStr(buyer?.postal),
         city: cleanStr(buyer?.city),
