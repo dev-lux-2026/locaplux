@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import Container from "@/components/Container";
 import { detectForbiddenContent } from "@/utils/messageFilterClient";
-import DeliveryPriceCalculator from "@/components/DeliveryPriceCalculator";
+import DeliveryPriceCalculator, {
+  DeliveryAddress,
+} from "@/components/DeliveryPriceCalculator";
 
 function formatCondition(rawCondition: string | null | undefined, locale: string) {
   const normalized = rawCondition === "like_new" ? "new" : rawCondition;
@@ -51,6 +53,14 @@ export default function ProductPage({
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
+  const [fulfillmentMode, setFulfillmentMode] = useState<"pickup" | "delivery">(
+    "delivery"
+  );
+  const [deliveryAddress, setDeliveryAddress] =
+    useState<DeliveryAddress | null>(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+
   const [unlocked, setUnlocked] = useState(false);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
 
@@ -58,7 +68,14 @@ export default function ProductPage({
     setActiveIndex(0);
     fetch(`/api/products/${id}`)
       .then((res) => res.json())
-      .then((data) => setProduct(data));
+      .then((data) => {
+        setProduct(data);
+        if (data?.pickup_available && !data?.delivery_available) {
+          setFulfillmentMode("pickup");
+        } else {
+          setFulfillmentMode("delivery");
+        }
+      });
   }, [id]);
 
   useEffect(() => {
@@ -93,6 +110,15 @@ export default function ProductPage({
   const images: string[] = Array.isArray(product.images) ? product.images : [];
   const mainImage = images[activeIndex] || images[0] || "/placeholder.jpg";
 
+  const canPickup = Boolean(product.pickup_available);
+  const canDeliver = Boolean(product.delivery_available);
+  const effectiveMode: "pickup" | "delivery" =
+    canPickup && canDeliver
+      ? fulfillmentMode
+      : canPickup
+      ? "pickup"
+      : "delivery";
+
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
@@ -101,14 +127,10 @@ export default function ProductPage({
   }
 
   async function startCheckout() {
+    setCheckoutLoading(true);
+    setCheckoutError("");
+
     try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject)
-      );
-
-      const clientLat = pos.coords.latitude;
-      const clientLng = pos.coords.longitude;
-
       const cart = [
         {
           id: product.id,
@@ -124,21 +146,31 @@ export default function ProductPage({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cart,
-          clientLat,
-          clientLng,
+          fulfillmentMode: effectiveMode,
+          customer: effectiveMode === "delivery" ? deliveryAddress : null,
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        alert(data.error || "Erreur lors du checkout");
+        setCheckoutError(
+          data.error || `Erreur lors du checkout (${res.status}).`
+        );
+        setCheckoutLoading(false);
+        return;
+      }
+
+      if (!data.url) {
+        setCheckoutError("URL de paiement manquante.");
+        setCheckoutLoading(false);
         return;
       }
 
       window.location.href = data.url;
-    } catch (err) {
-      alert("Impossible de récupérer votre position.");
+    } catch {
+      setCheckoutError("Erreur réseau lors de la préparation du paiement.");
+      setCheckoutLoading(false);
     }
   }
 
@@ -203,7 +235,7 @@ export default function ProductPage({
         setFiles(null);
         setSuccess(false);
       }, 1500);
-    } catch (err) {
+    } catch {
       setError("Erreur serveur.");
     }
 
@@ -280,26 +312,96 @@ export default function ProductPage({
           </div>
 
           <div className="flex gap-3 mt-2">
-            {product.pickup_available && (
+            {canPickup && (
               <span className="px-3 py-1 text-xs rounded-lg bg-green-100 text-green-700 border border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700">
                 Retrait disponible
               </span>
             )}
 
-            {product.delivery_available && (
+            {canDeliver && (
               <span className="px-3 py-1 text-xs rounded-lg bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
                 Livraison disponible
               </span>
             )}
           </div>
 
-          {product.delivery_available && (
-            <DeliveryPriceCalculator productId={product.id} />
+          {/* SÉLECTEUR RETRAIT SUR PLACE / LIVRAISON */}
+          {(canPickup || canDeliver) && (
+            <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-5 shadow-sm space-y-3">
+              <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
+                Mode de réception
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {canPickup && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFulfillmentMode("pickup");
+                      setCheckoutError("");
+                    }}
+                    className={`text-left p-3.5 rounded-xl border transition ${
+                      effectiveMode === "pickup"
+                        ? "border-black dark:border-white bg-gray-50 dark:bg-white/10"
+                        : "border-gray-200 dark:border-white/10 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm text-gray-900 dark:text-white">
+                        Retrait sur place
+                      </span>
+                      <span className="text-xs font-semibold text-green-600 dark:text-green-400">
+                        Gratuit (0 €)
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      À retirer directement chez le partenaire
+                    </p>
+                  </button>
+                )}
+
+                {canDeliver && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFulfillmentMode("delivery");
+                      setCheckoutError("");
+                    }}
+                    className={`text-left p-3.5 rounded-xl border transition ${
+                      effectiveMode === "delivery"
+                        ? "border-black dark:border-white bg-gray-50 dark:bg-white/10"
+                        : "border-gray-200 dark:border-white/10 opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-sm text-gray-900 dark:text-white">
+                        Livraison à domicile
+                      </span>
+                      <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
+                        Selon distance
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Calculé selon votre adresse de livraison
+                    </p>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {effectiveMode === "delivery" && canDeliver && (
+            <DeliveryPriceCalculator
+              productId={product.id}
+              onAddressChange={setDeliveryAddress}
+            />
           )}
 
           {/* ÉTAT */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">État du produit</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
+              État du produit
+            </h3>
             <p className="text-gray-700 dark:text-gray-300">
               {formatCondition(product.condition, locale)}
             </p>
@@ -307,7 +409,9 @@ export default function ProductPage({
 
           {/* POURQUOI CE PRIX */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Pourquoi ce prix ?</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
+              Pourquoi ce prix ?
+            </h3>
             <p className="text-gray-700 dark:text-gray-300">
               {product.reason ||
                 "Produit issu d’un showroom, d’un fond de stock ou d’une fin de série."}
@@ -316,7 +420,9 @@ export default function ProductPage({
 
           {/* LIVRAISON (statique) */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">Livraison</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
+              Livraison
+            </h3>
             <ul className="text-gray-700 dark:text-gray-300 text-sm space-y-1">
               <li>Livraison estimée : 2–4 jours ouvrés</li>
               <li>Emballage sécurisé</li>
@@ -326,21 +432,40 @@ export default function ProductPage({
 
           {/* CARACTÉRISTIQUES */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Caractéristiques</h3>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
+              Caractéristiques
+            </h3>
 
             <ul className="text-gray-700 dark:text-gray-300 text-sm space-y-2">
-              <li><strong>Marque :</strong> {product.brand || "Non spécifiée"}</li>
-              <li><strong>Référence :</strong> {product.reference || "Non spécifiée"}</li>
-              <li><strong>Catégorie :</strong> {product.category?.name}</li>
-              <li><strong>Dimensions :</strong> {product.dimensions || "Non spécifiées"}</li>
-              <li><strong>Matériaux :</strong> {product.materials || "Non spécifiés"}</li>
+              <li>
+                <strong>Marque :</strong> {product.brand || "Non spécifiée"}
+              </li>
+              <li>
+                <strong>Référence :</strong>{" "}
+                {product.reference || "Non spécifiée"}
+              </li>
+              <li>
+                <strong>Catégorie :</strong> {product.category?.name}
+              </li>
+              <li>
+                <strong>Dimensions :</strong>{" "}
+                {product.dimensions || "Non spécifiées"}
+              </li>
+              <li>
+                <strong>Matériaux :</strong>{" "}
+                {product.materials || "Non spécifiés"}
+              </li>
             </ul>
           </div>
 
           {/* DESCRIPTION */}
           <div>
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Description</h3>
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">{product.description}</p>
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
+              Description
+            </h3>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+              {product.description}
+            </p>
           </div>
 
           {/* BLOC DE CONFIANCE */}
@@ -353,20 +478,33 @@ export default function ProductPage({
           </div>
 
           {/* CTA */}
-          <div className="flex gap-4">
-            <button
-              className="flex-1 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 transition"
-              onClick={startCheckout}
-            >
-              Ajouter au panier
-            </button>
+          <div className="space-y-2">
+            <div className="flex gap-4">
+              <button
+                type="button"
+                disabled={checkoutLoading}
+                className="flex-1 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-50"
+                onClick={startCheckout}
+              >
+                {checkoutLoading
+                  ? "Préparation..."
+                  : effectiveMode === "pickup"
+                  ? "Commander (retrait sur place)"
+                  : "Commander avec livraison"}
+              </button>
 
-            <button
-              onClick={() => setShowModal(true)}
-              className="px-6 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
-            >
-              Contacter le partenaire
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowModal(true)}
+                className="px-6 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
+              >
+                Contacter le partenaire
+              </button>
+            </div>
+
+            {checkoutError && (
+              <p className="text-red-600 text-sm">{checkoutError}</p>
+            )}
           </div>
         </div>
       </div>
@@ -423,9 +561,7 @@ export default function ProductPage({
                   />
                 )}
 
-                {error && (
-                  <p className="text-red-600 text-sm mt-2">{error}</p>
-                )}
+                {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
 
                 <div className="flex justify-end gap-3 mt-4">
                   <button
@@ -467,23 +603,12 @@ export default function ProductPage({
             Aucun produit similaire.
           </p>
         ) : (
-          <div
-            className="
-              grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 
-              gap-6
-            "
-          >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
             {similar.map((p: any) => (
               <a
                 key={p.id}
                 href={`/product/${p.id}`}
-                className="
-                  border border-gray-200 dark:border-white/10 
-                  rounded-xl p-4 shadow-sm 
-                  bg-white dark:bg-[#18181A] 
-                  hover:shadow-xl hover:-translate-y-1 dark:hover:bg-white/5 
-                  transition cursor-pointer
-                "
+                className="border border-gray-200 dark:border-white/10 rounded-xl p-4 shadow-sm bg-white dark:bg-[#18181A] hover:shadow-xl hover:-translate-y-1 dark:hover:bg-white/5 transition cursor-pointer"
               >
                 <img
                   src={p.images?.[0] || "/placeholder.jpg"}

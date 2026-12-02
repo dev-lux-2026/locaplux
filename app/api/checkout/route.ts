@@ -4,7 +4,7 @@ import Stripe from "stripe";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { haversine } from "@/app/utils/haversine";
+import { calculateDeliveryForProduct } from "@/lib/delivery";
 
 const stripeSecret = process.env.STRIPE_SECRET_KEY;
 
@@ -15,151 +15,185 @@ if (!stripeSecret) {
 const stripe = new Stripe(stripeSecret);
 
 export async function POST(req: Request) {
-  // 🔐 Sécurisation : Récupération de l'utilisateur connecté (Acheteur)
-  const sessionUser = await getServerSession(authOptions);
+  try {
+    const sessionUser = await getServerSession(authOptions);
 
-  if (!sessionUser?.user?.id) {
-    return NextResponse.json({ error: "Non autorisé. Veuillez vous connecter." }, { status: 401 });
-  }
-
-  const buyerUserId = sessionUser.user.id;
-  const { cart, clientLat, clientLng, customer } = await req.json();
-
-  if (!cart || cart.length === 0) {
-    return NextResponse.json({ error: "Panier vide" }, { status: 400 });
-  }
-
-  if (!clientLat || !clientLng) {
-    return NextResponse.json(
-      { error: "Impossible de déterminer votre position" },
-      { status: 400 }
-    );
-  }
-
-  const line_items = [];
-  const item = cart;
-
-  // Récupération du produit avec son partnerId
-  const product = await prisma.product.findUnique({
-    where: { id: item.id },
-    select: {
-      id: true,
-      name: true,
-      prix_locaplux: true,
-      partnerId: true,
-      delivery_available: true,
+    if (!sessionUser?.user?.id) {
+      return NextResponse.json(
+        { error: "Non autorisé. Veuillez vous connecter." },
+        { status: 401 }
+      );
     }
-  });
 
-  if (!product) {
-    return NextResponse.json(
-      { error: `Produit introuvable : ${item.id}` },
-      { status: 404 }
-    );
-  }
+    const buyerUserId = sessionUser.user.id;
+    const body = await req.json();
+    const { cart, customer, fulfillmentMode } = body || {};
 
-  const productPrice = product.prix_locaplux || 0;
+    if (!Array.isArray(cart) || cart.length === 0) {
+      return NextResponse.json({ error: "Panier vide" }, { status: 400 });
+    }
 
-  line_items.push({
-    price_data: {
-      currency: "eur",
-      product_data: {
-        name: product.name,
-        images: item.images || [],
-      },
-      unit_amount: Math.round(productPrice * 100),
-    },
-    quantity: item.quantity,
-  });
+    const item = cart[0];
+    if (!item?.id) {
+      return NextResponse.json({ error: "Article invalide" }, { status: 400 });
+    }
 
-  let deliveryPrice = 0;
-  let distanceKm = 0;
-
-  if (product.delivery_available) {
-    const partner = await prisma.user.findUnique({
-      where: { id: product.partnerId },
+    const product = await prisma.product.findUnique({
+      where: { id: item.id },
       select: {
         id: true,
-        lat: true,
-        lng: true,
-        delivery_price_per_km: true,
-        delivery_min_price: true,
-        delivery_max_price: true,
-        delivery_max_km: true,
-      }
-    });
-
-    if (!partner || !partner.lat || !partner.lng) {
-      return NextResponse.json(
-        { error: "Le partenaire n'a pas d'adresse valide" },
-        { status: 400 }
-      );
-    }
-
-    distanceKm = haversine(
-      Number(partner.lat),
-      Number(partner.lng),
-      clientLat,
-      clientLng
-    );
-
-    if (partner.delivery_max_km && distanceKm > Number(partner.delivery_max_km)) {
-      return NextResponse.json(
-        { error: "Livraison impossible pour cette distance" },
-        { status: 400 }
-      );
-    }
-
-    deliveryPrice = distanceKm * Number(partner.delivery_price_per_km || 0.8);
-
-    if (partner.delivery_min_price)
-      deliveryPrice = Math.max(deliveryPrice, Number(partner.delivery_min_price));
-
-    if (partner.delivery_max_price)
-      deliveryPrice = Math.min(deliveryPrice, Number(partner.delivery_max_price));
-
-    line_items.push({
-      price_data: {
-        currency: "eur",
-        product_data: {
-          name: `Livraison (${distanceKm.toFixed(1)} km)`,
-        },
-        unit_amount: Math.round(deliveryPrice * 100),
+        name: true,
+        prix_locaplux: true,
+        partnerId: true,
+        pickup_available: true,
+        delivery_available: true,
       },
-      quantity: 1,
     });
-  }
 
-  try {
-    // ✅ Alignement parfait avec les colonnes de ton modèle "Order" Prisma
+    if (!product) {
+      return NextResponse.json(
+        { error: `Produit introuvable : ${item.id}` },
+        { status: 404 }
+      );
+    }
+
+    const requestedMode =
+      fulfillmentMode === "pickup" || fulfillmentMode === "delivery"
+        ? fulfillmentMode
+        : product.delivery_available
+        ? "delivery"
+        : "pickup";
+
+    if (requestedMode === "pickup" && !product.pickup_available) {
+      return NextResponse.json(
+        { error: "Le retrait sur place n'est pas disponible pour ce produit." },
+        { status: 400 }
+      );
+    }
+
+    if (requestedMode === "delivery" && !product.delivery_available) {
+      return NextResponse.json(
+        { error: "La livraison n'est pas disponible pour ce produit." },
+        { status: 400 }
+      );
+    }
+
+    const productPrice = Number(product.prix_locaplux || 0);
+    const quantity = Math.max(1, Number(item.quantity || 1));
+
+    const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+      {
+        price_data: {
+          currency: "eur",
+          product_data: {
+            name: product.name,
+            images: Array.isArray(item.images) ? item.images.slice(0, 8) : [],
+          },
+          unit_amount: Math.round(productPrice * 100),
+        },
+        quantity,
+      },
+    ];
+
+    let deliveryPrice = 0;
+    let orderAddress = {
+      street: customer?.street || null,
+      number: customer?.number || null,
+      postal: customer?.postal || null,
+      city: customer?.city || null,
+      country: customer?.country || null,
+    };
+
+    if (requestedMode === "delivery") {
+      const deliveryResult = await calculateDeliveryForProduct({
+        productId: product.id,
+        userId: buyerUserId,
+        customAddress: customer || null,
+      });
+
+      if (!deliveryResult.ok) {
+        return NextResponse.json(
+          { error: deliveryResult.error, code: deliveryResult.code },
+          { status: deliveryResult.status }
+        );
+      }
+
+      deliveryPrice = deliveryResult.quote.price;
+      orderAddress = {
+        street: deliveryResult.quote.address.street || null,
+        number: deliveryResult.quote.address.number || null,
+        postal: deliveryResult.quote.address.postal || null,
+        city: deliveryResult.quote.address.city || null,
+        country: deliveryResult.quote.address.country || null,
+      };
+
+      line_items.push({
+        price_data: {
+          currency: "eur",
+          product_data: {
+            name: `Livraison vers ${deliveryResult.quote.destinationLabel} (${deliveryResult.quote.distanceKm} km)`,
+          },
+          unit_amount: Math.round(deliveryPrice * 100),
+        },
+        quantity: 1,
+      });
+    } else {
+      // Retrait sur place : 0 € de livraison, adresse acheteur conservée depuis son profil
+      const buyer = await prisma.user.findUnique({
+        where: { id: buyerUserId },
+        select: {
+          street: true,
+          number: true,
+          postal: true,
+          city: true,
+          country: true,
+        },
+      });
+      if (buyer) {
+        orderAddress = {
+          street: buyer.street || null,
+          number: buyer.number || null,
+          postal: buyer.postal || null,
+          city: buyer.city || null,
+          country: buyer.country || null,
+        };
+      }
+    }
+
     const order = await prisma.order.create({
       data: {
-        userId: buyerUserId,          // Lié à l'acheteur connecté
-        partnerId: product.partnerId,  // Lié au vendeur
+        userId: buyerUserId,
+        partnerId: product.partnerId,
         status: "pending",
-        total: Math.round(productPrice + deliveryPrice), // Le total doit être un entier (Int)
-        street: customer?.street || null,
-        number: customer?.number || null,
-        postal: customer?.postal || null,
-        city: customer?.city || null,
-        country: customer?.country || null,
-      }
+        total: Math.round(productPrice * quantity + deliveryPrice),
+        street: orderAddress.street,
+        number: orderAddress.number,
+        postal: orderAddress.postal,
+        city: orderAddress.city,
+        country: orderAddress.country,
+      },
     });
+
+    const baseUrl =
+      process.env.NEXT_PUBLIC_URL ||
+      process.env.NEXTAUTH_URL ||
+      "http://localhost:3000";
 
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
       line_items,
       mode: "payment",
-      success_url: `${process.env.NEXT_PUBLIC_URL}/success`,
-      cancel_url: `${process.env.NEXT_PUBLIC_URL}/cancel`,
+      success_url: `${baseUrl}/success`,
+      cancel_url: `${baseUrl}/cancel`,
       metadata: {
         orderId: order.id,
+        fulfillmentMode: requestedMode,
       },
     });
 
     return NextResponse.json({ url: session.url });
-  } catch (orderError) {
-    console.error(orderError);
+  } catch (err) {
+    console.error("Erreur /api/checkout:", err);
     return NextResponse.json(
       { error: "Impossible de créer la commande" },
       { status: 500 }
