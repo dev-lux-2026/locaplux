@@ -1,202 +1,365 @@
 export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import prisma from "@/lib/prisma";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { calculateDeliveryForProduct } from "@/lib/delivery";
 
-const stripeSecret = process.env.STRIPE_SECRET_KEY;
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
-if (!stripeSecret) {
-  throw new Error("Missing STRIPE_SECRET_KEY environment variable");
-}
-
-const stripe = new Stripe(stripeSecret);
+type CheckoutItemInput = {
+  productId: string;
+  quantity: number;
+  deliveryMode?: "pickup" | "delivery";
+  deliveryPrice?: number;
+};
 
 export async function POST(req: Request) {
   try {
-    const sessionUser = await getServerSession(authOptions);
+    const body = await req.json();
 
-    if (!sessionUser?.user?.id) {
+    const rawItems: CheckoutItemInput[] = Array.isArray(body?.items)
+      ? body.items
+      : Array.isArray(body?.cart)
+      ? body.cart.map((c: any) => ({
+          productId: c.productId || c.id || c._id,
+          quantity: Number(c.quantity || 1),
+          deliveryMode: c.deliveryMode || "pickup",
+          deliveryPrice: Number(c.deliveryPrice || 0),
+        }))
+      : [];
+
+    const customer = body?.customer || {};
+    const {
+      firstName,
+      lastName,
+      email,
+      phone,
+      street,
+      number,
+      postal,
+      city,
+      country,
+    } = customer;
+
+    if (!rawItems.length) {
+      return NextResponse.json({ error: "Panier vide" }, { status: 400 });
+    }
+
+    if (!firstName || !lastName || !email || !phone) {
       return NextResponse.json(
-        { error: "Non autorisé. Veuillez vous connecter." },
+        { error: "Informations client incomplètes" },
+        { status: 400 }
+      );
+    }
+
+    // 1. Résoudre l'acheteur connecté (OrderBuyer -> Order.user)
+    let buyerUser = null;
+
+    if (body?.buyerId) {
+      buyerUser = await prisma.user.findUnique({
+        where: { id: String(body.buyerId) },
+      });
+    }
+
+    if (!buyerUser && email) {
+      buyerUser = await prisma.user.findUnique({
+        where: { email: String(email).trim().toLowerCase() },
+      });
+    }
+
+    if (!buyerUser) {
+      return NextResponse.json(
+        { error: "Compte acheteur introuvable. Veuillez vous reconnecter." },
         { status: 401 }
       );
     }
 
-    const buyerUserId = sessionUser.user.id;
-    const body = await req.json();
-    const { cart, customer, fulfillmentMode } = body || {};
+    // 2. Charger tous les produits et leurs partenaires (User) respectifs
+    const productIds = Array.from(
+      new Set(rawItems.map((i) => String(i.productId)).filter(Boolean))
+    );
 
-    if (!Array.isArray(cart) || cart.length === 0) {
-      return NextResponse.json({ error: "Panier vide" }, { status: 400 });
-    }
-
-    const item = cart[0];
-    if (!item?.id) {
-      return NextResponse.json({ error: "Article invalide" }, { status: 400 });
-    }
-
-    const product = await prisma.product.findUnique({
-      where: { id: item.id },
-      select: {
-        id: true,
-        name: true,
-        prix_locaplux: true,
-        partnerId: true,
-        pickup_available: true,
-        delivery_available: true,
-      },
+    const products = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      include: { partner: true },
     });
 
-    if (!product) {
-      return NextResponse.json(
-        { error: `Produit introuvable : ${item.id}` },
-        { status: 404 }
-      );
-    }
+    const productMap = new Map(products.map((p) => [p.id, p]));
 
-    const requestedMode =
-      fulfillmentMode === "pickup" || fulfillmentMode === "delivery"
-        ? fulfillmentMode
-        : product.delivery_available
-        ? "delivery"
-        : "pickup";
-
-    if (requestedMode === "pickup" && !product.pickup_available) {
-      return NextResponse.json(
-        { error: "Le retrait sur place n'est pas disponible pour ce produit." },
-        { status: 400 }
-      );
-    }
-
-    if (requestedMode === "delivery" && !product.delivery_available) {
-      return NextResponse.json(
-        { error: "La livraison n'est pas disponible pour ce produit." },
-        { status: 400 }
-      );
-    }
-
-    const productPrice = Number(product.prix_locaplux || 0);
-    const quantity = Math.max(1, Number(item.quantity || 1));
-
-    const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = [
-      {
-        price_data: {
-          currency: "eur",
-          product_data: {
-            name: product.name,
-            images: Array.isArray(item.images) ? item.images.slice(0, 8) : [],
-          },
-          unit_amount: Math.round(productPrice * 100),
-        },
-        quantity,
-      },
-    ];
-
-    let deliveryPrice = 0;
-    let orderAddress = {
-      street: customer?.street || null,
-      number: customer?.number || null,
-      postal: customer?.postal || null,
-      city: customer?.city || null,
-      country: customer?.country || null,
-    };
-
-    if (requestedMode === "delivery") {
-      const deliveryResult = await calculateDeliveryForProduct({
-        productId: product.id,
-        userId: buyerUserId,
-        customAddress: customer || null,
-      });
-
-      if (!deliveryResult.ok) {
+    for (const item of rawItems) {
+      const product = productMap.get(item.productId);
+      if (!product) {
         return NextResponse.json(
-          { error: deliveryResult.error, code: deliveryResult.code },
-          { status: deliveryResult.status }
+          { error: `Produit introuvable : ${item.productId}` },
+          { status: 400 }
         );
       }
 
-      deliveryPrice = deliveryResult.quote.price;
-      orderAddress = {
-        street: deliveryResult.quote.address.street || null,
-        number: deliveryResult.quote.address.number || null,
-        postal: deliveryResult.quote.address.postal || null,
-        city: deliveryResult.quote.address.city || null,
-        country: deliveryResult.quote.address.country || null,
-      };
+      if (!product.active) {
+        return NextResponse.json(
+          { error: `Le produit ${product.name} n'est plus disponible.` },
+          { status: 400 }
+        );
+      }
 
-      line_items.push({
-        price_data: {
-          currency: "eur",
-          product_data: {
-            name: `Livraison vers ${deliveryResult.quote.destinationLabel} (${deliveryResult.quote.distanceKm} km)`,
+      if (!product.partner?.stripeAccountId) {
+        return NextResponse.json(
+          {
+            error: `Le vendeur de « ${product.name} » n'est pas encore configuré pour recevoir des paiements.`,
           },
-          unit_amount: Math.round(deliveryPrice * 100),
-        },
-        quantity: 1,
-      });
-    } else {
-      // Retrait sur place : 0 € de livraison, adresse acheteur conservée depuis son profil
-      const buyer = await prisma.user.findUnique({
-        where: { id: buyerUserId },
-        select: {
-          street: true,
-          number: true,
-          postal: true,
-          city: true,
-          country: true,
-        },
-      });
-      if (buyer) {
-        orderAddress = {
-          street: buyer.street || null,
-          number: buyer.number || null,
-          postal: buyer.postal || null,
-          city: buyer.city || null,
-          country: buyer.country || null,
-        };
+          { status: 400 }
+        );
+      }
+
+      const mode = item.deliveryMode || "pickup";
+      if (mode === "pickup" && product.pickup_available === false) {
+        return NextResponse.json(
+          { error: `Retrait indisponible pour ${product.name}.` },
+          { status: 400 }
+        );
+      }
+      if (mode === "delivery" && product.delivery_available === false) {
+        return NextResponse.json(
+          { error: `Livraison indisponible pour ${product.name}.` },
+          { status: 400 }
+        );
       }
     }
 
-    const order = await prisma.order.create({
-      data: {
-        userId: buyerUserId,
-        partnerId: product.partnerId,
-        status: "pending",
-        total: Math.round(productPrice * quantity + deliveryPrice),
-        street: orderAddress.street,
-        number: orderAddress.number,
-        postal: orderAddress.postal,
-        city: orderAddress.city,
-        country: orderAddress.country,
-      },
+    // 3. Cumuler la quantité totale demandée par productId (pour la décrémentation atomique)
+    const totalQtyByProduct = new Map<string, number>();
+    for (const item of rawItems) {
+      const qty = Math.max(1, Number(item.quantity || 1));
+      totalQtyByProduct.set(
+        item.productId,
+        (totalQtyByProduct.get(item.productId) || 0) + qty
+      );
+    }
+
+    // 4. Regrouper les lignes du panier par vendeur (partnerId)
+    type PartnerBucket = {
+      partner: (typeof products)[number]["partner"];
+      items: Array<{
+        product: (typeof products)[number];
+        quantity: number;
+        unitPrice: number;
+        deliveryMode: "pickup" | "delivery";
+        deliveryPrice: number;
+      }>;
+    };
+
+    const bucketsByPartner = new Map<string, PartnerBucket>();
+
+    for (const item of rawItems) {
+      const product = productMap.get(item.productId)!;
+      const partnerId = product.partnerId;
+      const unitPrice = Math.round(
+        Number(product.prix_locaplux ?? product.prix_achat ?? 0)
+      );
+      const quantity = Math.max(1, Number(item.quantity || 1));
+      const deliveryMode: "pickup" | "delivery" =
+        item.deliveryMode === "delivery" ? "delivery" : "pickup";
+      const deliveryPrice =
+        deliveryMode === "delivery"
+          ? Math.max(0, Math.round(Number(item.deliveryPrice || 0)))
+          : 0;
+
+      if (!bucketsByPartner.has(partnerId)) {
+        bucketsByPartner.set(partnerId, {
+          partner: product.partner,
+          items: [],
+        });
+      }
+
+      bucketsByPartner.get(partnerId)!.items.push({
+        product,
+        quantity,
+        unitPrice,
+        deliveryMode,
+        deliveryPrice,
+      });
+    }
+
+    const partnerList = Array.from(bucketsByPartner.values());
+    const deliveringPartners = partnerList.filter((b) =>
+      b.items.some((i) => i.deliveryMode === "delivery")
+    );
+    const globalDeliveryFee = Math.max(
+      0,
+      Math.round(Number(body?.deliveryFee ?? 0))
+    );
+
+    // 5. Transaction atomique : décrémentation du stock + création d'une Order par vendeur
+    const createdOrders = await prisma.$transaction(async (tx) => {
+      for (const [productId, requiredQty] of totalQtyByProduct.entries()) {
+        const updated = await tx.product.updateMany({
+          where: {
+            id: productId,
+            active: true,
+            stock: { gte: requiredQty },
+          },
+          data: {
+            stock: { decrement: requiredQty },
+          },
+        });
+
+        if (updated.count === 0) {
+          const prod = productMap.get(productId);
+          throw new Error(`STOCK_UNAVAILABLE:${prod?.name || productId}`);
+        }
+      }
+
+      const orders = [];
+
+      for (const bucket of partnerList) {
+        const itemsSubtotal = bucket.items.reduce(
+          (sum, i) => sum + i.unitPrice * i.quantity,
+          0
+        );
+
+        let partnerDeliveryFee = bucket.items.reduce(
+          (sum, i) => sum + i.deliveryPrice,
+          0
+        );
+
+        if (
+          partnerDeliveryFee === 0 &&
+          globalDeliveryFee > 0 &&
+          deliveringPartners.length === 1 &&
+          deliveringPartners[0].partner.id === bucket.partner.id
+        ) {
+          partnerDeliveryFee = globalDeliveryFee;
+        }
+
+        const partnerGrossTotal = Math.round(itemsSubtotal + partnerDeliveryFee);
+
+        const allFree = bucket.items.every((i) => i.product.isFree);
+        const commissionRate = allFree
+          ? 0
+          : (bucket.partner as any).commissionRate ?? 0.12;
+
+        const commissionAmount =
+          Math.round(itemsSubtotal * commissionRate * 100) / 100;
+        const partnerAmount =
+          Math.round((partnerGrossTotal - commissionAmount) * 100) / 100;
+
+        const order = await tx.order.create({
+          data: {
+            user: { connect: { id: buyerUser.id } },
+            partner: { connect: { id: bucket.partner.id } },
+            total: partnerGrossTotal,
+            status: "pending",
+            commissionRate,
+            commissionAmount,
+            partnerAmount,
+            street: street || null,
+            number: number || null,
+            postal: postal || null,
+            city: city || null,
+            country: country || "Luxembourg",
+            items: {
+              create: bucket.items.map((i) => ({
+                product: { connect: { id: i.product.id } },
+                quantity: i.quantity,
+                price: i.unitPrice,
+              })),
+            },
+          },
+        });
+
+        orders.push({
+          order,
+          partner: bucket.partner,
+          items: bucket.items,
+          partnerDeliveryFee,
+        });
+      }
+
+      return orders;
     });
+
+    // 6. Construction des line_items Stripe pour tout le panier
+    const stripeLineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
+
+    for (const entry of createdOrders) {
+      for (const i of entry.items) {
+        const modeLabel =
+          i.deliveryMode === "delivery" ? "Livraison" : "Retrait sur place";
+        stripeLineItems.push({
+          price_data: {
+            currency: "eur",
+            product_data: {
+              name: `${i.product.name} (${modeLabel})`,
+            },
+            unit_amount: Math.round(i.unitPrice * 100),
+          },
+          quantity: i.quantity,
+        });
+      }
+
+      if (entry.partnerDeliveryFee > 0) {
+        stripeLineItems.push({
+          price_data: {
+            currency: "eur",
+            product_data: {
+              name: `Livraison — ${entry.partner.name || "Partenaire"}`,
+            },
+            unit_amount: Math.round(entry.partnerDeliveryFee * 100),
+          },
+          quantity: 1,
+        });
+      }
+    }
+
+    const orderIds = createdOrders.map((e) => e.order.id);
+    const transferGroup = `grp_${orderIds.join("_")}`.slice(0, 200);
 
     const baseUrl =
-      process.env.NEXT_PUBLIC_URL ||
       process.env.NEXTAUTH_URL ||
+      process.env.NEXT_PUBLIC_APP_URL ||
       "http://localhost:3000";
 
+    // 7. Session Stripe avec transfer_group (la ventilation par vendeur se fait au webhook)
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items,
       mode: "payment",
-      success_url: `${baseUrl}/success`,
-      cancel_url: `${baseUrl}/cancel`,
+      payment_method_types: ["card"],
+      customer_email: email,
       metadata: {
-        orderId: order.id,
-        fulfillmentMode: requestedMode,
+        orderIds: JSON.stringify(orderIds),
+        buyerId: buyerUser.id,
+        transferGroup,
       },
+      line_items: stripeLineItems,
+      payment_intent_data: {
+        transfer_group: transferGroup,
+        metadata: {
+          orderIds: JSON.stringify(orderIds),
+          buyerId: buyerUser.id,
+        },
+      },
+      success_url: `${baseUrl}/success?orderId=${orderIds[0]}&orders=${orderIds.join(",")}`,
+      cancel_url: `${baseUrl}/checkout?cancelled=true&orders=${orderIds.join(",")}`,
     });
 
-    return NextResponse.json({ url: session.url });
-  } catch (err) {
-    console.error("Erreur /api/checkout:", err);
-    return NextResponse.json(
-      { error: "Impossible de créer la commande" },
-      { status: 500 }
-    );
+    return NextResponse.json({
+      url: session.url,
+      orderIds,
+    });
+  } catch (err: any) {
+    if (
+      typeof err?.message === "string" &&
+      err.message.startsWith("STOCK_UNAVAILABLE:")
+    ) {
+      const productLabel = err.message.replace("STOCK_UNAVAILABLE:", "");
+      return NextResponse.json(
+        {
+          error: `Désolé, le stock disponible pour « ${productLabel} » vient d'être réservé par un autre acheteur.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    console.error("Checkout error:", err);
+    return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }

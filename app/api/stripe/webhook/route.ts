@@ -28,9 +28,35 @@ async function buffer(readable: ReadableStream<Uint8Array>) {
   return Buffer.concat(chunks);
 }
 
+function parseOrderIds(session: Stripe.Checkout.Session): string[] {
+  const rawList = session.metadata?.orderIds;
+  if (rawList) {
+    try {
+      const parsed = JSON.parse(rawList);
+      if (Array.isArray(parsed)) {
+        return parsed.map(String).filter(Boolean);
+      }
+    } catch {
+      return rawList
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  if (session.metadata?.orderId) {
+    return [String(session.metadata.orderId)];
+  }
+
+  return [];
+}
+
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || "stripe";
   const allowed = rateLimit(ip);
+  if (allowed === false) {
+    return NextResponse.json({ error: "Too many requests" }, { status: 429 });
+  }
 
   const buf = await buffer(req.body!);
   const signature = req.headers.get("stripe-signature")!;
@@ -48,98 +74,171 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  // 1) Paiement d'une commande
+  // 1) Paiement d'une commande (mono-vendeur ou multi-vendeurs)
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
+    const orderIds = parseOrderIds(session);
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id || null;
+    const transferGroup = session.metadata?.transferGroup || undefined;
 
-    const orderId = session.metadata?.orderId;
-    const paymentIntentId = session.payment_intent as string;
-
-    if (!orderId) {
-      return NextResponse.json({ error: "Missing orderId" }, { status: 400 });
+    if (!orderIds.length) {
+      return NextResponse.json({ error: "Missing orderId(s)" }, { status: 400 });
     }
 
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
+    let chargeId: string | undefined;
+    if (paymentIntentId) {
+      try {
+        const pi = await stripe.paymentIntents.retrieve(paymentIntentId);
+        if (typeof pi.latest_charge === "string") {
+          chargeId = pi.latest_charge;
+        }
+      } catch (err) {
+        console.error("Unable to retrieve PaymentIntent charge:", err);
+      }
+    }
+
+    const orders = await prisma.order.findMany({
+      where: { id: { in: orderIds } },
       include: {
         items: { include: { product: true } },
         partner: true,
       },
     });
 
-    if (!order) {
+    if (!orders.length) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    for (const item of order.items) {
-      const newStock = item.product.stock - item.quantity;
+    for (const order of orders) {
+      // Idempotence : ne traiter que les commandes encore en attente ("pending")
+      if (order.status !== "pending") {
+        continue;
+      }
 
-      await prisma.product.update({
-        where: { id: item.productId },
+      const itemsSubtotal = order.items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
+
+      const orderTotal = Math.round(
+        typeof order.total === "number" && order.total >= itemsSubtotal
+          ? order.total
+          : itemsSubtotal
+      );
+
+      const commissionRate =
+        order.commissionRate ?? order.partner.commissionRate ?? 0.12;
+
+      const commissionAmount =
+        order.commissionAmount ??
+        Math.round(itemsSubtotal * commissionRate * 100) / 100;
+
+      const partnerAmount =
+        order.partnerAmount ??
+        Math.round((orderTotal - commissionAmount) * 100) / 100;
+
+      // Ventilation Stripe individuelle vers CE vendeur uniquement
+      const partnerAmountCents = Math.round(partnerAmount * 100);
+      if (partnerAmountCents > 0 && order.partner?.stripeAccountId) {
+        await stripe.transfers.create(
+          {
+            amount: partnerAmountCents,
+            currency: "eur",
+            destination: order.partner.stripeAccountId,
+            ...(transferGroup ? { transfer_group: transferGroup } : {}),
+            ...(chargeId ? { source_transaction: chargeId } : {}),
+            metadata: {
+              orderId: order.id,
+              partnerId: order.partnerId,
+            },
+          },
+          {
+            idempotencyKey: `transfer_order_${order.id}`,
+          }
+        );
+      }
+
+      const updatedOrder = await prisma.order.update({
+        where: { id: order.id },
         data: {
-          stock: Math.max(newStock, 0),
-          active: newStock > 0,
+          paidAt: new Date(),
+          paymentIntentId,
+          total: orderTotal,
+          commissionRate,
+          commissionAmount,
+          partnerAmount,
+        },
+      });
+
+      await prisma.commission.create({
+        data: {
+          orderId: updatedOrder.id,
+          partnerId: updatedOrder.partnerId,
+          commissionRate,
+          commissionAmount,
+        },
+      });
+
+      const vatRate = 0.17;
+      const vat = Math.round(commissionAmount * vatRate * 100) / 100;
+      const totalInvoice = Math.round((commissionAmount + vat) * 100) / 100;
+
+      await prisma.invoice.create({
+        data: {
+          partnerId: updatedOrder.partnerId,
+          type: "commission",
+          amount: commissionAmount,
+          vat,
+          total: totalInvoice,
+          createdAt: new Date(),
+          paid: true,
+          metadata: {
+            orderId: updatedOrder.id,
+            paymentIntentId,
+          },
         },
       });
     }
 
-    const recalculatedTotal = order.items.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0
-    );
+    return NextResponse.json({ received: true });
+  }
 
-    const commissionRate =
-      order.commissionRate ?? order.partner.commissionRate ?? 0.12;
+  // 1b) Session expirée -> restitution du stock uniquement des commandes encore en attente
+  if (event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orderIds = parseOrderIds(session);
 
-    const commissionAmount =
-      order.commissionAmount ??
-      Math.round(recalculatedTotal * commissionRate * 100) / 100;
+    if (orderIds.length > 0) {
+      await prisma.$transaction(async (tx) => {
+        const pendingOrders = await tx.order.findMany({
+          where: {
+            id: { in: orderIds },
+            status: "pending",
+          },
+          include: { items: true },
+        });
 
-    const partnerAmount =
-      order.partnerAmount ??
-      Math.round((recalculatedTotal - commissionAmount) * 100) / 100;
+        for (const order of pendingOrders) {
+          for (const item of order.items) {
+            await tx.product.update({
+              where: { id: item.productId },
+              data: {
+                stock: { increment: item.quantity },
+                active: true,
+              },
+            });
+          }
 
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: {
-        status: "confirmed",
-        paidAt: new Date(),
-        paymentIntentId,
-        total: recalculatedTotal,
-        commissionRate,
-        commissionAmount,
-        partnerAmount,
-      },
-    });
-
-    await prisma.commission.create({
-      data: {
-        orderId: updatedOrder.id,
-        partnerId: updatedOrder.partnerId,
-        commissionRate,
-        commissionAmount,
-      },
-    });
-
-    const vatRate = 0.17;
-    const vat = Math.round(commissionAmount * vatRate * 100) / 100;
-    const totalInvoice = commissionAmount + vat;
-
-    await prisma.invoice.create({
-      data: {
-        partnerId: updatedOrder.partnerId,
-        type: "commission",
-        amount: commissionAmount,
-        vat,
-        total: totalInvoice,
-        createdAt: new Date(),
-        paid: true,
-        metadata: {
-          orderId: updatedOrder.id,
-          paymentIntentId,
-        },
-      },
-    });
+          await tx.order.update({
+            where: { id: order.id },
+            data: { status: "cancelled" },
+          });
+        }
+      });
+    }
 
     return NextResponse.json({ received: true });
   }

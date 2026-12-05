@@ -3,55 +3,60 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
+import {
+  CartItem,
+  getCart,
+  saveCart,
+  getCartSubtotal,
+  getCartDeliveryTotal,
+  getCartGrandTotal,
+} from "@/lib/cart";
+
+function getRowKey(item: CartItem, index: number) {
+  return item.cartItemKey || `${item.id || item._id || "item"}-${index}`;
+}
 
 export default function CartPage() {
   const router = useRouter();
 
-  const [cart, setCart] = useState<any[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Charger le panier depuis localStorage
   useEffect(() => {
-    const stored = localStorage.getItem("cart");
-    if (stored) {
-      setCart(JSON.parse(stored));
-    }
+    setCart(getCart());
     setLoading(false);
   }, []);
 
-  // Sauvegarder le panier
-  const saveCart = (updated: any[]) => {
+  const persistCart = (updated: CartItem[]) => {
     setCart(updated);
-    localStorage.setItem("cart", JSON.stringify(updated));
+    saveCart(updated);
   };
 
-  // Modifier quantité
-  const updateQuantity = (id: string, delta: number) => {
-    const updated = cart.map((item) => {
-      if (item.id === id) {
-        const newQty = Math.min(
-          Math.max(1, item.quantity + delta),
-          item.stock // quantité max = stock
-        );
+  const updateQuantity = (rowKey: string, delta: number) => {
+    const updated = cart.map((item, idx) => {
+      if (getRowKey(item, idx) === rowKey) {
+        const maxStock =
+          typeof (item as any).stock === "number" && (item as any).stock > 0
+            ? (item as any).stock
+            : 99;
+        const newQty = Math.min(Math.max(1, item.quantity + delta), maxStock);
         return { ...item, quantity: newQty };
       }
       return item;
     });
-    saveCart(updated);
+    persistCart(updated);
   };
 
-  // Supprimer un produit
-  const removeItem = (id: string) => {
-    const updated = cart.filter((item) => item.id !== id);
-    saveCart(updated);
+  const removeItem = (rowKey: string) => {
+    const updated = cart.filter((item, idx) => getRowKey(item, idx) !== rowKey);
+    persistCart(updated);
   };
 
   if (loading) return <p className="py-10 text-center">Chargement...</p>;
 
-  const subtotal = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0
-  );
+  const subtotal = getCartSubtotal(cart);
+  const deliveryTotal = getCartDeliveryTotal(cart);
+  const grandTotal = getCartGrandTotal(cart);
 
   const goToCheckout = () => {
     if (cart.length === 0) return;
@@ -61,112 +66,157 @@ export default function CartPage() {
   return (
     <Container>
       <div className="py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
-
         {/* LISTE PRODUITS */}
         <div className="lg:col-span-2 space-y-6">
-          <h1 className="text-3xl font-semibold text-gray-900 mb-4">
+          <h1 className="text-3xl font-semibold text-gray-900 dark:text-white mb-4">
             Votre panier
           </h1>
 
           {cart.length === 0 && (
-            <p className="text-gray-600">Votre panier est vide.</p>
+            <p className="text-gray-600 dark:text-gray-400">
+              Votre panier est vide.
+            </p>
           )}
 
-          {cart.map((item) => (
-            <div
-              key={item.id}
-              className="flex gap-5 bg-white border border-gray-200 rounded-2xl p-5 shadow-sm"
-            >
-              {/* IMAGE */}
-              <div className="w-32 h-32 rounded-xl overflow-hidden bg-gray-100">
-                <img
-                  src={item.images?.[0]}
-                  className="w-full h-full object-cover"
-                  alt={item.name}
-                />
-              </div>
+          {cart.map((item, index) => {
+            const rowKey = getRowKey(item, index);
+            const imgSrc =
+              (item as any).images?.[0] || item.image || "/placeholder.jpg";
+            const isPickup = item.deliveryMode !== "delivery";
+            const lineDelivery = isPickup ? 0 : Number(item.deliveryPrice || 0);
 
-              {/* INFO */}
-              <div className="flex-1 flex flex-col justify-between">
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    {item.name}
-                  </h2>
-
-                  <p className="text-gray-700 mt-1">{item.price} €</p>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    État : {item.condition}
-                  </p>
-
-                  <p className="text-sm text-gray-500">
-                    Référence : {item.reference}
-                  </p>
-
-                  <p className="text-xs text-gray-400 mt-1">
-                    Stock disponible : {item.stock}
-                  </p>
-                </div>
-
-                {/* QUANTITÉ */}
-                <div className="flex items-center gap-3 mt-4">
-                  <button
-                    onClick={() => updateQuantity(item.id, -1)}
-                    className="w-8 h-8 flex items-center justify-center border border-gray-300 rounded-lg hover:bg-gray-100 transition"
-                  >
-                    –
-                  </button>
-
-                  <span className="w-10 text-center font-medium text-gray-900">
-                    {item.quantity}
-                  </span>
-
-                  <button
-                    onClick={() => updateQuantity(item.id, +1)}
-                    className="w-8 h-8 flex items-center justify-center border border-gray-300 rounded-lg hover:bg-gray-100 transition"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-
-              {/* SUPPRIMER */}
-              <button
-                onClick={() => removeItem(item.id)}
-                className="text-gray-400 hover:text-red-500 transition"
+            return (
+              <div
+                key={rowKey}
+                className="flex gap-5 bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-5 shadow-sm"
               >
-                ✕
-              </button>
-            </div>
-          ))}
+                {/* IMAGE */}
+                <div className="w-32 h-32 rounded-xl overflow-hidden bg-gray-100 dark:bg-[#1F1F22] shrink-0">
+                  <img
+                    src={imgSrc}
+                    className="w-full h-full object-cover"
+                    alt={item.name}
+                  />
+                </div>
+
+                {/* INFO */}
+                <div className="flex-1 flex flex-col justify-between">
+                  <div>
+                    <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                      {item.name}
+                    </h2>
+
+                    <p className="text-gray-700 dark:text-gray-300 mt-1">
+                      {item.price} € × {item.quantity} ={" "}
+                      <strong>{item.price * item.quantity} €</strong>
+                    </p>
+
+                    <div className="mt-2 text-xs">
+                      {isPickup ? (
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 font-medium">
+                          Retrait sur place — 0 €
+                        </span>
+                      ) : (
+                        <div className="space-y-0.5 text-gray-600 dark:text-gray-400">
+                          <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 font-medium">
+                            Livraison — {lineDelivery} €
+                          </span>
+                          {item.deliveryLabel && (
+                            <p className="pt-1">Adresse : {item.deliveryLabel}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {(item as any).condition && (
+                      <p className="text-sm text-gray-500 mt-2">
+                        État : {(item as any).condition}
+                      </p>
+                    )}
+
+                    {(item as any).reference && (
+                      <p className="text-sm text-gray-500">
+                        Référence : {(item as any).reference}
+                      </p>
+                    )}
+
+                    {typeof (item as any).stock === "number" && (
+                      <p className="text-xs text-gray-400 mt-1">
+                        Stock disponible : {(item as any).stock}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* QUANTITÉ */}
+                  <div className="flex items-center gap-3 mt-4">
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(rowKey, -1)}
+                      className="w-8 h-8 flex items-center justify-center border border-gray-300 dark:border-white/20 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                    >
+                      –
+                    </button>
+
+                    <span className="w-10 text-center font-medium text-gray-900 dark:text-white">
+                      {item.quantity}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={() => updateQuantity(rowKey, +1)}
+                      className="w-8 h-8 flex items-center justify-center border border-gray-300 dark:border-white/20 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* SUPPRIMER */}
+                <button
+                  type="button"
+                  onClick={() => removeItem(rowKey)}
+                  className="text-gray-400 hover:text-red-500 transition self-start"
+                  aria-label="Supprimer l'article"
+                >
+                  ✕
+                </button>
+              </div>
+            );
+          })}
         </div>
 
         {/* RÉSUMÉ */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm h-fit">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
             Résumé de commande
           </h2>
 
-          <div className="space-y-2 text-gray-700">
+          <div className="space-y-2 text-gray-700 dark:text-gray-300">
             <p className="flex justify-between">
-              <span>Sous-total</span>
+              <span>Sous-total articles</span>
               <span>{subtotal} €</span>
             </p>
 
-            <p className="flex justify-between text-sm text-gray-500">
-              <span>Livraison estimée</span>
+            <p className="flex justify-between">
+              <span>Frais de livraison / retrait</span>
+              <span>{deliveryTotal === 0 ? "0 €" : `${deliveryTotal} €`}</span>
+            </p>
+
+            <p className="flex justify-between text-xs text-gray-500">
+              <span>Délai indicatif</span>
               <span>2–4 jours ouvrés</span>
             </p>
 
-            <hr className="my-3" />
+            <hr className="my-3 border-gray-200 dark:border-white/10" />
 
-            <p className="flex justify-between text-lg font-semibold text-gray-900">
+            <p className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white">
               <span>Total</span>
-              <span>{subtotal} €</span>
+              <span>{grandTotal} €</span>
             </p>
           </div>
 
           <button
+            type="button"
             onClick={goToCheckout}
             disabled={cart.length === 0}
             className="w-full mt-6 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition"

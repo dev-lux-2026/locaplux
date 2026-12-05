@@ -1,19 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Container from "@/components/Container";
+import { getCart, CartItem } from "@/lib/cart";
 
 export default function CheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [cart, setCart] = useState<any[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const [delivery, setDelivery] = useState<number | null>(null);
+  const [delivery, setDelivery] = useState<number>(0);
   const [distance, setDistance] = useState<number | null>(null);
+  const [calculatingDelivery, setCalculatingDelivery] = useState(false);
+
+  const [buyerId, setBuyerId] = useState<string | null>(null);
+  const [buyerCoords, setBuyerCoords] = useState<{
+    lat?: number | null;
+    lng?: number | null;
+  }>({});
 
   const [customer, setCustomer] = useState({
     firstName: "",
@@ -28,88 +36,162 @@ export default function CheckoutPage() {
   });
 
   /* ------------------------------------------------------ */
-  /* LOAD CART                                              */
+  /* LOAD CART + CONNECTED USER PROFILE                     */
   /* ------------------------------------------------------ */
   useEffect(() => {
-    const stored = localStorage.getItem("cart");
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      setCart(parsed);
+    const parsed = getCart();
+    setCart(parsed);
 
-      if (!parsed || parsed.length === 0) {
-        router.push("/cart");
-      }
-    } else {
+    if (!parsed || parsed.length === 0) {
       router.push("/cart");
+      return;
     }
+
+    // Pré-remplissage depuis l'utilisateur connecté si disponible
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((session) => {
+        const user = session?.user;
+        if (!user) return;
+
+        if (user.id) setBuyerId(user.id);
+        setBuyerCoords({
+          lat: typeof user.lat === "number" ? user.lat : null,
+          lng: typeof user.lng === "number" ? user.lng : null,
+        });
+
+        const fullName = (user.name || "").trim();
+        const parts = fullName ? fullName.split(/\s+/) : [];
+        const firstName = user.firstName || parts[0] || "";
+        const lastName = user.lastName || parts.slice(1).join(" ") || "";
+
+        setCustomer((prev) => ({
+          ...prev,
+          firstName: prev.firstName || firstName,
+          lastName: prev.lastName || lastName,
+          email: prev.email || user.email || "",
+          phone: prev.phone || user.phone || "",
+          street: prev.street || user.street || "",
+          number: prev.number || user.number || "",
+          postal: prev.postal || user.postal || "",
+          city: prev.city || user.city || "",
+          country: prev.country || user.country || "Luxembourg",
+        }));
+      })
+      .catch(() => {
+        // Ignore si l'endpoint session n'est pas à cette URL
+      });
   }, [router]);
 
   /* ------------------------------------------------------ */
-  /* CALCULATE DELIVERY PRICE (AUTO)                        */
+  /* CALCULATE DELIVERY PRICE (NO BLOCKING GEOLOCATION)     */
   /* ------------------------------------------------------ */
-  useEffect(() => {
-    if (cart.length === 0) return;
+  const refreshDelivery = useCallback(
+    async (currentCart: CartItem[], addr: typeof customer) => {
+      if (currentCart.length === 0) {
+        setDelivery(0);
+        setDistance(null);
+        return;
+      }
 
-    async function calculateDelivery() {
+      const hasDeliveryItem = currentCart.some(
+        (item) => item.deliveryMode === "delivery"
+      );
+
+      // Si tout le panier est en retrait sur place, la livraison est à 0 €
+      if (!hasDeliveryItem) {
+        setDelivery(0);
+        setDistance(null);
+        return;
+      }
+
+      // Si aucune adresse n'est encore saisie, on garde le tarif déjà stocké sur les articles si présent
+      const hasAnyAddress =
+        addr.street.trim() || addr.postal.trim() || addr.city.trim();
+      const storedDelivery = currentCart.reduce((sum, item) => {
+        if (item.deliveryMode === "delivery") {
+          return sum + Number(item.deliveryPrice || 0);
+        }
+        return sum;
+      }, 0);
+
+      if (!hasAnyAddress) {
+        setDelivery(storedDelivery);
+        return;
+      }
+
+      setCalculatingDelivery(true);
       try {
-        // 1) Position client
-        const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-          navigator.geolocation.getCurrentPosition(resolve, reject)
-        );
-
-        const clientLat = pos.coords.latitude;
-        const clientLng = pos.coords.longitude;
-
-        // 2) Appel API checkout (mode "preview")
         const res = await fetch("/api/checkout/preview", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            cart,
-            clientLat,
-            clientLng,
+            cart: currentCart,
+            address: addr,
           }),
         });
 
-        const data = await res.json();
-
-        if (!res.ok) {
-          setError(data.error || "Erreur lors du calcul de la livraison");
-          return;
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.delivery) {
+          setDelivery(Number(data.delivery.price ?? storedDelivery));
+          setDistance(
+            typeof data.delivery.distanceKm === "number"
+              ? data.delivery.distanceKm
+              : null
+          );
+        } else {
+          setDelivery(storedDelivery);
         }
-
-        setDelivery(data.delivery.price);
-        setDistance(data.delivery.distanceKm);
-      } catch (e) {
-        setError("Impossible de récupérer votre position.");
+      } catch {
+        setDelivery(storedDelivery);
+      } finally {
+        setCalculatingDelivery(false);
       }
-    }
+    },
+    []
+  );
 
-    calculateDelivery();
-  }, [cart]);
+  useEffect(() => {
+    if (cart.length === 0) return;
+    const timer = setTimeout(() => {
+      refreshDelivery(cart, customer);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [
+    cart,
+    customer.street,
+    customer.number,
+    customer.postal,
+    customer.city,
+    customer.country,
+    refreshDelivery,
+  ]);
 
   /* ------------------------------------------------------ */
   /* FORM VALIDATION                                        */
   /* ------------------------------------------------------ */
+  const hasDeliveryItem = cart.some((item) => item.deliveryMode === "delivery");
+
   const isFormValid =
-    customer.firstName.trim() &&
-    customer.lastName.trim() &&
-    customer.email.trim() &&
-    customer.phone.trim() &&
-    customer.street.trim() &&
-    customer.postal.trim() &&
-    customer.city.trim();
+    Boolean(customer.firstName.trim()) &&
+    Boolean(customer.lastName.trim()) &&
+    Boolean(customer.email.trim()) &&
+    Boolean(customer.phone.trim()) &&
+    (!hasDeliveryItem ||
+      (Boolean(customer.street.trim()) &&
+        Boolean(customer.postal.trim()) &&
+        Boolean(customer.city.trim())));
 
   const update = (field: string, value: string) => {
     setCustomer((prev) => ({ ...prev, [field]: value }));
   };
 
   const subtotal = cart.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+    (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
     0
   );
 
-  const total = delivery !== null ? subtotal + delivery : subtotal;
+  const total = subtotal + Number(delivery || 0);
 
   /* ------------------------------------------------------ */
   /* PAY (STRIPE CHECKOUT)                                  */
@@ -121,27 +203,31 @@ export default function CheckoutPage() {
     setError("");
 
     try {
-      // 1) Position client
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject)
-      );
+      const normalizedItems = cart.map((item) => ({
+        productId: item.id || item._id,
+        quantity: Number(item.quantity || 1),
+        deliveryMode: item.deliveryMode || "pickup",
+        deliveryPrice:
+          item.deliveryMode === "delivery" ? Number(item.deliveryPrice || 0) : 0,
+        deliveryAddress: item.deliveryMode === "delivery" ? customer : null,
+      }));
 
-      const clientLat = pos.coords.latitude;
-      const clientLng = pos.coords.longitude;
-
-      // 2) Appel API checkout final
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          cart,
-          clientLat,
-          clientLng,
-          customer,
+          buyerId,
+          items: normalizedItems,
+          deliveryFee: Number(delivery || 0),
+          customer: {
+            ...customer,
+            lat: buyerCoords.lat ?? null,
+            lng: buyerCoords.lng ?? null,
+          },
         }),
       });
 
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
         setError(data.error || "Erreur lors du paiement");
@@ -149,8 +235,14 @@ export default function CheckoutPage() {
         return;
       }
 
+      if (!data.url) {
+        setError("URL de paiement manquante.");
+        setLoading(false);
+        return;
+      }
+
       window.location.href = data.url;
-    } catch (e) {
+    } catch {
       setError("Erreur réseau, veuillez réessayer.");
       setLoading(false);
     }
@@ -164,10 +256,9 @@ export default function CheckoutPage() {
   return (
     <Container>
       <div className="py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
-
         {/* FORMULAIRE */}
         <div className="lg:col-span-2 space-y-6">
-          <h1 className="text-3xl font-semibold text-gray-900">
+          <h1 className="text-3xl font-semibold text-gray-900 dark:text-white">
             Finaliser la commande
           </h1>
 
@@ -178,8 +269,8 @@ export default function CheckoutPage() {
           )}
 
           {/* Infos client */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-xl font-semibold text-gray-900">
+          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
               Informations client
             </h2>
 
@@ -215,9 +306,11 @@ export default function CheckoutPage() {
           </div>
 
           {/* Adresse */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4">
-            <h2 className="text-xl font-semibold text-gray-900">
-              Adresse de livraison
+          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+            <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
+              {hasDeliveryItem
+                ? "Adresse de livraison"
+                : "Adresse / coordonnées (retrait sur place)"}
             </h2>
 
             <input
@@ -259,6 +352,7 @@ export default function CheckoutPage() {
           {error && <p className="text-red-600 text-sm">{error}</p>}
 
           <button
+            type="button"
             onClick={pay}
             disabled={loading || !isFormValid || cart.length === 0}
             className="w-full px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition"
@@ -268,33 +362,44 @@ export default function CheckoutPage() {
         </div>
 
         {/* RÉSUMÉ */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm h-fit">
-          <h2 className="text-xl font-semibold text-gray-900 mb-4">
+        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
             Résumé de commande
           </h2>
 
-          {cart.map((item) => (
+          {cart.map((item, idx) => (
             <div
-              key={item.id}
-              className="flex justify-between text-gray-700 mb-2"
+              key={item.cartItemKey || `${item.id}-${idx}`}
+              className="flex justify-between text-gray-700 dark:text-gray-300 mb-2 text-sm"
             >
               <span>
-                {item.name} × {item.quantity}
+                {item.name} × {item.quantity}{" "}
+                <span className="text-xs text-gray-400">
+                  (
+                  {item.deliveryMode === "delivery"
+                    ? "Livraison"
+                    : "Retrait 0 €"}
+                  )
+                </span>
               </span>
-              <span>{item.price * item.quantity} €</span>
+              <span>{Number(item.price || 0) * Number(item.quantity || 1)} €</span>
             </div>
           ))}
 
-          <hr className="my-3" />
+          <hr className="my-3 border-gray-200 dark:border-white/10" />
 
-          {delivery !== null && (
-            <p className="flex justify-between text-gray-700 mb-2">
-              <span>Livraison ({distance} km)</span>
-              <span>{delivery} €</span>
-            </p>
-          )}
+          <p className="flex justify-between text-gray-700 dark:text-gray-300 mb-2 text-sm">
+            <span>
+              {calculatingDelivery
+                ? "Calcul de la livraison..."
+                : distance !== null && hasDeliveryItem
+                ? `Livraison (${distance} km)`
+                : "Livraison / retrait"}
+            </span>
+            <span>{delivery === 0 ? "0 €" : `${delivery} €`}</span>
+          </p>
 
-          <p className="flex justify-between text-lg font-semibold text-gray-900 mt-4">
+          <p className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white mt-4">
             <span>Total</span>
             <span>{total} €</span>
           </p>

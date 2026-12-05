@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import { detectForbiddenContent } from "@/utils/messageFilterClient";
 import DeliveryPriceCalculator, {
   DeliveryAddress,
 } from "@/components/DeliveryPriceCalculator";
+import { addToCart } from "@/lib/cart";
 
 function formatCondition(rawCondition: string | null | undefined, locale: string) {
   const normalized = rawCondition === "like_new" ? "new" : rawCondition;
@@ -36,6 +38,7 @@ export default function ProductPage({
 }: {
   params: { locale: string; id: string };
 }) {
+  const router = useRouter();
   const { id, locale } = params;
 
   const [product, setProduct] = useState<any>(null);
@@ -58,14 +61,16 @@ export default function ProductPage({
   );
   const [deliveryAddress, setDeliveryAddress] =
     useState<DeliveryAddress | null>(null);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [checkoutError, setCheckoutError] = useState("");
+  const [cartFeedback, setCartFeedback] = useState("");
+  const [cartError, setCartError] = useState("");
 
   const [unlocked, setUnlocked] = useState(false);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
 
   useEffect(() => {
     setActiveIndex(0);
+    setCartFeedback("");
+    setCartError("");
     fetch(`/api/products/${id}`)
       .then((res) => res.json())
       .then((data) => {
@@ -119,6 +124,10 @@ export default function ProductPage({
       ? "pickup"
       : "delivery";
 
+  const unitPrice = Number(product.prix_locaplux ?? product.prix_achat ?? 0);
+  const stockAvailable = Number(product.stock ?? 0);
+  const isOutOfStock = product.active === false || stockAvailable <= 0;
+
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
@@ -126,52 +135,70 @@ export default function ProductPage({
     setOrigin(`${x}% ${y}%`);
   }
 
-  async function startCheckout() {
-    setCheckoutLoading(true);
-    setCheckoutError("");
+  function handleAddToCart(goToCart = false) {
+    setCartError("");
+    setCartFeedback("");
 
-    try {
-      const cart = [
-        {
-          id: product.id,
-          name: product.name,
-          price: product.prix_locaplux,
-          images: product.images || [],
-          quantity: 1,
-        },
-      ];
-
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cart,
-          fulfillmentMode: effectiveMode,
-          customer: effectiveMode === "delivery" ? deliveryAddress : null,
-        }),
-      });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        setCheckoutError(
-          data.error || `Erreur lors du checkout (${res.status}).`
-        );
-        setCheckoutLoading(false);
-        return;
-      }
-
-      if (!data.url) {
-        setCheckoutError("URL de paiement manquante.");
-        setCheckoutLoading(false);
-        return;
-      }
-
-      window.location.href = data.url;
-    } catch {
-      setCheckoutError("Erreur réseau lors de la préparation du paiement.");
-      setCheckoutLoading(false);
+    if (isOutOfStock) {
+      setCartError("Ce produit n'est plus disponible en stock.");
+      return;
     }
+
+    if (effectiveMode === "delivery" && canDeliver) {
+      const hasAddress =
+        deliveryAddress &&
+        (deliveryAddress.street?.trim() ||
+          deliveryAddress.postal?.trim() ||
+          deliveryAddress.city?.trim());
+      if (!hasAddress) {
+        setCartError(
+          "Veuillez renseigner votre adresse de livraison avant d'ajouter au panier."
+        );
+        return;
+      }
+    }
+
+    const addressLabel =
+      effectiveMode === "pickup"
+        ? "Retrait sur place (0 €)"
+        : [
+            deliveryAddress?.street,
+            deliveryAddress?.number,
+            deliveryAddress?.postal,
+            deliveryAddress?.city,
+            deliveryAddress?.country,
+          ]
+            .filter(Boolean)
+            .join(", ");
+
+    addToCart({
+      id: product.id,
+      _id: product.id,
+      name: product.name,
+      price: unitPrice,
+      quantity: 1,
+      stock: stockAvailable,
+      images: product.images || [],
+      image: mainImage,
+      partnerId: product.partnerId || product.partner?.id,
+      condition: formatCondition(product.condition, locale),
+      reference: product.reference || "",
+      deliveryMode: effectiveMode,
+      deliveryPrice: effectiveMode === "pickup" ? 0 : undefined,
+      deliveryAddress: effectiveMode === "delivery" ? deliveryAddress : null,
+      deliveryLabel: addressLabel,
+    });
+
+    if (goToCart) {
+      router.push("/cart");
+      return;
+    }
+
+    setCartFeedback(
+      effectiveMode === "pickup"
+        ? "Ajouté au panier en retrait sur place (0 €)."
+        : "Ajouté au panier avec livraison."
+    );
   }
 
   const sendQuestion = async () => {
@@ -300,7 +327,7 @@ export default function ProductPage({
 
             <div className="flex items-center gap-3 mt-2">
               <p className="text-2xl font-bold text-black dark:text-[#D4AF37]">
-                {product.prix_locaplux} €
+                {unitPrice} €
               </p>
 
               {product.prix_normal && (
@@ -309,6 +336,12 @@ export default function ProductPage({
                 </p>
               )}
             </div>
+
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              {isOutOfStock
+                ? "Rupture de stock"
+                : `Stock disponible : ${stockAvailable}`}
+            </p>
           </div>
 
           <div className="flex gap-3 mt-2">
@@ -338,7 +371,7 @@ export default function ProductPage({
                     type="button"
                     onClick={() => {
                       setFulfillmentMode("pickup");
-                      setCheckoutError("");
+                      setCartError("");
                     }}
                     className={`text-left p-3.5 rounded-xl border transition ${
                       effectiveMode === "pickup"
@@ -365,7 +398,7 @@ export default function ProductPage({
                     type="button"
                     onClick={() => {
                       setFulfillmentMode("delivery");
-                      setCheckoutError("");
+                      setCartError("");
                     }}
                     className={`text-left p-3.5 rounded-xl border transition ${
                       effectiveMode === "delivery"
@@ -477,33 +510,53 @@ export default function ProductPage({
             <p>✔ Stock limité</p>
           </div>
 
-          {/* CTA */}
-          <div className="space-y-2">
-            <div className="flex gap-4">
+          {/* CTA : AJOUT AU PANIER */}
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                disabled={checkoutLoading}
-                className="flex-1 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-50"
-                onClick={startCheckout}
+                disabled={isOutOfStock}
+                className="flex-1 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                onClick={() => handleAddToCart(false)}
               >
-                {checkoutLoading
-                  ? "Préparation..."
+                {isOutOfStock
+                  ? "Indisponible"
                   : effectiveMode === "pickup"
-                  ? "Commander (retrait sur place)"
-                  : "Commander avec livraison"}
+                  ? "Ajouter au panier (retrait 0 €)"
+                  : "Ajouter au panier (livraison)"}
+              </button>
+
+              <button
+                type="button"
+                disabled={isOutOfStock}
+                className="px-5 py-3 border border-black dark:border-white text-gray-900 dark:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                onClick={() => handleAddToCart(true)}
+              >
+                Ajouter et voir le panier
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="px-6 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
+                className="px-5 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
               >
                 Contacter le partenaire
               </button>
             </div>
 
-            {checkoutError && (
-              <p className="text-red-600 text-sm">{checkoutError}</p>
+            {cartError && <p className="text-red-600 text-sm">{cartError}</p>}
+
+            {cartFeedback && (
+              <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm rounded-xl px-4 py-2.5">
+                <span>{cartFeedback}</span>
+                <button
+                  type="button"
+                  onClick={() => router.push("/cart")}
+                  className="font-semibold underline ml-4"
+                >
+                  Voir le panier →
+                </button>
+              </div>
             )}
           </div>
         </div>
