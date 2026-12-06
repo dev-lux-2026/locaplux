@@ -194,6 +194,18 @@ export default function Header() {
                     {t("orders")}
                   </Link>
 
+                  <Link
+                    href={
+                      session?.user?.role === "partner"
+                        ? `/${locale}/partner/messages`
+                        : `/${locale}/account/messages`
+                    }
+                    onClick={() => setOpenMenu(false)}
+                    className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                  >
+                    Mes messages
+                  </Link>
+
                   {session?.user?.role === "partner" && (
                     <Link
                       href={`/${locale}/partner/dashboard`}
