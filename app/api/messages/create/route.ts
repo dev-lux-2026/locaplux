@@ -10,6 +10,42 @@ import { antiAbuseIP } from "@/lib/security/antiAbuseIP";
 
 import { messageCreateSchema } from "@/lib/validation/messages";
 
+async function sanitizeMessage(message: string) {
+  let clean = message;
+
+  const partners = await prisma.user.findMany({
+    where: { role: "partner" },
+    select: { name: true, company: true },
+  });
+
+  const patterns = [
+    /\b[\w.%+-]+@[\w.-]+\.\w{2,}\b/gi,
+    /\b[\w.%+-]+\s*(?:at|@)\s*[\w.-]+\s*(?:dot|point|\.)\s*\w{2,}\b/gi,
+    /\+?\d{1,3}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{2,4}[-.\s]?\d{2,4}/gi,
+    /\b(zero|un|deux|trois|quatre|cinq|six|sept|huit|neuf)(\s|-)?(zero|un|deux|trois|quatre|cinq|six|sept|huit|neuf)+\b/gi,
+    /https?:\/\/\S+/gi,
+    /www\.\S+/gi,
+    /\b(bit\.ly|tinyurl\.com|t\.co|wa\.me|linktr\.ee|goo\.gl)\/\S+/gi,
+    /\b(instagram|facebook|whatsapp|tiktok|snapchat|telegram|messenger)\b/gi,
+    /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/gi,
+    /\b(rue|avenue|boulevard|impasse|chemin|route|allée|place)\b\s+\w+/gi,
+    /\b(L-\d{4}|\d{4,5})\b/gi,
+    /data:image\/png;base64,[A-Za-z0-9+/=]+/gi,
+    /\b(sarl|sa|gmbh|sprl|sàrl|ltd|inc)\b/gi,
+  ];
+
+  patterns.forEach((pattern) => {
+    clean = clean.replace(pattern, "[contenu masqué]");
+  });
+
+  partners.forEach((p) => {
+    if (p.name) clean = clean.replace(new RegExp(p.name, "gi"), "[contenu masqué]");
+    if (p.company) clean = clean.replace(new RegExp(p.company, "gi"), "[contenu masqué]");
+  });
+
+  return clean;
+}
+
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || "unknown";
 
@@ -83,12 +119,15 @@ export async function POST(req: Request) {
     );
   }
 
+  // 🔒 Filtre anti-détournement sur le texte du message
+  const safeText = text ? await sanitizeMessage(text) : null;
+
   // --- Création du message ---
   const message = await prisma.message.create({
     data: {
       conversationId,
       senderId: user.id,
-      text: text || null,
+      text: safeText,
       image: image || null,
     },
   });

@@ -4,10 +4,7 @@ import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
-export async function GET(
-  req: Request,
-  context: { params: { id: string } }
-) {
+export async function GET() {
   try {
     const session = await getServerSession(authOptions);
 
@@ -18,15 +15,20 @@ export async function GET(
       );
     }
 
-    const { id } = context.params;
-
     const questions = await prisma.question.findMany({
       where: { partnerId: session.user.id },
       orderBy: { createdAt: "desc" },
       include: {
         product: {
-          include: {
-            category: true,
+          select: {
+            id: true,
+            name: true,
+            images: true,
+            category: {
+              select: {
+                name: true,
+              },
+            },
           },
         },
       },

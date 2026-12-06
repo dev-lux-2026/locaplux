@@ -3,11 +3,13 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useSession } from "next-auth/react";
 import { PartnerModeProvider } from "@/lib/context/PartnerModeContext";
 
 export default function PartnerLayout(
   { children }: { children: ReactNode }
 ) {
+  const { data: session } = useSession();
   const [mode, setMode] = useState<string | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [partnerData, setPartnerData] = useState<any>(null);
@@ -42,6 +44,7 @@ export default function PartnerLayout(
     { href: "/partner/payouts", label: "Paiements" },
     { href: "/partner/account", label: "Mon compte" },
     { href: "/partner/settings", label: "Paramètres" },
+    { href: "/partner/dashboard/questions", label: "Questions reçues" },
   ];
 
   const overwatchMenu = [
@@ -53,6 +56,8 @@ export default function PartnerLayout(
   ];
 
   const readOnly = mode === "admin-overwatch";
+  const userRole = (session?.user as any)?.role;
+  const showPartnerSidebar = userRole === "partner" || userRole === "admin";
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -112,25 +117,27 @@ export default function PartnerLayout(
       )}
 
       <div className="flex flex-1">
-        <aside className="w-64 bg-white shadow-md p-6 hidden md:block mt-6">
-          <h2 className="text-xl font-bold mb-6">Espace partenaire</h2>
+        {showPartnerSidebar && (
+          <aside className="w-64 bg-white shadow-md p-6 hidden md:block mt-6">
+            <h2 className="text-xl font-bold mb-6">Espace partenaire</h2>
 
-          <nav className="space-y-3">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={
-                  mode === "admin-overwatch"
-                    ? `${item.href}?asAdmin=1${partnerId ? `&partnerId=${partnerId}` : ""}`
-                    : item.href
-                }
-                className="block px-2 py-1 rounded hover:text-blue-600"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </aside>
+            <nav className="space-y-3">
+              {nav.map((item) => (
+                <Link
+                  key={item.href}
+                  href={
+                    mode === "admin-overwatch"
+                      ? `${item.href}?asAdmin=1${partnerId ? `&partnerId=${partnerId}` : ""}`
+                      : item.href
+                  }
+                  className="block px-2 py-1 rounded hover:text-blue-600"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
+          </aside>
+        )}
 
         <PartnerModeProvider readOnly={readOnly}>
           <main className="flex-1 p-8 mt-6">{children}</main>
