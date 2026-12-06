@@ -21,6 +21,7 @@ type Conversation = {
   id: string;
   order: {
     id: string;
+    status: string;
   };
   messages: Message[];
 };
@@ -33,6 +34,7 @@ export default function AccountConversationPage() {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -110,6 +112,24 @@ export default function AccountConversationPage() {
     e.target.value = "";
   };
 
+  const onDeleteConversation = async () => {
+    if (!conversation || deleting) return;
+    const confirmed = window.confirm(
+      "Supprimer définitivement cette conversation et tous ses messages ?"
+    );
+    if (!confirmed) return;
+
+    setDeleting(true);
+    const res = await fetch(`/api/messages/${conversation.id}`, {
+      method: "DELETE",
+    });
+    setDeleting(false);
+
+    if (res.ok) {
+      window.location.href = "/account/messages";
+    }
+  };
+
   /* -----------------------------------
      🔥 SKELETON PREMIUM
   ----------------------------------- */
@@ -125,22 +145,39 @@ export default function AccountConversationPage() {
     );
   }
 
+  const isClosed =
+    conversation.order.status === "delivered" ||
+    conversation.order.status === "cancelled";
+
   return (
     <div className="flex flex-col h-[calc(100vh-80px)] bg-gray-50 dark:bg-[#0B0B0C]">
 
       {/* HEADER */}
-      <div className="p-4 border-b bg-white dark:bg-[#0F0F10] border-gray-200 dark:border-white/10 shadow-sm">
-        <div className="text-xs font-medium tracking-[0.2em] text-gray-500 dark:text-gray-400 uppercase">
-          Locaplux • Messages
+      <div className="p-4 border-b bg-white dark:bg-[#0F0F10] border-gray-200 dark:border-white/10 shadow-sm flex items-start justify-between gap-4">
+        <div>
+          <div className="text-xs font-medium tracking-[0.2em] text-gray-500 dark:text-gray-400 uppercase">
+            Locaplux • Messages
+          </div>
+
+          <div className="text-2xl font-semibold text-gray-900 dark:text-white mt-1">
+            Conversation partenaire
+          </div>
+
+          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+            Commande #{conversation.order.id}
+          </div>
         </div>
 
-        <div className="text-2xl font-semibold text-gray-900 dark:text-white mt-1">
-          Conversation partenaire
-        </div>
-
-        <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-          Commande #{conversation.order.id}
-        </div>
+        {isClosed && (
+          <button
+            type="button"
+            onClick={onDeleteConversation}
+            disabled={deleting}
+            className="px-3 py-1.5 text-xs font-medium rounded-xl border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/40 transition disabled:opacity-50"
+          >
+            {deleting ? "Suppression..." : "Supprimer définitivement"}
+          </button>
+        )}
       </div>
 
       {/* MESSAGES */}
