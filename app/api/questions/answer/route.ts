@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { sanitizeMessage } from "@/lib/security/sanitizeMessage";
+import { reportFraudAttempt } from "@/lib/security/reportFraudAttempt";
 
 export async function POST(req: Request) {
   try {
@@ -44,7 +45,31 @@ export async function POST(req: Request) {
       );
     }
 
-    const { clean: safeAnswer } = await sanitizeMessage(answer);
+    // Optionnel : vérifier si l'acheteur a déjà une commande livrée sur ce produit
+    const deliveredOrder = await prisma.order.findFirst({
+      where: {
+        userId: question.buyerId,
+        status: "delivered",
+        items: { some: { productId: question.productId } },
+      },
+    });
+
+    let safeAnswer = answer;
+
+    if (!deliveredOrder) {
+      const sanitized = await sanitizeMessage(answer);
+      safeAnswer = sanitized.clean;
+
+      if (sanitized.hadBlockedContent) {
+        await reportFraudAttempt({
+          userId: session.user.id,
+          userRole: (session.user as { role?: string }).role || "partner",
+          context: "question_answer",
+          originalText: answer,
+          sanitizedText: sanitized.clean,
+        });
+      }
+    }
 
     const updated = await prisma.question.update({
       where: { id: questionId },

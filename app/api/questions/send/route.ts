@@ -5,6 +5,7 @@ import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { antiSpamMessage } from "@/lib/security/antiSpam";
 import { sanitizeMessage } from "@/lib/security/sanitizeMessage";
+import { reportFraudAttempt } from "@/lib/security/reportFraudAttempt";
 
 export async function POST(req: Request) {
   try {
@@ -64,9 +65,22 @@ export async function POST(req: Request) {
       );
     }
 
-    const finalMessage = unlocked
-      ? message
-      : (await sanitizeMessage(message)).clean;
+    let finalMessage = message;
+
+    if (!unlocked) {
+      const sanitized = await sanitizeMessage(message);
+      finalMessage = sanitized.clean;
+
+      if (sanitized.hadBlockedContent) {
+        await reportFraudAttempt({
+          userId: session.user.id,
+          userRole: (session.user as { role?: string }).role || "user",
+          context: "question_send",
+          originalText: message,
+          sanitizedText: sanitized.clean,
+        });
+      }
+    }
 
     const question = await prisma.question.create({
       data: {

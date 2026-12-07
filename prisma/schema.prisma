@@ -97,7 +97,24 @@ model User {
   offer                      Offer?                     @relation(fields: [offerId], references: [id])
   Wishlist                   Wishlist[]
   passwordResetTokens        PasswordResetToken[]
+  fraudAttempts              FraudAttempt[]
 
+  @@schema("public")
+}
+
+model FraudAttempt {
+  id             String   @id @default(cuid())
+  userId         String
+  userRole       String
+  context        String   // "question_send" | "question_answer" | "message_send"
+  originalText   String
+  sanitizedText  String
+  alertSent      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
   @@schema("public")
 }
 
