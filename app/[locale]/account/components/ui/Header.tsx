@@ -1,10 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 export default function Header() {
   const [open, setOpen] = useState<boolean>(false);
+  const [imgError, setImgError] = useState<boolean>(false);
+  const params = useParams<{ locale?: string }>();
+  const locale = params?.locale || "fr";
+  const { data: session } = useSession();
+
+  const displayName = session?.user?.name || session?.user?.email || "U";
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <header className="w-full flex items-center justify-between mb-8">
@@ -14,16 +23,25 @@ export default function Header() {
 
       <div className="relative">
         <button
+          type="button"
           onClick={() => setOpen(!open)}
+          aria-label="Menu du compte"
           className="flex items-center gap-2 p-1 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition"
         >
-          <Image
-            src="/default-avatar.png"
-            alt="Avatar"
-            width={36}
-            height={36}
-            className="rounded-full border border-neutral-300 dark:border-neutral-700"
-          />
+          {!imgError ? (
+            <img
+              src="/default-avatar.png"
+              alt={displayName}
+              width={36}
+              height={36}
+              onError={() => setImgError(true)}
+              className="w-9 h-9 rounded-full object-cover border border-neutral-300 dark:border-neutral-700"
+            />
+          ) : (
+            <span className="w-9 h-9 rounded-full bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 flex items-center justify-center text-sm font-semibold border border-neutral-300 dark:border-neutral-700">
+              {initial}
+            </span>
+          )}
         </button>
 
         {open && (
@@ -36,26 +54,37 @@ export default function Header() {
               z-50
             "
           >
-            <a
-              href="/account/profile"
+            <Link
+              href={`/${locale}/account/profile`}
+              onClick={() => setOpen(false)}
               className="block px-4 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               Profil
-            </a>
+            </Link>
 
-            <a
-              href="/account/orders"
+            <Link
+              href={`/${locale}/account/orders`}
+              onClick={() => setOpen(false)}
               className="block px-4 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               Mes commandes
-            </a>
+            </Link>
 
-            <a
-              href="/account/messages"
+            <Link
+              href={`/${locale}/account/messages`}
+              onClick={() => setOpen(false)}
               className="block px-4 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               Messages
-            </a>
+            </Link>
+
+            <Link
+              href={`/${locale}/account/questions`}
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800"
+            >
+              Mes questions
+            </Link>
 
             <div className="border-t border-neutral-200 dark:border-neutral-800 my-1" />
 
