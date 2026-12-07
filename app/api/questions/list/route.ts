@@ -16,7 +16,10 @@ export async function GET() {
     }
 
     const questions = await prisma.question.findMany({
-      where: { buyerId: session.user.id },
+      where: {
+        buyerId: session.user.id,
+        hiddenByBuyer: false,
+      },
       orderBy: { createdAt: "desc" },
       include: {
         product: {
@@ -27,10 +30,10 @@ export async function GET() {
       },
     });
 
-    // Marquer les réponses reçues comme lues par l'acheteur
     await prisma.question.updateMany({
       where: {
         buyerId: session.user.id,
+        hiddenByBuyer: false,
         answer: { not: null },
         buyerRead: false,
       },

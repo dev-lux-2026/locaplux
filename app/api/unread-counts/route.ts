@@ -30,12 +30,14 @@ export async function GET() {
         ? await prisma.question.count({
             where: {
               partnerId: userId,
+              hiddenByPartner: false,
               answer: null,
             },
           })
         : await prisma.question.count({
             where: {
               buyerId: userId,
+              hiddenByBuyer: false,
               answer: { not: null },
               buyerRead: false,
             },

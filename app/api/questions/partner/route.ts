@@ -16,7 +16,10 @@ export async function GET() {
     }
 
     const questions = await prisma.question.findMany({
-      where: { partnerId: session.user.id },
+      where: {
+        partnerId: session.user.id,
+        hiddenByPartner: false,
+      },
       orderBy: { createdAt: "desc" },
       include: {
         product: {

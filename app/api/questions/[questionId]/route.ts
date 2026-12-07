@@ -29,15 +29,22 @@ export async function DELETE(
       );
     }
 
-    if (question.buyerId !== session.user.id) {
+    const userId = session.user.id;
+    const isBuyer = question.buyerId === userId;
+    const isPartner = question.partnerId === userId;
+
+    if (!isBuyer && !isPartner) {
       return NextResponse.json(
         { error: "Vous n'êtes pas autorisé à supprimer cette question." },
         { status: 403 }
       );
     }
 
-    await prisma.question.delete({
+    await prisma.question.update({
       where: { id: question.id },
+      data: isBuyer
+        ? { hiddenByBuyer: true }
+        : { hiddenByPartner: true },
     });
 
     return NextResponse.json({ success: true, deletedId: question.id });
