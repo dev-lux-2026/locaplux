@@ -107,6 +107,7 @@ h1, h2, h3 {
 .animate-scaleIn {
   animation: scaleIn 0.25s ease-out forwards;
 }
+
 /* ------------------------------------------------------ */
 /* LOCAPLUX — MICRO ANIMATION PREMIUM POUR FEEDBACK UI    */
 /* ------------------------------------------------------ */
@@ -141,4 +142,35 @@ h1, h2, h3 {
 
 .animate-scroll {
   animation: scroll 18s linear infinite;
+}
+
+/* ------------------------------------------------------ */
+/* LOCAPLUX — ANIMATION CLOCHE DE NOTIFICATION            */
+/* ------------------------------------------------------ */
+
+@keyframes bell-ring {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-12deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-8deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+
+.animate-bell-ring {
+  display: inline-block;
+  transform-origin: top center;
+  animation: bell-ring 2.2s ease-in-out infinite;
 }

@@ -13,6 +13,7 @@ export default function Header() {
   const { data: session } = useSession();
   const [openMenu, setOpenMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState(false);
+  const [bellSilencedForCount, setBellSilencedForCount] = useState<number | null>(null);
   const [counts, setCounts] = useState({
     unreadMessages: 0,
     unreadQuestions: 0,
@@ -85,6 +86,18 @@ export default function Header() {
   const totalNotifs =
     counts.unreadMessages + counts.unreadQuestions + counts.newOrders;
 
+  useEffect(() => {
+    if (totalNotifs === 0) {
+      setBellSilencedForCount(null);
+    } else if (bellSilencedForCount !== null && totalNotifs > bellSilencedForCount) {
+      // Un nouvel élément est arrivé : on relance l'animation de la cloche
+      setBellSilencedForCount(null);
+    }
+  }, [totalNotifs, bellSilencedForCount]);
+
+  const shouldRingBell =
+    totalNotifs > 0 && !openNotif && bellSilencedForCount !== totalNotifs;
+
   const messagesHref =
     role === "partner" ? `/${locale}/partner/messages` : `/${locale}/account/messages`;
 
@@ -144,12 +157,20 @@ export default function Header() {
                 type="button"
                 aria-label={t("notifications")}
                 onClick={() => {
-                  setOpenNotif((v) => !v);
+                  setOpenNotif((v) => {
+                    const next = !v;
+                    if (next && totalNotifs > 0) {
+                      setBellSilencedForCount(totalNotifs);
+                    }
+                    return next;
+                  });
                   setOpenMenu(false);
                 }}
                 className="relative px-2 py-1 rounded hover:bg-white/10 transition"
               >
-                <span className="text-xl">🔔</span>
+                <span className={`text-xl ${shouldRingBell ? "animate-bell-ring" : ""}`}>
+                  🔔
+                </span>
 
                 {totalNotifs > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
