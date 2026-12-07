@@ -72,7 +72,7 @@ export default function AccountQuestionsPage() {
               Locaplux • Espace acheteur
             </div>
             <h1 className="text-2xl font-semibold text-gray-900 dark:text-white mt-1">
-              Mes questions & réponses
+              Mes questions &amp; réponses
             </h1>
           </div>
 
@@ -99,61 +99,77 @@ export default function AccountQuestionsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {questions.map((q) => (
-              <div
-                key={q.id}
-                className="bg-white dark:bg-[#141416] rounded-2xl p-5 border border-gray-200 dark:border-white/10 shadow-sm space-y-3"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <Link
-                    href={`/${locale}/product/${q.product.id}`}
-                    className="font-semibold text-gray-900 dark:text-white hover:underline"
-                  >
-                    {q.product.name}
-                  </Link>
+            {questions.map((q) => {
+              const firstImage =
+                Array.isArray(q.product?.images) && q.product.images.length > 0
+                  ? q.product.images[0]
+                  : null;
 
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-                      {new Date(q.createdAt).toLocaleString("fr-FR")}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(q.id)}
-                      disabled={deletingId === q.id}
-                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/40 transition disabled:opacity-50"
-                    >
-                      {deletingId === q.id ? "Suppression..." : "Supprimer"}
-                    </button>
-                  </div>
-                </div>
-
-                {q.product.category?.name && (
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                    Catégorie : {q.product.category.name}
-                  </div>
-                )}
-
-                <div className="text-sm text-gray-800 dark:text-gray-200">
-                  <span className="font-medium text-gray-600 dark:text-gray-400">
-                    Votre question :{" "}
-                  </span>
-                  {q.message}
-                </div>
-
-                <div className="pt-2 border-t border-gray-100 dark:border-white/10 text-sm">
-                  {q.answer ? (
-                    <div className="text-emerald-700 dark:text-emerald-400">
-                      <span className="font-medium">Réponse du partenaire : </span>
-                      {q.answer}
+              return (
+                <div
+                  key={q.id}
+                  className="bg-white dark:bg-[#141416] rounded-2xl p-5 border border-gray-200 dark:border-white/10 shadow-sm space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {firstImage && (
+                        <img
+                          src={firstImage}
+                          alt={q.product.name}
+                          className="w-10 h-10 rounded-lg object-cover shrink-0 border border-gray-200 dark:border-white/10"
+                        />
+                      )}
+                      <Link
+                        href={`/${locale}/product/${q.product.id}`}
+                        className="font-semibold text-gray-900 dark:text-white hover:underline truncate"
+                      >
+                        {q.product.name}
+                      </Link>
                     </div>
-                  ) : (
-                    <div className="text-amber-600 dark:text-amber-400 italic">
-                      En attente de réponse du partenaire...
+
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {new Date(q.createdAt).toLocaleString("fr-FR")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(q.id)}
+                        disabled={deletingId === q.id}
+                        className="px-2.5 py-1 text-xs font-medium rounded-lg border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/40 transition disabled:opacity-50"
+                      >
+                        {deletingId === q.id ? "Suppression..." : "Supprimer"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {q.product.category?.name && (
+                    <div className="text-xs text-gray-500 dark:text-gray-400">
+                      Catégorie : {q.product.category.name}
                     </div>
                   )}
+
+                  <div className="text-sm text-gray-800 dark:text-gray-200">
+                    <span className="font-medium text-gray-600 dark:text-gray-400">
+                      Votre question :{" "}
+                    </span>
+                    {q.message}
+                  </div>
+
+                  <div className="pt-2 border-t border-gray-100 dark:border-white/10 text-sm">
+                    {q.answer ? (
+                      <div className="text-emerald-700 dark:text-emerald-400">
+                        <span className="font-medium">Réponse du partenaire : </span>
+                        {q.answer}
+                      </div>
+                    ) : (
+                      <div className="text-amber-600 dark:text-amber-400 italic">
+                        En attente de réponse du partenaire...
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
