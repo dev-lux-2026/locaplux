@@ -15,14 +15,23 @@ export default function PartnerOrderDetailsPage() {
   const [updating, setUpdating] = useState(false);
 
   const deliveryLabels: Record<string, string> = {
+    pending: "En attente",
+    confirmed: "Confirmée",
     pending_delivery: "En livraison",
+    shipped: "Expédiée",
     delivered: "Livrée",
     cancelled: "Annulée",
   };
 
   const deliveryColors: Record<string, string> = {
+    pending:
+      "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
+    confirmed:
+      "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
     pending_delivery:
       "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300",
+    shipped:
+      "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
     delivered:
       "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300",
     cancelled:
@@ -118,6 +127,7 @@ export default function PartnerOrderDetailsPage() {
     );
   }
 
+  const currentStatus: string = order.status || order.deliveryStatus || "pending";
   const items = Array.isArray(order.items) ? order.items : [];
 
   return (
@@ -145,11 +155,11 @@ export default function PartnerOrderDetailsPage() {
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <span
               className={`px-4 py-2 rounded-full text-sm font-medium ${
-                deliveryColors[order.deliveryStatus] ||
+                deliveryColors[currentStatus] ||
                 "bg-gray-100 text-gray-700 dark:bg-white/10 dark:text-gray-300"
               }`}
             >
-              {deliveryLabels[order.deliveryStatus] || order.deliveryStatus || "En attente"}
+              {deliveryLabels[currentStatus] || currentStatus}
             </span>
 
             {order.deliveryMode && (
@@ -171,7 +181,7 @@ export default function PartnerOrderDetailsPage() {
             </p>
           )}
 
-          {order.deliveryStatus !== "delivered" && (
+          {currentStatus !== "delivered" && currentStatus !== "cancelled" && (
             <button
               onClick={markDelivered}
               disabled={updating}
