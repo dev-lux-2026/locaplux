@@ -587,7 +587,7 @@ export default function ProductPage({
 
                 {!unlocked && (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-                    🔒 Avant commande, les coordonnées personnelles, liens, adresses et noms de magasin/vendeur sont automatiquement masqués pour protéger l&apos;anonymat sur Locaplux.
+                    🔒 Question de sécurité, les échanges restent anonymes jusqu&apos;à la commande.
                   </p>
                 )}
 

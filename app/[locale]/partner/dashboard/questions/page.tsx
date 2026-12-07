@@ -132,7 +132,7 @@ export default function PartnerQuestionsPage() {
                     />
 
                     <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-                      🔒 Par sécurité avant commande, toute coordonnée (téléphone, e-mail, lien, adresse) ainsi que toute mention du nom du magasin, de la société ou de votre identité sont automatiquement masqués.
+                      🔒 Par sécurité avant commande, toute coordonnée (téléphone, e-mail, lien, adresse, nom) de votre identité sont automatiquement masqués.
                     </p>
 
                     {error && (
