@@ -25,6 +25,7 @@ export default function AccountQuestionsPage() {
   const locale = (params?.locale as string) || "fr";
   const [questions, setQuestions] = useState<BuyerQuestion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadQuestions = async () => {
@@ -41,6 +42,26 @@ export default function AccountQuestionsPage() {
 
     loadQuestions();
   }, []);
+
+  const handleDelete = async (questionId: string) => {
+    if (deletingId) return;
+    const confirmed = window.confirm(
+      "Supprimer définitivement cette question ?"
+    );
+    if (!confirmed) return;
+
+    setDeletingId(questionId);
+    try {
+      const res = await fetch(`/api/questions/${questionId}`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setQuestions((prev) => prev.filter((item) => item.id !== questionId));
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0B0C] py-10 px-4">
@@ -90,9 +111,20 @@ export default function AccountQuestionsPage() {
                   >
                     {q.product.name}
                   </Link>
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
-                    {new Date(q.createdAt).toLocaleString("fr-FR")}
-                  </span>
+
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+                      {new Date(q.createdAt).toLocaleString("fr-FR")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(q.id)}
+                      disabled={deletingId === q.id}
+                      className="px-2.5 py-1 text-xs font-medium rounded-lg border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-950/40 transition disabled:opacity-50"
+                    >
+                      {deletingId === q.id ? "Suppression..." : "Supprimer"}
+                    </button>
+                  </div>
                 </div>
 
                 {q.product.category?.name && (

@@ -1,0 +1,51 @@
+export const dynamic = "force-dynamic";
+import { NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import prisma from "@/lib/prisma";
+import { authOptions } from "@/lib/auth";
+
+export async function DELETE(
+  req: Request,
+  context: { params: { questionId: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "Vous devez être connecté." },
+        { status: 401 }
+      );
+    }
+
+    const question = await prisma.question.findUnique({
+      where: { id: context.params.questionId },
+    });
+
+    if (!question) {
+      return NextResponse.json(
+        { error: "Question introuvable." },
+        { status: 404 }
+      );
+    }
+
+    if (question.buyerId !== session.user.id) {
+      return NextResponse.json(
+        { error: "Vous n'êtes pas autorisé à supprimer cette question." },
+        { status: 403 }
+      );
+    }
+
+    await prisma.question.delete({
+      where: { id: question.id },
+    });
+
+    return NextResponse.json({ success: true, deletedId: question.id });
+  } catch (error) {
+    console.error("Erreur suppression question :", error);
+    return NextResponse.json(
+      { error: "Erreur serveur lors de la suppression." },
+      { status: 500 }
+    );
+  }
+}

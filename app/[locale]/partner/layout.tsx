@@ -13,6 +13,7 @@ export default function PartnerLayout(
   const [mode, setMode] = useState<string | null>(null);
   const [partnerId, setPartnerId] = useState<string | null>(null);
   const [partnerData, setPartnerData] = useState<any>(null);
+  const [counts, setCounts] = useState({ unreadMessages: 0, unreadQuestions: 0 });
 
   useEffect(() => {
     async function load() {
@@ -36,15 +37,53 @@ export default function PartnerLayout(
     load();
   }, []);
 
+  useEffect(() => {
+    if (!session?.user) return;
+    let active = true;
+
+    const loadCounts = async () => {
+      try {
+        const res = await fetch("/api/unread-counts");
+        if (res.ok && active) {
+          const data = await res.json();
+          setCounts({
+            unreadMessages: data.unreadMessages || 0,
+            unreadQuestions: data.unreadQuestions || 0,
+          });
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    loadCounts();
+    const interval = setInterval(loadCounts, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [session?.user]);
+
   const nav = [
-    { href: "/partner/dashboard", label: "Dashboard" },
-    { href: "/partner/products", label: "Mes produits" },
-    { href: "/product/new", label: "➕ Ajouter un produit" },
-    { href: "/partner/orders", label: "Commandes" },
-    { href: "/partner/payouts", label: "Paiements" },
-    { href: "/partner/account", label: "Mon compte" },
-    { href: "/partner/settings", label: "Paramètres" },
-    { href: "/partner/dashboard/questions", label: "Questions reçues" },
+    { href: "/partner/dashboard", label: "Dashboard", sub: null, badge: 0 },
+    { href: "/partner/products", label: "Mes produits", sub: null, badge: 0 },
+    { href: "/product/new", label: "➕ Ajouter un produit", sub: null, badge: 0 },
+    { href: "/partner/orders", label: "Commandes", sub: null, badge: 0 },
+    {
+      href: "/partner/messages",
+      label: "Messages commandes",
+      sub: "Suivi après achat",
+      badge: counts.unreadMessages,
+    },
+    {
+      href: "/partner/dashboard/questions",
+      label: "Questions produits",
+      sub: "Clients avant achat",
+      badge: counts.unreadQuestions,
+    },
+    { href: "/partner/payouts", label: "Paiements", sub: null, badge: 0 },
+    { href: "/partner/account", label: "Mon compte", sub: null, badge: 0 },
+    { href: "/partner/settings", label: "Paramètres", sub: null, badge: 0 },
   ];
 
   const overwatchMenu = [
@@ -130,9 +169,21 @@ export default function PartnerLayout(
                       ? `${item.href}?asAdmin=1${partnerId ? `&partnerId=${partnerId}` : ""}`
                       : item.href
                   }
-                  className="block px-2 py-1 rounded hover:text-blue-600"
+                  className="flex items-center justify-between px-2 py-1.5 rounded hover:text-blue-600"
                 >
-                  {item.label}
+                  <div>
+                    <div>{item.label}</div>
+                    {item.sub && (
+                      <div className="text-[11px] text-gray-500">
+                        {item.sub}
+                      </div>
+                    )}
+                  </div>
+                  {item.badge > 0 && (
+                    <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                      {item.badge}
+                    </span>
+                  )}
                 </Link>
               ))}
             </nav>

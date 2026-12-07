@@ -14,6 +14,7 @@ export default function Header() {
   const { data: session } = useSession();
   const [openMenu, setOpenMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState(false);
+  const [counts, setCounts] = useState({ unreadMessages: 0, unreadQuestions: 0 });
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -50,6 +51,35 @@ export default function Header() {
       return () => clearTimeout(timer);
     }
   }, [showLogoutMessage, showUnauthorizedMessage, pathname, router]);
+
+  useEffect(() => {
+    if (!session?.user) return;
+    let active = true;
+
+    const loadCounts = async () => {
+      try {
+        const res = await fetch("/api/unread-counts");
+        if (res.ok && active) {
+          const data = await res.json();
+          setCounts({
+            unreadMessages: data.unreadMessages || 0,
+            unreadQuestions: data.unreadQuestions || 0,
+          });
+        }
+      } catch {
+        // ignore network errors
+      }
+    };
+
+    loadCounts();
+    const interval = setInterval(loadCounts, 15000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [session?.user, pathname]);
+
+  const totalBadge = counts.unreadMessages + counts.unreadQuestions;
 
   return (
     <header
@@ -161,7 +191,7 @@ export default function Header() {
               <button
                 type="button"
                 onClick={() => setOpenMenu((v) => !v)}
-                className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-white/10 transition"
+                className="relative flex items-center gap-2 px-2 py-1 rounded-full hover:bg-white/10 transition"
               >
                 <div className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center text-[13px] font-semibold">
                   {initial}
@@ -169,10 +199,15 @@ export default function Header() {
                 <span className="hidden sm:inline text-[13px] max-w-[120px] truncate">
                   {userName}
                 </span>
+                {totalBadge > 0 && (
+                  <span className="bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                    {totalBadge}
+                  </span>
+                )}
               </button>
 
               {openMenu && (
-                <div className="absolute right-0 mt-2 w-44 
+                <div className="absolute right-0 mt-2 w-60 
                                 bg-white dark:bg-[#18181A] 
                                 text-black dark:text-white 
                                 border border-gray-200 dark:border-white/10
@@ -201,20 +236,44 @@ export default function Header() {
                         : `/${locale}/account/messages`
                     }
                     onClick={() => setOpenMenu(false)}
-                    className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                    className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-t border-gray-100 dark:border-white/5"
                   >
-                    Mes messages
+                    <div>
+                      <div className="font-medium">Messages commandes</div>
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                        Suivi après achat
+                      </div>
+                    </div>
+                    {counts.unreadMessages > 0 && (
+                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                        {counts.unreadMessages}
+                      </span>
+                    )}
                   </Link>
 
-                  {session?.user?.role !== "partner" && (
-                    <Link
-                      href={`/${locale}/account/questions`}
-                      onClick={() => setOpenMenu(false)}
-                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
-                    >
-                      Mes questions
-                    </Link>
-                  )}
+                  <Link
+                    href={
+                      session?.user?.role === "partner"
+                        ? `/${locale}/partner/dashboard/questions`
+                        : `/${locale}/account/questions`
+                    }
+                    onClick={() => setOpenMenu(false)}
+                    className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5"
+                  >
+                    <div>
+                      <div className="font-medium">Questions produits</div>
+                      <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                        {session?.user?.role === "partner"
+                          ? "Questions clients avant achat"
+                          : "Réponses avant achat"}
+                      </div>
+                    </div>
+                    {counts.unreadQuestions > 0 && (
+                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                        {counts.unreadQuestions}
+                      </span>
+                    )}
+                  </Link>
 
                   {session?.user?.role === "partner" && (
                     <Link
