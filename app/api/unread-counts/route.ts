@@ -37,6 +37,7 @@ export async function GET() {
             where: {
               buyerId: userId,
               answer: { not: null },
+              buyerRead: false,
             },
           });
 

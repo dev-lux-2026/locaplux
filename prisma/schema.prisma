@@ -275,6 +275,7 @@ model Question {
   partnerId  String
   message    String
   answer     String?
+  buyerRead  Boolean        @default(false)
   createdAt  DateTime       @default(now())
   answeredAt DateTime?
   buyer      User           @relation("BuyerQuestions", fields: [buyerId], references: [id])

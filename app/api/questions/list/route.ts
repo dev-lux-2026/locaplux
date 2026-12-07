@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const session = await getServerSession(authOptions);
 
@@ -25,6 +25,16 @@ export async function GET(req: Request) {
           },
         },
       },
+    });
+
+    // Marquer les réponses reçues comme lues par l'acheteur
+    await prisma.question.updateMany({
+      where: {
+        buyerId: session.user.id,
+        answer: { not: null },
+        buyerRead: false,
+      },
+      data: { buyerRead: true },
     });
 
     return NextResponse.json({ questions });
