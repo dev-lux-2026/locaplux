@@ -5,7 +5,6 @@ import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { useNotifications } from "@/hooks/useNotifications";
 import ThemeIcon from "@/components/theme/ThemeIcon";
 import { useTranslations } from "next-intl";
 
@@ -14,13 +13,18 @@ export default function Header() {
   const { data: session } = useSession();
   const [openMenu, setOpenMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState(false);
-  const [counts, setCounts] = useState({ unreadMessages: 0, unreadQuestions: 0 });
+  const [counts, setCounts] = useState({
+    unreadMessages: 0,
+    unreadQuestions: 0,
+    newOrders: 0,
+  });
+
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  
   const params = useParams();
   const locale = params?.locale || "fr";
+  const role = (session?.user as { role?: string } | undefined)?.role;
 
   const userName = session?.user?.name || session?.user?.email || "";
   const initial = userName ? userName.charAt(0).toUpperCase() : "?";
@@ -32,8 +36,6 @@ export default function Header() {
     pathname === `/${locale}/register/partner` ||
     pathname.startsWith("/register/partner/") ||
     pathname.startsWith(`/${locale}/register/partner/`);
-
-  const notif = useNotifications();
 
   const showLogoutMessage = searchParams.get("logout") === "1";
   const showUnauthorizedMessage = searchParams.get("error") === "unauthorized";
@@ -64,6 +66,7 @@ export default function Header() {
           setCounts({
             unreadMessages: data.unreadMessages || 0,
             unreadQuestions: data.unreadQuestions || 0,
+            newOrders: data.newOrders || 0,
           });
         }
       } catch {
@@ -79,7 +82,16 @@ export default function Header() {
     };
   }, [session?.user, pathname]);
 
-  const totalBadge = counts.unreadMessages + counts.unreadQuestions;
+  const totalNotifs =
+    counts.unreadMessages + counts.unreadQuestions + counts.newOrders;
+
+  const messagesHref =
+    role === "partner" ? `/${locale}/partner/messages` : `/${locale}/account/messages`;
+
+  const questionsHref =
+    role === "partner"
+      ? `/${locale}/partner/dashboard/questions`
+      : `/${locale}/account/questions`;
 
   return (
     <header
@@ -104,7 +116,6 @@ export default function Header() {
       )}
 
       <div className="max-w-7xl mx-auto flex items-center justify-between py-3 px-4">
-
         <div className="flex items-center gap-4">
           <Link href={`/${locale}/home`} className="text-xl font-semibold tracking-wide">
             Locaplux
@@ -116,7 +127,6 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-4">
-
           <LanguageSwitcher />
 
           {!hideBecomePartner && (
@@ -132,53 +142,113 @@ export default function Header() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setOpenNotif((v) => !v)}
+                aria-label={t("notifications")}
+                onClick={() => {
+                  setOpenNotif((v) => !v);
+                  setOpenMenu(false);
+                }}
                 className="relative px-2 py-1 rounded hover:bg-white/10 transition"
               >
                 <span className="text-xl">🔔</span>
 
-                {notif && (
-                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">
-                    1
+                {totalNotifs > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                    {totalNotifs}
                   </span>
                 )}
               </button>
 
               {openNotif && (
-                <div className="absolute right-0 mt-2 w-64 
-                                bg-white dark:bg-[#18181A] 
-                                text-black dark:text-white 
-                                border border-gray-200 dark:border-white/10
-                                rounded-md shadow-lg text-[13px] overflow-hidden z-20">
-
-                  <div className="px-3 py-2 font-semibold bg-gray-100 dark:bg-white/5">
-                    {t("notifications")}
+                <div
+                  className="absolute right-0 mt-2 w-72 
+                             bg-white dark:bg-[#18181A] 
+                             text-black dark:text-white 
+                             border border-gray-200 dark:border-white/10
+                             rounded-md shadow-lg text-[13px] overflow-hidden z-20"
+                >
+                  <div className="px-3 py-2 font-semibold bg-gray-100 dark:bg-white/5 flex items-center justify-between">
+                    <span>{t("notifications")}</span>
+                    {totalNotifs > 0 && (
+                      <span className="text-[11px] font-normal text-gray-500 dark:text-gray-400">
+                        {totalNotifs} en attente
+                      </span>
+                    )}
                   </div>
 
-                  {!notif && (
+                  {totalNotifs === 0 && (
                     <div className="px-3 py-3 text-gray-600 dark:text-gray-400">
                       {t("noNotifications")}
                     </div>
                   )}
 
-                  {notif && (
-                    <div className="px-3 py-3 border-b border-gray-200 dark:border-white/10">
-                      <p className="font-medium text-gray-900 dark:text-white">
-                        {t("newOrder")}
-                      </p>
-                      <p className="text-gray-600 dark:text-gray-400 text-sm mt-1">
-                        Commande #{notif.payload.orderId} — {notif.payload.total} €
-                      </p>
-                    </div>
+                  {role === "partner" && counts.newOrders > 0 && (
+                    <Link
+                      href={`/${locale}/partner/dashboard`}
+                      onClick={() => setOpenNotif(false)}
+                      className="flex items-center justify-between px-3 py-2.5 border-b border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5"
+                    >
+                      <div>
+                        <p className="font-medium text-gray-900 dark:text-white">
+                          {t("newOrder")}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {counts.newOrders} commande{counts.newOrders > 1 ? "s" : ""} à traiter
+                        </p>
+                      </div>
+                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                        {counts.newOrders}
+                      </span>
+                    </Link>
                   )}
 
-                  <Link
-                    href={`/${locale}/partner/notifications`}
-                    className="block px-3 py-2 text-blue-600 dark:text-blue-400 
-                               hover:bg-gray-100 dark:hover:bg-white/5"
-                  >
-                    {t("seeAllNotifications")}
-                  </Link>
+                  {counts.unreadMessages > 0 && (
+                    <Link
+                      href={messagesHref}
+                      onClick={() => setOpenNotif(false)}
+                      className="flex items-center justify-between px-3 py-2.5 border-b border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5"
+                    >
+                      <div>
+                        <p className="font-medium">Messages commandes</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Nouveaux messages à consulter
+                        </p>
+                      </div>
+                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                        {counts.unreadMessages}
+                      </span>
+                    </Link>
+                  )}
+
+                  {counts.unreadQuestions > 0 && (
+                    <Link
+                      href={questionsHref}
+                      onClick={() => setOpenNotif(false)}
+                      className="flex items-center justify-between px-3 py-2.5 border-b border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5"
+                    >
+                      <div>
+                        <p className="font-medium">Questions produits</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          {role === "partner"
+                            ? "Questions clients en attente"
+                            : "Nouvelles réponses reçues"}
+                        </p>
+                      </div>
+                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                        {counts.unreadQuestions}
+                      </span>
+                    </Link>
+                  )}
+
+                  {role === "partner" && (
+                    <Link
+                      href={`/${locale}/partner/notifications`}
+                      onClick={() => setOpenNotif(false)}
+                      className="block px-3 py-2 text-blue-600 dark:text-blue-400 
+                                 hover:bg-gray-100 dark:hover:bg-white/5"
+                    >
+                      {t("seeAllNotifications")}
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -190,7 +260,10 @@ export default function Header() {
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setOpenMenu((v) => !v)}
+                onClick={() => {
+                  setOpenMenu((v) => !v);
+                  setOpenNotif(false);
+                }}
                 className="relative flex items-center gap-2 px-2 py-1 rounded-full hover:bg-white/10 transition"
               >
                 <div className="w-7 h-7 rounded-full bg-white text-black flex items-center justify-center text-[13px] font-semibold">
@@ -199,42 +272,46 @@ export default function Header() {
                 <span className="hidden sm:inline text-[13px] max-w-[120px] truncate">
                   {userName}
                 </span>
-                {totalBadge > 0 && (
-                  <span className="bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
-                    {totalBadge}
-                  </span>
-                )}
               </button>
 
               {openMenu && (
-                <div className="absolute right-0 mt-2 w-60 
-                                bg-white dark:bg-[#18181A] 
-                                text-black dark:text-white 
-                                border border-gray-200 dark:border-white/10
-                                rounded-md shadow-lg text-[13px] overflow-hidden z-20">
-
-                  {session?.user?.role !== "partner" && (
-                    <Link href={`/${locale}/account/profile`} className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5">
+                <div
+                  className="absolute right-0 mt-2 w-60 
+                             bg-white dark:bg-[#18181A] 
+                             text-black dark:text-white 
+                             border border-gray-200 dark:border-white/10
+                             rounded-md shadow-lg text-[13px] overflow-hidden z-20"
+                >
+                  {role !== "partner" && (
+                    <Link
+                      href={`/${locale}/account/profile`}
+                      onClick={() => setOpenMenu(false)}
+                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                    >
                       {t("profile")}
                     </Link>
                   )}
 
-                  {session?.user?.role === "partner" && (
-                    <Link href={`/${locale}/partner/account`} className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600">
+                  {role === "partner" && (
+                    <Link
+                      href={`/${locale}/partner/account`}
+                      onClick={() => setOpenMenu(false)}
+                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
+                    >
                       {t("partnerAccount")}
                     </Link>
                   )}
 
-                  <Link href={`/${locale}/account/orders`} className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5">
+                  <Link
+                    href={`/${locale}/account/orders`}
+                    onClick={() => setOpenMenu(false)}
+                    className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                  >
                     {t("orders")}
                   </Link>
 
                   <Link
-                    href={
-                      session?.user?.role === "partner"
-                        ? `/${locale}/partner/messages`
-                        : `/${locale}/account/messages`
-                    }
+                    href={messagesHref}
                     onClick={() => setOpenMenu(false)}
                     className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-t border-gray-100 dark:border-white/5"
                   >
@@ -252,18 +329,14 @@ export default function Header() {
                   </Link>
 
                   <Link
-                    href={
-                      session?.user?.role === "partner"
-                        ? `/${locale}/partner/dashboard/questions`
-                        : `/${locale}/account/questions`
-                    }
+                    href={questionsHref}
                     onClick={() => setOpenMenu(false)}
                     className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5"
                   >
                     <div>
                       <div className="font-medium">Questions produits</div>
                       <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                        {session?.user?.role === "partner"
+                        {role === "partner"
                           ? "Questions clients avant achat"
                           : "Réponses avant achat"}
                       </div>
@@ -275,18 +348,20 @@ export default function Header() {
                     )}
                   </Link>
 
-                  {session?.user?.role === "partner" && (
+                  {role === "partner" && (
                     <Link
                       href={`/${locale}/partner/dashboard`}
+                      onClick={() => setOpenMenu(false)}
                       className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
                     >
                       {t("partnerDashboard")}
                     </Link>
                   )}
 
-                  {session?.user?.role === "admin" && (
+                  {role === "admin" && (
                     <Link
                       href={`/${locale}/admin/partners`}
+                      onClick={() => setOpenMenu(false)}
                       className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-red-600"
                     >
                       {t("adminDashboard")}
@@ -303,7 +378,6 @@ export default function Header() {
               )}
             </div>
           )}
-
         </div>
       </div>
     </header>
