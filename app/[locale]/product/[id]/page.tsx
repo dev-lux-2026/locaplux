@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
-import { detectForbiddenContent } from "@/utils/messageFilterClient";
 import DeliveryPriceCalculator, {
   DeliveryAddress,
 } from "@/components/DeliveryPriceCalculator";
@@ -204,13 +203,6 @@ export default function ProductPage({
   const sendQuestion = async () => {
     if (!message.trim()) {
       setError("Veuillez écrire un message.");
-      return;
-    }
-
-    if (!unlocked && detectForbiddenContent(message)) {
-      setError(
-        "Votre message contient des informations interdites avant la livraison."
-      );
       return;
     }
 
@@ -572,27 +564,15 @@ export default function ProductPage({
                   Poser une question
                 </h2>
 
-                <div className="relative">
+<div className="relative">
                   <textarea
-                    className={`w-full h-32 border rounded-lg p-3 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#1F1F22] focus:outline-none focus:ring-2 ${
-                      !unlocked && detectForbiddenContent(message)
-                        ? "border-red-500 focus:ring-red-500"
-                        : "focus:ring-black dark:focus:ring-white"
-                    }`}
+                    className="w-full h-32 border rounded-lg p-3 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#1F1F22] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
                     placeholder="Votre question sur ce produit..."
                     value={message}
                     maxLength={500}
                     onChange={(e) => {
-                      const value = e.target.value;
-                      setMessage(value);
-
-                      if (!unlocked && detectForbiddenContent(value)) {
-                        setError(
-                          "Certaines informations (email, numéro, adresse…) ne peuvent pas être envoyées avant la livraison."
-                        );
-                      } else {
-                        setError("");
-                      }
+                      setMessage(e.target.value);
+                      if (error) setError("");
                     }}
                   />
 
@@ -605,6 +585,12 @@ export default function ProductPage({
                   </div>
                 </div>
 
+                {!unlocked && (
+                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
+                    🔒 Avant commande, les coordonnées personnelles, liens, adresses et noms de magasin/vendeur sont automatiquement masqués pour protéger l&apos;anonymat sur Locaplux.
+                  </p>
+                )}
+
                 {unlocked && (
                   <input
                     type="file"
@@ -616,25 +602,22 @@ export default function ProductPage({
 
                 {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
 
-                <div className="flex justify-end gap-3 mt-4">
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="px-4 py-2 rounded-lg border dark:border-white/10"
-                  >
-                    Annuler
-                  </button>
+<div className="flex justify-end gap-3 mt-4">
+  <button
+    onClick={() => setShowModal(false)}
+    className="px-4 py-2 rounded-lg border dark:border-white/10"
+  >
+    Annuler
+  </button>
 
-                  <button
-                    onClick={sendQuestion}
-                    disabled={
-                      loading ||
-                      (!unlocked && detectForbiddenContent(message))
-                    }
-                    className="px-4 py-2 rounded-lg bg-black text-white hover:bg-gray-900 transition disabled:opacity-50"
-                  >
-                    {loading ? "Envoi..." : "Envoyer"}
-                  </button>
-                </div>
+  <button
+    onClick={sendQuestion}
+    disabled={loading}
+    className="px-4 py-2 rounded-lg bg-black text-white hover:bg-gray-900 transition disabled:opacity-50"
+  >
+    {loading ? "Envoi..." : "Envoyer"}
+  </button>
+</div>
               </>
             ) : (
               <div className="text-center py-6">

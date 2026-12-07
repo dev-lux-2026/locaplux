@@ -5,8 +5,8 @@ import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
 export async function DELETE(
-  req: Request,
-  context: { params: { questionId: string } }
+  _req: Request,
+  context: { params: Promise<{ questionId: string }> | { questionId: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
@@ -18,8 +18,17 @@ export async function DELETE(
       );
     }
 
+    const { questionId } = await Promise.resolve(context.params);
+
+    if (!questionId) {
+      return NextResponse.json(
+        { error: "Identifiant de question manquant." },
+        { status: 400 }
+      );
+    }
+
     const question = await prisma.question.findUnique({
-      where: { id: context.params.questionId },
+      where: { id: questionId },
     });
 
     if (!question) {

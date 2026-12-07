@@ -41,9 +41,11 @@ export async function sanitizeMessage(message: string): Promise<{
   });
 
   const patterns = [
-    // Emails (classiques et obfusqués)
+    // Emails classiques, obfusqués avec at/arobase/dot/point, OU sans "@" ("bon hotmail.com")
     /\b[\w.%+-]+@[\w.-]+\.\w{2,}\b/gi,
     /\b[\w.%+-]+\s*(?:at|@|arobase)\s*[\w.-]+\s*(?:dot|point|\.)\s*\w{2,}\b/gi,
+    /\b[\w.%+-]+\s+(?:gmail|hotmail|outlook|yahoo|icloud|live|msn|protonmail|gmx|laposte|orange|free|sfr|wanadoo|voila)\s*(?:\s+|\.|dot|point)\s*(?:com|fr|lu|be|ch|de|eu|net|org|io|co)\b/gi,
+    /\b[\w.%+-]+\s+[\w-]{2,}\.(?:com|fr|lu|be|ch|de|eu|net|org|io|co)\b/gi,
     // Téléphones (classiques, collés, fractionnés avec mots de liaison, écrits en lettres)
     /\+?\d{1,3}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{2,4}[-.\s]?\d{2,4}/gi,
     /\b\d{6,15}\b/g,
