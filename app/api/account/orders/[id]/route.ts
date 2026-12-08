@@ -4,17 +4,18 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 export async function GET(
-  req: Request,
-  { params }: { params: { id: string } }
+  _req: Request,
+  context: { params: Promise<{ id: string }> | { id: string } }
 ) {
   try {
     const session = await getServerSession(authOptions);
 
-    if (!session || !session.user?.id) {
+    if (!session || (!session.user?.id && !session.user?.email)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = params;
+    const resolvedParams = await context.params;
+    const id = resolvedParams?.id;
 
     if (!id) {
       return NextResponse.json(
@@ -43,14 +44,20 @@ export async function GET(
       );
     }
 
-    const userId = session.user.id;
-    const role = session.user.role;
+    const currentUser = session.user.id
+      ? await prisma.user.findUnique({ where: { id: session.user.id } })
+      : session.user.email
+      ? await prisma.user.findUnique({ where: { email: session.user.email } })
+      : null;
 
-    if (role === "user" && order.userId !== userId) {
-      return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
-    }
+    const currentUserId = currentUser?.id ?? session.user.id;
+    const role = currentUser?.role ?? session.user.role;
 
-    if (role === "partner" && order.partnerId !== userId) {
+    const isBuyer = order.userId === currentUserId;
+    const isPartner = order.partnerId === currentUserId;
+    const isAdmin = role === "admin";
+
+    if (!isBuyer && !isPartner && !isAdmin) {
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
