@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
@@ -15,9 +17,11 @@ export async function GET(
     }
 
     const resolvedParams = await context.params;
-    const id = resolvedParams?.id;
+    const rawId = resolvedParams?.id;
+    const id = typeof rawId === "string" ? rawId.trim() : "";
 
     if (!id) {
+      console.warn("GET /api/orders/[id] : ID de commande manquant");
       return NextResponse.json(
         { error: "ID de commande manquant" },
         { status: 400 }
@@ -58,6 +62,11 @@ export async function GET(
     const isAdmin = role === "admin";
 
     if (!isBuyer && !isPartner && !isAdmin) {
+      console.warn("GET /api/orders/[id] : accès refusé", {
+        orderId: id,
+        currentUserId,
+        role,
+      });
       return NextResponse.json({ error: "Accès refusé" }, { status: 403 });
     }
 
