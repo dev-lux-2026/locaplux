@@ -110,21 +110,28 @@ export default function AccountQuestionsPage() {
                   key={q.id}
                   className="bg-white dark:bg-[#141416] rounded-2xl p-5 border border-gray-200 dark:border-white/10 shadow-sm space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
                       {firstImage && (
                         <img
                           src={firstImage}
                           alt={q.product.name}
-                          className="w-10 h-10 rounded-lg object-cover shrink-0 border border-gray-200 dark:border-white/10"
+                          className="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-200 dark:border-white/10"
                         />
                       )}
-                      <Link
-                        href={`/${locale}/product/${q.product.id}`}
-                        className="font-semibold text-gray-900 dark:text-white hover:underline truncate"
-                      >
-                        {q.product.name}
-                      </Link>
+                      <div className="min-w-0 space-y-1">
+                        <Link
+                          href={`/${locale}/product/${q.product.id}`}
+                          className="font-semibold text-base text-gray-900 dark:text-white hover:underline block truncate"
+                        >
+                          {q.product.name}
+                        </Link>
+                        {q.product.category?.name && (
+                          <div className="text-xs text-gray-500 dark:text-gray-400">
+                            Catégorie : {q.product.category.name}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
@@ -141,12 +148,6 @@ export default function AccountQuestionsPage() {
                       </button>
                     </div>
                   </div>
-
-                  {q.product.category?.name && (
-                    <div className="text-xs text-gray-500 dark:text-gray-400">
-                      Catégorie : {q.product.category.name}
-                    </div>
-                  )}
 
                   <div className="text-sm text-gray-800 dark:text-gray-200">
                     <span className="font-medium text-gray-600 dark:text-gray-400">
