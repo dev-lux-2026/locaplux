@@ -10,7 +10,7 @@ export interface DeliveryAddress {
   country: string;
 }
 
-interface QuoteData {
+export interface DeliveryQuote {
   distanceKm: number;
   price: number;
   destinationLabel: string;
@@ -20,12 +20,14 @@ interface QuoteData {
 export default function DeliveryPriceCalculator({
   productId,
   onAddressChange,
+  onQuoteChange,
 }: {
   productId: string;
   onAddressChange?: (address: DeliveryAddress | null) => void;
+  onQuoteChange?: (quote: DeliveryQuote | null) => void;
 }) {
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<QuoteData | null>(null);
+  const [result, setResult] = useState<DeliveryQuote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
 
@@ -53,6 +55,7 @@ export default function DeliveryPriceCalculator({
 
       if (!res.ok) {
         setResult(null);
+        onQuoteChange?.(null);
         if (data.code === "ADDRESS_REQUIRED") {
           setShowForm(true);
           setError(null);
@@ -60,8 +63,15 @@ export default function DeliveryPriceCalculator({
           setError(data.error || "Impossible de calculer la livraison.");
         }
       } else {
-        setResult(data);
+        const normalizedQuote: DeliveryQuote = {
+          distanceKm: Number(data.distanceKm ?? 0),
+          price: Number(data.price ?? 0),
+          destinationLabel: String(data.destinationLabel ?? ""),
+          address: data.address,
+        };
+        setResult(normalizedQuote);
         setShowForm(false);
+        onQuoteChange?.(normalizedQuote);
         if (data.address) {
           setStreet(data.address.street || "");
           setNumber(data.address.number || "");
@@ -72,6 +82,8 @@ export default function DeliveryPriceCalculator({
         }
       }
     } catch {
+      setResult(null);
+      onQuoteChange?.(null);
       setError("Erreur réseau lors du calcul de la livraison.");
     } finally {
       setLoading(false);

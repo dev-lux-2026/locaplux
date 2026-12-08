@@ -28,13 +28,18 @@ export interface CartItem {
   deliveryLabel?: string;
 }
 
+function toSafeNonNegativeNumber(value: unknown, fallback = 0): number {
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? num : fallback;
+}
+
 function getItemId(item: Partial<CartItem>): string {
   return String(item.id || item._id || "");
 }
 
 function buildCartItemKey(item: Partial<CartItem>): string {
   const baseId = getItemId(item);
-  const mode = item.deliveryMode || "pickup";
+  const mode = item.deliveryMode === "delivery" ? "delivery" : "pickup";
   const addrKey =
     mode === "delivery" && item.deliveryAddress
       ? [
@@ -55,16 +60,28 @@ export function getCart(): CartItem[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.map((item) => ({
-      ...item,
-      id: getItemId(item),
-      cartItemKey: item.cartItemKey || buildCartItemKey(item),
-      quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
-      price: Number(item.price) || 0,
-      deliveryMode: item.deliveryMode === "delivery" ? "delivery" : "pickup",
-      deliveryPrice:
-        item.deliveryMode === "delivery" ? Number(item.deliveryPrice) || 0 : 0,
-    }));
+    return parsed.map((item) => {
+      const normalizedId = getItemId(item);
+      const deliveryMode: CartDeliveryMode =
+        item.deliveryMode === "delivery" ? "delivery" : "pickup";
+      return {
+        ...item,
+        id: normalizedId,
+        _id: item._id || normalizedId,
+        cartItemKey:
+          item.cartItemKey ||
+          buildCartItemKey({ ...item, id: normalizedId, deliveryMode }),
+        quantity:
+          Math.max(1, Math.floor(toSafeNonNegativeNumber(item.quantity, 1))) ||
+          1,
+        price: toSafeNonNegativeNumber(item.price, 0),
+        deliveryMode,
+        deliveryPrice:
+          deliveryMode === "delivery"
+            ? toSafeNonNegativeNumber(item.deliveryPrice, 0)
+            : 0,
+      };
+    });
   } catch {
     return [];
   }
@@ -80,9 +97,18 @@ export function addToCart(
 ) {
   const cart = getCart();
   const normalizedId = getItemId(item);
+  const deliveryMode: CartDeliveryMode =
+    item.deliveryMode === "delivery" ? "delivery" : "pickup";
+  const normalizedDeliveryPrice =
+    deliveryMode === "delivery"
+      ? toSafeNonNegativeNumber(item.deliveryPrice, 0)
+      : 0;
+
   const key =
-    item.cartItemKey || buildCartItemKey({ ...item, id: normalizedId });
-  const qtyToAdd = Number(item.quantity) > 0 ? Number(item.quantity) : 1;
+    item.cartItemKey ||
+    buildCartItemKey({ ...item, id: normalizedId, deliveryMode });
+  const qtyToAdd =
+    Math.max(1, Math.floor(toSafeNonNegativeNumber(item.quantity, 1))) || 1;
   const maxStock =
     typeof item.stock === "number" && item.stock > 0 ? item.stock : undefined;
 
@@ -98,16 +124,20 @@ export function addToCart(
         : undefined);
     const nextQty = existing.quantity + qtyToAdd;
     existing.quantity = effectiveMax ? Math.min(nextQty, effectiveMax) : nextQty;
+    existing.deliveryMode = deliveryMode;
 
     if (maxStock !== undefined) existing.stock = maxStock;
-    if (item.deliveryPrice != null) {
-      existing.deliveryPrice =
-        existing.deliveryMode === "delivery"
-          ? Number(item.deliveryPrice) || 0
-          : 0;
+    if (item.deliveryPrice !== undefined) {
+      existing.deliveryPrice = normalizedDeliveryPrice;
+    } else if (deliveryMode === "pickup") {
+      existing.deliveryPrice = 0;
     }
-    if (item.deliveryLabel) existing.deliveryLabel = item.deliveryLabel;
-    if (item.deliveryAddress) existing.deliveryAddress = item.deliveryAddress;
+    if (item.deliveryLabel !== undefined) existing.deliveryLabel = item.deliveryLabel;
+    if (item.deliveryAddress !== undefined)
+      existing.deliveryAddress = item.deliveryAddress;
+    if (item.deliveryDistanceKm !== undefined) {
+      existing.deliveryDistanceKm = item.deliveryDistanceKm;
+    }
   } else {
     cart.push({
       ...item,
@@ -115,10 +145,9 @@ export function addToCart(
       _id: item._id || normalizedId,
       cartItemKey: key,
       quantity: maxStock ? Math.min(qtyToAdd, maxStock) : qtyToAdd,
-      price: Number(item.price) || 0,
-      deliveryMode: item.deliveryMode === "delivery" ? "delivery" : "pickup",
-      deliveryPrice:
-        item.deliveryMode === "delivery" ? Number(item.deliveryPrice) || 0 : 0,
+      price: toSafeNonNegativeNumber(item.price, 0),
+      deliveryMode,
+      deliveryPrice: normalizedDeliveryPrice,
     });
   }
 
@@ -137,13 +166,14 @@ export function updateQuantity(idOrKey: string, qty: number) {
     removeFromCart(idOrKey);
     return;
   }
+  const safeQty = Math.floor(toSafeNonNegativeNumber(qty, 1)) || 1;
   const cart = getCart().map((i) => {
     if (i.cartItemKey === idOrKey || getItemId(i) === idOrKey) {
       const maxStock =
         typeof i.stock === "number" && i.stock > 0 ? i.stock : undefined;
       return {
         ...i,
-        quantity: maxStock ? Math.min(qty, maxStock) : qty,
+        quantity: maxStock ? Math.min(safeQty, maxStock) : safeQty,
       };
     }
     return i;
@@ -153,7 +183,10 @@ export function updateQuantity(idOrKey: string, qty: number) {
 
 export function getCartSubtotal(cart: CartItem[] = getCart()): number {
   return cart.reduce(
-    (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1),
+    (sum, item) =>
+      sum +
+      toSafeNonNegativeNumber(item.price, 0) *
+        Math.max(1, toSafeNonNegativeNumber(item.quantity, 1)),
     0
   );
 }
@@ -162,7 +195,9 @@ export function getCartDeliveryTotal(cart: CartItem[] = getCart()): number {
   return cart.reduce(
     (sum, item) =>
       sum +
-      (item.deliveryMode === "delivery" ? Number(item.deliveryPrice || 0) : 0),
+      (item.deliveryMode === "delivery"
+        ? toSafeNonNegativeNumber(item.deliveryPrice, 0)
+        : 0),
     0
   );
 }

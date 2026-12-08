@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import DeliveryPriceCalculator, {
   DeliveryAddress,
+  DeliveryQuote,
 } from "@/components/DeliveryPriceCalculator";
 import { addToCart } from "@/lib/cart";
 
@@ -60,6 +61,9 @@ export default function ProductPage({
   );
   const [deliveryAddress, setDeliveryAddress] =
     useState<DeliveryAddress | null>(null);
+  const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(
+    null
+  );
   const [cartFeedback, setCartFeedback] = useState("");
   const [cartError, setCartError] = useState("");
 
@@ -70,6 +74,7 @@ export default function ProductPage({
     setActiveIndex(0);
     setCartFeedback("");
     setCartError("");
+    setDeliveryQuote(null);
     fetch(`/api/products/${id}`)
       .then((res) => res.json())
       .then((data) => {
@@ -155,12 +160,20 @@ export default function ProductPage({
         );
         return;
       }
+
+      if (!deliveryQuote) {
+        setCartError(
+          "Veuillez attendre le calcul des frais de livraison avant d'ajouter au panier."
+        );
+        return;
+      }
     }
 
     const addressLabel =
       effectiveMode === "pickup"
         ? "Retrait sur place (0 €)"
-        : [
+        : deliveryQuote?.destinationLabel ||
+          [
             deliveryAddress?.street,
             deliveryAddress?.number,
             deliveryAddress?.postal,
@@ -169,6 +182,9 @@ export default function ProductPage({
           ]
             .filter(Boolean)
             .join(", ");
+
+    const computedDeliveryPrice =
+      effectiveMode === "pickup" ? 0 : Number(deliveryQuote?.price ?? 0);
 
     addToCart({
       id: product.id,
@@ -183,7 +199,9 @@ export default function ProductPage({
       condition: formatCondition(product.condition, locale),
       reference: product.reference || "",
       deliveryMode: effectiveMode,
-      deliveryPrice: effectiveMode === "pickup" ? 0 : undefined,
+      deliveryPrice: computedDeliveryPrice,
+      deliveryDistanceKm:
+        effectiveMode === "delivery" ? deliveryQuote?.distanceKm ?? null : null,
       deliveryAddress: effectiveMode === "delivery" ? deliveryAddress : null,
       deliveryLabel: addressLabel,
     });
@@ -196,7 +214,7 @@ export default function ProductPage({
     setCartFeedback(
       effectiveMode === "pickup"
         ? "Ajouté au panier en retrait sur place (0 €)."
-        : "Ajouté au panier avec livraison."
+        : `Ajouté au panier avec livraison (${computedDeliveryPrice.toFixed(2)} €).`
     );
   }
 
@@ -403,7 +421,9 @@ export default function ProductPage({
                         Livraison à domicile
                       </span>
                       <span className="text-xs font-medium text-gray-600 dark:text-gray-300">
-                        Selon distance
+                        {deliveryQuote
+                          ? `${deliveryQuote.price.toFixed(2)} €`
+                          : "Selon distance"}
                       </span>
                     </div>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -419,6 +439,7 @@ export default function ProductPage({
             <DeliveryPriceCalculator
               productId={product.id}
               onAddressChange={setDeliveryAddress}
+              onQuoteChange={setDeliveryQuote}
             />
           )}
 
@@ -564,7 +585,7 @@ export default function ProductPage({
                   Poser une question
                 </h2>
 
-<div className="relative">
+                <div className="relative">
                   <textarea
                     className="w-full h-32 border rounded-lg p-3 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#1F1F22] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
                     placeholder="Votre question sur ce produit..."
@@ -602,22 +623,22 @@ export default function ProductPage({
 
                 {error && <p className="text-red-600 text-sm mt-2">{error}</p>}
 
-<div className="flex justify-end gap-3 mt-4">
-  <button
-    onClick={() => setShowModal(false)}
-    className="px-4 py-2 rounded-lg border dark:border-white/10"
-  >
-    Annuler
-  </button>
+                <div className="flex justify-end gap-3 mt-4">
+                  <button
+                    onClick={() => setShowModal(false)}
+                    className="px-4 py-2 rounded-lg border dark:border-white/10"
+                  >
+                    Annuler
+                  </button>
 
-  <button
-    onClick={sendQuestion}
-    disabled={loading}
-    className="px-4 py-2 rounded-lg bg-black text-white hover:bg-gray-900 transition disabled:opacity-50"
-  >
-    {loading ? "Envoi..." : "Envoyer"}
-  </button>
-</div>
+                  <button
+                    onClick={sendQuestion}
+                    disabled={loading}
+                    className="px-4 py-2 rounded-lg bg-black text-white hover:bg-gray-900 transition disabled:opacity-50"
+                  >
+                    {loading ? "Envoi..." : "Envoyer"}
+                  </button>
+                </div>
               </>
             ) : (
               <div className="text-center py-6">
