@@ -203,14 +203,21 @@ export default function CheckoutPage() {
     setError("");
 
     try {
-      const normalizedItems = cart.map((item) => ({
-        productId: item.id || item._id,
-        quantity: Number(item.quantity || 1),
-        deliveryMode: item.deliveryMode || "pickup",
-        deliveryPrice:
-          item.deliveryMode === "delivery" ? Number(item.deliveryPrice || 0) : 0,
-        deliveryAddress: item.deliveryMode === "delivery" ? customer : null,
-      }));
+      const normalizedItems = cart.map((item) => {
+        const isDelivery = item.deliveryMode === "delivery";
+        const itemDistance = isDelivery
+          ? distance ?? item.deliveryDistanceKm ?? null
+          : 0;
+
+        return {
+          productId: item.id || item._id,
+          quantity: Number(item.quantity || 1),
+          deliveryMode: item.deliveryMode || "pickup",
+          deliveryPrice: isDelivery ? Number(item.deliveryPrice || 0) : 0,
+          deliveryDistanceKm: itemDistance,
+          deliveryAddress: isDelivery ? customer : null,
+        };
+      });
 
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -219,6 +226,7 @@ export default function CheckoutPage() {
           buyerId,
           items: normalizedItems,
           deliveryFee: Number(delivery || 0),
+          deliveryDistanceKm: hasDeliveryItem ? distance ?? null : 0,
           customer: {
             ...customer,
             lat: buyerCoords.lat ?? null,

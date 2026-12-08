@@ -11,7 +11,15 @@ type CheckoutItemInput = {
   quantity: number;
   deliveryMode?: "pickup" | "delivery";
   deliveryPrice?: number;
+  deliveryDistanceKm?: number | null;
+  deliveryDistance?: number | null;
 };
+
+function toSafeDistanceKm(source: any): number {
+  const raw = source?.deliveryDistanceKm ?? source?.deliveryDistance ?? 0;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 0 ? Math.round(num * 10) / 10 : 0;
+}
 
 export async function POST(req: Request) {
   try {
@@ -25,6 +33,7 @@ export async function POST(req: Request) {
           quantity: Number(c.quantity || 1),
           deliveryMode: c.deliveryMode || "pickup",
           deliveryPrice: Number(c.deliveryPrice || 0),
+          deliveryDistanceKm: toSafeDistanceKm(c),
         }))
       : [];
 
@@ -145,6 +154,7 @@ export async function POST(req: Request) {
         unitPrice: number;
         deliveryMode: "pickup" | "delivery";
         deliveryPrice: number;
+        deliveryDistanceKm: number;
       }>;
     };
 
@@ -163,6 +173,8 @@ export async function POST(req: Request) {
         deliveryMode === "delivery"
           ? Math.max(0, Math.round(Number(item.deliveryPrice || 0)))
           : 0;
+      const deliveryDistanceKm =
+        deliveryMode === "delivery" ? toSafeDistanceKm(item) : 0;
 
       if (!bucketsByPartner.has(partnerId)) {
         bucketsByPartner.set(partnerId, {
@@ -177,6 +189,7 @@ export async function POST(req: Request) {
         unitPrice,
         deliveryMode,
         deliveryPrice,
+        deliveryDistanceKm,
       });
     }
 
@@ -188,6 +201,7 @@ export async function POST(req: Request) {
       0,
       Math.round(Number(body?.deliveryFee ?? 0))
     );
+    const globalDeliveryDistance = toSafeDistanceKm(body);
 
     // 5. Transaction atomique : décrémentation du stock + création d'une Order par vendeur
     const createdOrders = await prisma.$transaction(async (tx) => {
@@ -231,6 +245,19 @@ export async function POST(req: Request) {
           partnerDeliveryFee = globalDeliveryFee;
         }
 
+        const hasDelivery = bucket.items.some(
+          (i) => i.deliveryMode === "delivery"
+        );
+        const maxItemDistance = bucket.items.reduce(
+          (max, i) => (i.deliveryDistanceKm > max ? i.deliveryDistanceKm : max),
+          0
+        );
+        const partnerDeliveryDistance = hasDelivery
+          ? maxItemDistance > 0
+            ? maxItemDistance
+            : globalDeliveryDistance
+          : 0;
+
         const partnerGrossTotal = Math.round(itemsSubtotal + partnerDeliveryFee);
 
         const allFree = bucket.items.every((i) => i.product.isFree);
@@ -249,6 +276,9 @@ export async function POST(req: Request) {
             partner: { connect: { id: bucket.partner.id } },
             total: partnerGrossTotal,
             status: "pending",
+            deliveryMode: hasDelivery ? "Livraison" : "Retrait sur place",
+            deliveryDistance: partnerDeliveryDistance,
+            deliveryPrice: partnerDeliveryFee,
             commissionRate,
             commissionAmount,
             partnerAmount,
