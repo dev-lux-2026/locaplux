@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Container from "@/components/Container";
-import { getCart, CartItem } from "@/lib/cart";
+import { CART_UNRESERVED_WARNING, getCart, CartItem } from "@/lib/cart";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -171,8 +171,12 @@ export default function CheckoutPage() {
   /* FORM VALIDATION                                        */
   /* ------------------------------------------------------ */
   const hasDeliveryItem = cart.some((item) => item.deliveryMode === "delivery");
+  const hasOutOfStockItem = cart.some(
+    (item) => typeof item.stock === "number" && item.stock <= 0
+  );
 
   const isFormValid =
+    !hasOutOfStockItem &&
     Boolean(customer.firstName.trim()) &&
     Boolean(customer.lastName.trim()) &&
     Boolean(customer.email.trim()) &&
@@ -276,6 +280,12 @@ export default function CheckoutPage() {
             </p>
           )}
 
+          {hasOutOfStockItem && (
+            <p className="text-sm text-red-600">
+              Un ou plusieurs articles du panier sont en rupture de stock. Retournez au panier pour les retirer.
+            </p>
+          )}
+
           {/* Infos client */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
@@ -370,10 +380,14 @@ export default function CheckoutPage() {
         </div>
 
         {/* RÉSUMÉ */}
-        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
             Résumé de commande
           </h2>
+
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
+            {CART_UNRESERVED_WARNING}
+          </div>
 
           {cart.map((item, idx) => (
             <div

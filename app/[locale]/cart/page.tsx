@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import {
+  CART_UNRESERVED_WARNING,
   CartItem,
   getCart,
   saveCart,
@@ -16,11 +17,20 @@ function getRowKey(item: CartItem, index: number) {
   return item.cartItemKey || `${item.id || item._id || "item"}-${index}`;
 }
 
+function getItemStock(item: CartItem): number | undefined {
+  const raw = (item as any).stock;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return Math.max(0, Math.floor(raw));
+  }
+  return undefined;
+}
+
 export default function CartPage() {
   const router = useRouter();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkoutError, setCheckoutError] = useState("");
 
   useEffect(() => {
     setCart(getCart());
@@ -28,6 +38,7 @@ export default function CartPage() {
   }, []);
 
   const persistCart = (updated: CartItem[]) => {
+    setCheckoutError("");
     setCart(updated);
     saveCart(updated);
   };
@@ -35,10 +46,11 @@ export default function CartPage() {
   const updateQuantity = (rowKey: string, delta: number) => {
     const updated = cart.map((item, idx) => {
       if (getRowKey(item, idx) === rowKey) {
-        const maxStock =
-          typeof (item as any).stock === "number" && (item as any).stock > 0
-            ? (item as any).stock
-            : 99;
+        const stock = getItemStock(item);
+        if (stock !== undefined && stock <= 0) {
+          return item;
+        }
+        const maxStock = stock !== undefined && stock > 0 ? stock : 99;
         const newQty = Math.min(Math.max(1, item.quantity + delta), maxStock);
         return { ...item, quantity: newQty };
       }
@@ -54,12 +66,23 @@ export default function CartPage() {
 
   if (loading) return <p className="py-10 text-center">Chargement...</p>;
 
+  const hasOutOfStockItem = cart.some((item) => {
+    const stock = getItemStock(item);
+    return stock !== undefined && stock <= 0;
+  });
+
   const subtotal = getCartSubtotal(cart);
   const deliveryTotal = getCartDeliveryTotal(cart);
   const grandTotal = getCartGrandTotal(cart);
 
   const goToCheckout = () => {
     if (cart.length === 0) return;
+    if (hasOutOfStockItem) {
+      setCheckoutError(
+        "Un ou plusieurs articles de votre panier ne sont plus disponibles. Retirez-les avant de continuer."
+      );
+      return;
+    }
     router.push("/checkout");
   };
 
@@ -84,6 +107,9 @@ export default function CartPage() {
               (item as any).images?.[0] || item.image || "/placeholder.jpg";
             const isPickup = item.deliveryMode !== "delivery";
             const lineDelivery = isPickup ? 0 : Number(item.deliveryPrice || 0);
+            const stock = getItemStock(item);
+            const isOutOfStock = stock !== undefined && stock <= 0;
+            const atMaxStock = stock !== undefined && stock > 0 && item.quantity >= stock;
 
             return (
               <div
@@ -140,9 +166,17 @@ export default function CartPage() {
                       </p>
                     )}
 
-                    {typeof (item as any).stock === "number" && (
-                      <p className="text-xs text-gray-400 mt-1">
-                        Stock disponible : {(item as any).stock}
+                    {stock !== undefined && (
+                      <p
+                        className={`text-xs mt-1 ${
+                          isOutOfStock
+                            ? "text-red-600 dark:text-red-400 font-medium"
+                            : "text-gray-400"
+                        }`}
+                      >
+                        {isOutOfStock
+                          ? "Rupture de stock"
+                          : `Stock disponible : ${stock}`}
                       </p>
                     )}
                   </div>
@@ -163,8 +197,9 @@ export default function CartPage() {
 
                     <button
                       type="button"
+                      disabled={isOutOfStock || atMaxStock}
                       onClick={() => updateQuantity(rowKey, +1)}
-                      className="w-8 h-8 flex items-center justify-center border border-gray-300 dark:border-white/20 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                      className="w-8 h-8 flex items-center justify-center border border-gray-300 dark:border-white/20 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed transition"
                     >
                       +
                     </button>
@@ -186,10 +221,14 @@ export default function CartPage() {
         </div>
 
         {/* RÉSUMÉ */}
-        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+        <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit space-y-4">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
             Résumé de commande
           </h2>
+
+          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
+            {CART_UNRESERVED_WARNING}
+          </div>
 
           <div className="space-y-2 text-gray-700 dark:text-gray-300">
             <p className="flex justify-between">
@@ -215,11 +254,17 @@ export default function CartPage() {
             </p>
           </div>
 
+          {checkoutError && (
+            <p className="text-red-600 dark:text-red-400 text-xs">
+              {checkoutError}
+            </p>
+          )}
+
           <button
             type="button"
             onClick={goToCheckout}
-            disabled={cart.length === 0}
-            className="w-full mt-6 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition"
+            disabled={cart.length === 0 || hasOutOfStockItem}
+            className="w-full px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 disabled:opacity-40 disabled:cursor-not-allowed transition"
           >
             Passer au paiement
           </button>

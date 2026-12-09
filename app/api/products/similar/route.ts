@@ -24,13 +24,16 @@ export async function GET(req: Request) {
       return NextResponse.json([], { status: 200 });
     }
 
-    // On récupère des produits similaires dans la même catégorie
+    // On récupère des produits similaires dans la même catégorie et encore en stock
     const similarProducts = await prisma.product.findMany({
       where: {
         id: { not: id },
         categoryId: product.categoryId,
         active: true,
         status: "approved",
+        stock: {
+          gt: 0,
+        },
         images: { isEmpty: false },
       },
       take: 10,
@@ -40,6 +43,7 @@ export async function GET(req: Request) {
         slug: true,
         images: true,
         prix_locaplux: true,
+        stock: true,
       },
     });
 

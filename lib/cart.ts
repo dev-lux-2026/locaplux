@@ -1,5 +1,8 @@
 export type CartDeliveryMode = "pickup" | "delivery";
 
+export const CART_UNRESERVED_WARNING =
+  "Les articles dans le panier ne sont pas réservés tant que le paiement final n'est pas validé.";
+
 export interface CartDeliveryAddress {
   street?: string;
   number?: string;
@@ -53,6 +56,12 @@ function buildCartItemKey(item: Partial<CartItem>): string {
   return `${baseId}__${mode}__${addrKey}`;
 }
 
+function normalizeStock(stock: unknown): number | undefined {
+  if (stock === undefined || stock === null || stock === "") return undefined;
+  const num = Number(stock);
+  return Number.isFinite(num) ? Math.max(0, Math.floor(num)) : undefined;
+}
+
 export function getCart(): CartItem[] {
   if (typeof window === "undefined") return [];
   try {
@@ -64,6 +73,15 @@ export function getCart(): CartItem[] {
       const normalizedId = getItemId(item);
       const deliveryMode: CartDeliveryMode =
         item.deliveryMode === "delivery" ? "delivery" : "pickup";
+      const safeStock = normalizeStock(item.stock);
+      const rawQty =
+        Math.max(1, Math.floor(toSafeNonNegativeNumber(item.quantity, 1))) ||
+        1;
+      const clampedQty =
+        safeStock !== undefined && safeStock > 0
+          ? Math.min(rawQty, safeStock)
+          : rawQty;
+
       return {
         ...item,
         id: normalizedId,
@@ -71,9 +89,8 @@ export function getCart(): CartItem[] {
         cartItemKey:
           item.cartItemKey ||
           buildCartItemKey({ ...item, id: normalizedId, deliveryMode }),
-        quantity:
-          Math.max(1, Math.floor(toSafeNonNegativeNumber(item.quantity, 1))) ||
-          1,
+        stock: safeStock,
+        quantity: clampedQty,
         price: toSafeNonNegativeNumber(item.price, 0),
         deliveryMode,
         deliveryPrice:
@@ -94,7 +111,12 @@ export function saveCart(cart: CartItem[]) {
 
 export function addToCart(
   item: Partial<CartItem> & { name: string; price: number }
-) {
+): { ok: boolean; reason?: "out_of_stock" } {
+  const safeStock = normalizeStock(item.stock);
+  if (safeStock !== undefined && safeStock <= 0) {
+    return { ok: false, reason: "out_of_stock" };
+  }
+
   const cart = getCart();
   const normalizedId = getItemId(item);
   const deliveryMode: CartDeliveryMode =
@@ -110,23 +132,27 @@ export function addToCart(
   const qtyToAdd =
     Math.max(1, Math.floor(toSafeNonNegativeNumber(item.quantity, 1))) || 1;
   const maxStock =
-    typeof item.stock === "number" && item.stock > 0 ? item.stock : undefined;
+    safeStock !== undefined && safeStock > 0 ? safeStock : undefined;
 
   const existing = cart.find(
     (i) => (i.cartItemKey || buildCartItemKey(i)) === key
   );
 
   if (existing) {
+    const existingStock = normalizeStock(existing.stock);
+    if (existingStock !== undefined && existingStock <= 0) {
+      return { ok: false, reason: "out_of_stock" };
+    }
     const effectiveMax =
       maxStock ??
-      (typeof existing.stock === "number" && existing.stock > 0
-        ? existing.stock
+      (existingStock !== undefined && existingStock > 0
+        ? existingStock
         : undefined);
     const nextQty = existing.quantity + qtyToAdd;
     existing.quantity = effectiveMax ? Math.min(nextQty, effectiveMax) : nextQty;
     existing.deliveryMode = deliveryMode;
 
-    if (maxStock !== undefined) existing.stock = maxStock;
+    if (safeStock !== undefined) existing.stock = safeStock;
     if (item.deliveryPrice !== undefined) {
       existing.deliveryPrice = normalizedDeliveryPrice;
     } else if (deliveryMode === "pickup") {
@@ -144,6 +170,7 @@ export function addToCart(
       id: normalizedId,
       _id: item._id || normalizedId,
       cartItemKey: key,
+      stock: safeStock,
       quantity: maxStock ? Math.min(qtyToAdd, maxStock) : qtyToAdd,
       price: toSafeNonNegativeNumber(item.price, 0),
       deliveryMode,
@@ -152,6 +179,7 @@ export function addToCart(
   }
 
   saveCart(cart);
+  return { ok: true };
 }
 
 export function removeFromCart(idOrKey: string) {
@@ -169,8 +197,9 @@ export function updateQuantity(idOrKey: string, qty: number) {
   const safeQty = Math.floor(toSafeNonNegativeNumber(qty, 1)) || 1;
   const cart = getCart().map((i) => {
     if (i.cartItemKey === idOrKey || getItemId(i) === idOrKey) {
+      const safeStock = normalizeStock(i.stock);
       const maxStock =
-        typeof i.stock === "number" && i.stock > 0 ? i.stock : undefined;
+        safeStock !== undefined && safeStock > 0 ? safeStock : undefined;
       return {
         ...i,
         quantity: maxStock ? Math.min(safeQty, maxStock) : safeQty,

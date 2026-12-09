@@ -104,7 +104,7 @@ export async function POST(req: Request) {
         );
       }
 
-      if (!product.active) {
+      if (!product.active || product.status !== "approved") {
         return NextResponse.json(
           { error: `Le produit ${product.name} n'est plus disponible.` },
           { status: 400 }
@@ -210,6 +210,7 @@ export async function POST(req: Request) {
           where: {
             id: productId,
             active: true,
+            status: "approved",
             stock: { gte: requiredQty },
           },
           data: {

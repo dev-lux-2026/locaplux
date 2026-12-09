@@ -9,6 +9,9 @@ export async function GET(req: Request) {
       where: {
         active: true,
         status: "approved",
+        stock: {
+          gt: 0,
+        },
       },
       orderBy: {
         createdAt: "desc",
@@ -20,6 +23,7 @@ export async function GET(req: Request) {
         prix_locaplux: true,
         prix_normal: true,
         images: true,
+        stock: true,
       },
     });
 

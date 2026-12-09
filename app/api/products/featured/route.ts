@@ -22,6 +22,7 @@ export async function GET(req: Request) {
             slug: true,
             images: true,
             prix_locaplux: true,
+            stock: true,
             active: true,
             status: true,
           },
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
       return endDate > now;
     });
 
-    // On extrait les produits valides
+    // On extrait les produits valides et encore en stock
     const featuredProducts = activeBoosts
       .map((b) => b.product)
       .filter(
@@ -44,6 +45,7 @@ export async function GET(req: Request) {
           p &&
           p.active === true &&
           p.status === "approved" &&
+          p.stock > 0 &&
           p.images.length > 0
       )
       .slice(0, 10); // max 10 produits pour le carrousel

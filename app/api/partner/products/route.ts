@@ -34,6 +34,7 @@ export async function GET(req: Request) {
       prix_achat: p.prix_achat,
 
       stock: p.stock,
+      active: p.active,
       condition: p.condition,
       reason: p.reason,
       reference: p.reference,

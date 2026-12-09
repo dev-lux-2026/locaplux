@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       },
     } = body;
 
-    if (!items || items.length === 0) {
+    if (!items || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "Panier vide" }, { status: 400 });
     }
 
@@ -33,6 +33,16 @@ export async function POST(req: Request) {
         { error: "Informations client incomplètes" },
         { status: 400 }
       );
+    }
+
+    for (const item of items) {
+      const qty = Number(item?.quantity ?? 0);
+      if (!item?.productId || !Number.isInteger(qty) || qty <= 0) {
+        return NextResponse.json(
+          { error: "Quantité ou produit invalide dans le panier" },
+          { status: 400 }
+        );
+      }
     }
 
     const productIds = items.map((i: any) => i.productId);
@@ -51,6 +61,13 @@ export async function POST(req: Request) {
         );
       }
 
+      if (!product.active || product.status !== "approved") {
+        return NextResponse.json(
+          { error: `Le produit "${product.name}" n'est plus disponible.` },
+          { status: 400 }
+        );
+      }
+
       if (product.stock < item.quantity) {
         return NextResponse.json(
           {
@@ -63,7 +80,7 @@ export async function POST(req: Request) {
 
     const partner = products[0].partner;
 
-    if (!partner.stripeAccountId) {
+    if (!partner?.stripeAccountId) {
       return NextResponse.json(
         { error: "Partenaire non configuré pour les paiements" },
         { status: 400 }
@@ -76,35 +93,58 @@ export async function POST(req: Request) {
       return sum + price * i.quantity;
     }, 0);
 
-    const commissionRate =
-      products.every((p) => p.isFree) ? 0 : partner.commissionRate ?? 0.12;
+    const commissionRate = products.every((p) => p.isFree)
+      ? 0
+      : partner.commissionRate ?? 0.12;
 
     const commissionAmount = Math.round(grossTotal * commissionRate * 100) / 100;
     const partnerAmount = Math.round((grossTotal - commissionAmount) * 100) / 100;
 
-    // Création de la commande — version 100% compatible Prisma strict
-    const order = await prisma.order.create({
-      data: {
-        user: { connect: { id: partner.id } },     // ✔ relation correcte
-        partner: { connect: { id: partner.id } },  // ✔ relation correcte
-        total: grossTotal,
-        status: "pending",
-        commissionRate,
-        commissionAmount,
-        partnerAmount,
-        street,
-        number,
-        postal,
-        city,
-        country,
-        items: {
-          create: items.map((i: any) => ({
-            product: { connect: { id: i.productId } }, // ✔ relation correcte
-            quantity: i.quantity,
-            price: products.find((p) => p.id === i.productId)!.prix_locaplux ?? 0,
-          })),
+    // Transaction atomique : réservation/décrémentation du stock + création de la commande
+    const order = await prisma.$transaction(async (tx) => {
+      for (const item of items) {
+        const qty = Number(item.quantity);
+        const updated = await tx.product.updateMany({
+          where: {
+            id: item.productId,
+            active: true,
+            status: "approved",
+            stock: { gte: qty },
+          },
+          data: {
+            stock: { decrement: qty },
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new Error(`OUT_OF_STOCK:${item.productId}`);
+        }
+      }
+
+      return tx.order.create({
+        data: {
+          user: { connect: { id: partner.id } },
+          partner: { connect: { id: partner.id } },
+          total: grossTotal,
+          status: "pending",
+          commissionRate,
+          commissionAmount,
+          partnerAmount,
+          street,
+          number,
+          postal,
+          city,
+          country,
+          items: {
+            create: items.map((i: any) => ({
+              product: { connect: { id: i.productId } },
+              quantity: i.quantity,
+              price:
+                products.find((p) => p.id === i.productId)!.prix_locaplux ?? 0,
+            })),
+          },
         },
-      },
+      });
     });
 
     const session = await stripe.checkout.sessions.create({
@@ -124,7 +164,7 @@ export async function POST(req: Request) {
             product_data: {
               name: product.name,
             },
-            unit_amount: price * 100,
+            unit_amount: Math.round(price * 100),
           },
           quantity: i.quantity,
         };
@@ -140,7 +180,15 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ url: session.url });
-  } catch (err) {
+  } catch (err: any) {
+    if (typeof err?.message === "string" && err.message.startsWith("OUT_OF_STOCK:")) {
+      const prodId = err.message.replace("OUT_OF_STOCK:", "");
+      return NextResponse.json(
+        { error: `Stock insuffisant ou produit indisponible (${prodId}).` },
+        { status: 400 }
+      );
+    }
+
     console.error(err);
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }

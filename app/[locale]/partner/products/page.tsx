@@ -205,10 +205,14 @@ export default function PartnerProducts() {
           </div>
 
           <Link
-            href={`/${locale}/product/new`}
+            href={readOnly ? "#" : `/${locale}/product/new`}
+            aria-disabled={readOnly}
+            onClick={(e) => {
+              if (readOnly) e.preventDefault();
+            }}
             className={`px-6 py-3 rounded-xl text-sm font-medium transition shadow-sm ${
               readOnly
-                ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                ? "bg-gray-300 text-gray-600 cursor-not-allowed pointer-events-none"
                 : "bg-black dark:bg-white text-white dark:text-black hover:bg-gray-900 dark:hover:bg-gray-200"
             }`}
           >
@@ -235,130 +239,142 @@ export default function PartnerProducts() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
-            {products.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl shadow-sm hover:shadow-md transition overflow-hidden"
-              >
-                {/* IMAGE */}
-                <div className="h-56 bg-gray-100 dark:bg-[#1A1A1C] flex items-center justify-center overflow-hidden">
-                  {p.imageUrl ? (
-                    <img
-                      src={p.imageUrl}
-                      alt={p.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-gray-400 dark:text-gray-500 text-sm">
-                      Aucune image
-                    </span>
-                  )}
-                </div>
+            {products.map((p) => {
+              const isOutOfStock = Number(p.stock ?? 0) <= 0;
 
-                {/* CONTENU */}
-                <div className="p-6 space-y-4">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-lg font-semibold text-gray-900 dark:text-white">
-                        {p.name}
-                      </p>
+              return (
+                <div
+                  key={p.id}
+                  className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl shadow-sm hover:shadow-md transition overflow-hidden"
+                >
+                  {/* IMAGE */}
+                  <div className="h-56 bg-gray-100 dark:bg-[#1A1A1C] flex items-center justify-center overflow-hidden">
+                    {p.imageUrl ? (
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-gray-400 dark:text-gray-500 text-sm">
+                        Aucune image
+                      </span>
+                    )}
+                  </div>
 
-                      <p className="inline-block mt-1 px-2 py-1 text-xs rounded-lg 
-                        bg-blue-100 text-blue-700 border border-blue-300 
-                        dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
-                        {p.categoryName || "Sans catégorie"}
-                      </p>
-
-                      <div className="mt-2">
-                        <p className="text-gray-900 dark:text-white font-bold text-lg">
-                          {p.prix_locaplux} €
+                  {/* CONTENU */}
+                  <div className="p-6 space-y-4">
+                    <div className="flex justify-between items-start gap-3">
+                      <div>
+                        <p className="text-lg font-semibold text-gray-900 dark:text-white">
+                          {p.name}
                         </p>
 
-                        {p.prix_normal && (
-                          <p className="text-sm text-gray-500 line-through">
-                            {p.prix_normal} €
+                        <p className="inline-block mt-1 px-2 py-1 text-xs rounded-lg 
+                          bg-blue-100 text-blue-700 border border-blue-300 
+                          dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
+                          {p.categoryName || "Sans catégorie"}
+                        </p>
+
+                        <div className="mt-2">
+                          <p className="text-gray-900 dark:text-white font-bold text-lg">
+                            {p.prix_locaplux} €
+                          </p>
+
+                          {p.prix_normal && (
+                            <p className="text-sm text-gray-500 line-through">
+                              {p.prix_normal} €
+                            </p>
+                          )}
+                        </div>
+
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          {damageLabels[p.damage_type] || "État inconnu"}
+                        </p>
+
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                          Stock : {p.stock}
+                        </p>
+
+                        {p.prix_achat && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Prix d’achat : {p.prix_achat} €
                           </p>
                         )}
+
+                        <div className="flex gap-2 mt-1">
+                          {p.pickup_available && (
+                            <span className="px-2 py-0.5 text-[11px] rounded-lg bg-green-100 text-green-700 border border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700">
+                              Retrait
+                            </span>
+                          )}
+
+                          {p.delivery_available && (
+                            <span className="px-2 py-0.5 text-[11px] rounded-lg bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
+                              Livraison
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                        {damageLabels[p.damage_type] || "État inconnu"}
-                      </p>
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <span
+                          className={`px-3 py-1 rounded-full text-xs font-medium border ${statusStyles[p.status]}`}
+                        >
+                          {statusLabels[p.status]}
+                        </span>
 
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Stock : {p.stock}
-                      </p>
-
-                      {p.prix_achat && (
-                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                          Prix d’achat : {p.prix_achat} €
-                        </p>
-                      )}
-
-                      <div className="flex gap-2 mt-1">
-                        {p.pickup_available && (
-                          <span className="px-2 py-0.5 text-[11px] rounded-lg bg-green-100 text-green-700 border border-green-300 dark:bg-green-900/30 dark:text-green-300 dark:border-green-700">
-                            Retrait
-                          </span>
-                        )}
-
-                        {p.delivery_available && (
-                          <span className="px-2 py-0.5 text-[11px] rounded-lg bg-blue-100 text-blue-700 border border-blue-300 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
-                            Livraison
+                        {isOutOfStock && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700">
+                            Rupture de stock
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium border ${statusStyles[p.status]}`}
-                    >
-                      {statusLabels[p.status]}
-                    </span>
-                  </div>
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Créé le {new Date(p.createdAt).toLocaleDateString()}
+                    </p>
 
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Créé le {new Date(p.createdAt).toLocaleDateString()}
-                  </p>
-
-                  {/* ACTIONS */}
-                  <div className="flex gap-6 pt-3 text-sm">
-                    <Link
-                      href={`/${locale}/partner/products/${p.id}`}
-                      className={`${
-                        readOnly
-                          ? "text-gray-400 cursor-not-allowed"
-                          : "text-blue-600 dark:text-blue-300 hover:underline"
-                      }`}
-                    >
-                      Modifier
-                    </Link>
-
-                    <button
-                      disabled={actionLoading || readOnly}
-                      onClick={() => toggleStatus(p.id, p.status)}
-                      className={`${
-                        readOnly
-                          ? "text-gray-400 cursor-not-allowed"
-                          : "text-yellow-600 dark:text-yellow-400 hover:underline"
-                      }`}
-                    >
-                      {p.status === "disabled" ? "Réactiver" : "Désactiver"}
-                    </button>
-
-                    {!readOnly && (
-                      <button
-                        disabled={actionLoading}
-                        onClick={() => deleteProduct(p.id)}
-                        className="text-red-600 dark:text-red-400 hover:underline"
+                    {/* ACTIONS */}
+                    <div className="flex gap-6 pt-3 text-sm">
+                      <Link
+                        href={`/${locale}/partner/products/${p.id}`}
+                        className={`${
+                          readOnly
+                            ? "text-gray-400 cursor-not-allowed"
+                            : "text-blue-600 dark:text-blue-300 hover:underline"
+                        }`}
                       >
-                        Supprimer
+                        Modifier
+                      </Link>
+
+                      <button
+                        disabled={actionLoading || readOnly}
+                        onClick={() => toggleStatus(p.id, p.status)}
+                        className={`${
+                          readOnly
+                            ? "text-gray-400 cursor-not-allowed"
+                            : "text-yellow-600 dark:text-yellow-400 hover:underline"
+                        }`}
+                      >
+                        {p.status === "disabled" ? "Réactiver" : "Désactiver"}
                       </button>
-                    )}
+
+                      {!readOnly && (
+                        <button
+                          disabled={actionLoading}
+                          onClick={() => deleteProduct(p.id)}
+                          className="text-red-600 dark:text-red-400 hover:underline"
+                        >
+                          Supprimer
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

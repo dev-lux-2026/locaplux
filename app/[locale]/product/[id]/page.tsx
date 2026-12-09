@@ -335,7 +335,7 @@ export default function ProductPage({
               {product.name}
             </h1>
 
-            <div className="flex items-center gap-3 mt-2">
+            <div className="flex flex-wrap items-center gap-3 mt-2">
               <p className="text-2xl font-bold text-black dark:text-[#D4AF37]">
                 {unitPrice} €
               </p>
@@ -344,6 +344,12 @@ export default function ProductPage({
                 <p className="text-lg line-through text-gray-500 dark:text-gray-400">
                   {product.prix_normal} €
                 </p>
+              )}
+
+              {isOutOfStock && (
+                <span className="px-3 py-1 rounded-full text-xs font-medium border bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-300 dark:border-red-700">
+                  Rupture de stock
+                </span>
               )}
             </div>
 
@@ -664,7 +670,7 @@ export default function ProductPage({
             {similar.map((p: any) => (
               <a
                 key={p.id}
-                href={`/product/${p.id}`}
+                href={`/${locale}/product/${p.id}`}
                 className="border border-gray-200 dark:border-white/10 rounded-xl p-4 shadow-sm bg-white dark:bg-[#18181A] hover:shadow-xl hover:-translate-y-1 dark:hover:bg-white/5 transition cursor-pointer"
               >
                 <img
