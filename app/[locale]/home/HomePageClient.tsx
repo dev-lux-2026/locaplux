@@ -652,7 +652,7 @@ export default function HomePageClient({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
-              href={`/${locale}/partners`}
+              href={`/${locale}/partner`}
               className="px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
               Découvrir l’offre partenaires

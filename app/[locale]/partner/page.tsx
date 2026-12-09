@@ -18,27 +18,66 @@ export default async function PartnersLandingPage({
     {
       title: "Valoriser fins de série, expositions et pièces uniques",
       description:
-        "Donnez une seconde chance aux modèles d’exposition, derniers exemplaires et articles mis de côté auprès d’acheteurs qui recherchent ces perles rares.",
+        "Donnez une seconde chance aux modèles d’exposition, derniers exemplaires et articles mis de côté auprès de membres qui recherchent ces perles rares.",
     },
     {
       title: "Préserver l’image de votre enseigne",
       description:
-        "Écoulez vos stocks ciblés dans un cadre professionnel et local, sans brader publiquement l’ensemble de votre catalogue courant.",
+        "Écoulez vos stocks ciblés dans un cadre sélectif et local, sans brader publiquement l’ensemble de votre catalogue courant.",
     },
     {
-      title: "Retrait en boutique ou livraison locale maîtrisée",
+      title: "Retrait en boutique ou livraison maîtrisée",
       description:
-        "Paramétrez la disponibilité en retrait sur place ou la livraison selon chaque article, avec un suivi clair des commandes.",
+        "Paramétrez la disponibilité en retrait sur place ou la livraison (notamment selon la distance au Luxembourg et en Grande Région) avec un suivi clair.",
     },
     {
-      title: "Un canal dédié aux opportunités rares",
+      title: "Un cercle dédié aux opportunités rares",
       description:
-        "Attirez des acheteurs qui viennent spécifiquement chercher des pièces uniques ou des fins de collection difficiles à trouver ailleurs.",
+        "Touchez des acheteurs qui viennent spécifiquement dénicher des pièces uniques ou des fins de collection difficiles à repérer par hasard.",
     },
     {
       title: "Gestion simple et transparente",
       description:
-        "Publiez vos articles, suivez votre stock en temps réel et gérez vos échanges clients depuis votre espace partenaire.",
+        "Publiez vos articles, suivez vos stocks en temps réel, répondez aux questions produits et gérez vos commandes depuis votre espace partenaire.",
+    },
+  ];
+
+  const steps = [
+    {
+      step: "01",
+      title: "Créez votre compte partenaire",
+      description:
+        "Renseignez les informations de votre établissement et validez les conditions partenaires en quelques minutes.",
+    },
+    {
+      step: "02",
+      title: "Sélectionnez vos pièces à proposer",
+      description:
+        "Modèles d’exposition, fins de collection, derniers exemplaires ou pièces uniques : choisissez précisément ce que vous mettez en ligne.",
+    },
+    {
+      step: "03",
+      title: "Finalisez la remise et libérez de l’espace",
+      description:
+        "Organisez le retrait en boutique ou la livraison et suivez vos commandes jusqu’à leur clôture.",
+    },
+  ];
+
+  const faqs = [
+    {
+      question: "Est-ce que cela abîme l’image de ma boutique ?",
+      answer:
+        "Non : au contraire, Locaplux met en avant des pièces sélectionnées dans un esprit de cercle privé, pour faire circuler des modèles d’exposition ou fins de série sans afficher de remises agressives sur tout votre catalogue.",
+    },
+    {
+      question: "Puis-je choisir entre retrait sur place et livraison ?",
+      answer:
+        "Oui, vous configurez les options adaptées à chaque produit afin de maîtriser la logistique et attirer des clients jusque dans votre point de vente.",
+    },
+    {
+      question: "Quels types d’articles fonctionnent le mieux ?",
+      answer:
+        "Les pièces uniques, les derniers exemplaires d’une série, les modèles d’exposition en parfait état et les stocks mis de côté avant l’arrivée d’une nouvelle collection.",
     },
   ];
 
@@ -47,8 +86,8 @@ export default async function PartnersLandingPage({
       {/* HERO PARTENAIRES */}
       <Container>
         <section className="mt-10 mb-14 rounded-2xl bg-gradient-to-br from-[#0B0B0C] via-[#131820] to-[#1A3A5F] p-8 md:p-14 text-white shadow-xl border border-white/10">
-          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-neutral-200 border border-white/15 mb-4">
-            Professionnels & Commerçants
+          <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-[#D4AF37] border border-white/15 mb-4">
+            Cercle Privé Locaplux • Partenaires Vérifiés
           </span>
 
           <h1 className="text-3xl md:text-5xl font-semibold leading-tight tracking-tight max-w-3xl">
@@ -56,15 +95,15 @@ export default async function PartnersLandingPage({
           </h1>
 
           <p className="mt-4 text-neutral-200 text-base md:text-lg max-w-2xl leading-relaxed">
-            Locaplux connecte les commerçants professionnels à des acheteurs
-            qui recherchent activement des fins de collection, des modèles
-            d’exposition et des articles en dernier exemplaire.
+            Locaplux réunit des commerçants partenaires vérifiés et des membres
+            à la recherche de fins de collection, modèles d’exposition et
+            derniers exemplaires — dans un cadre soigné, local et maîtrisé.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <Link
               href={`/${currentLocale}/register/partner`}
-              className="px-6 py-3 rounded-xl bg-white text-black font-medium hover:bg-neutral-200 transition shadow-sm"
+              className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
               Devenir partenaire
             </Link>
@@ -73,7 +112,7 @@ export default async function PartnersLandingPage({
               href={`/${currentLocale}/home`}
               className="px-5 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 border border-white/15 transition"
             >
-              Voir la vitrine acheteurs
+              Voir la vitrine membres
             </Link>
           </div>
         </section>
@@ -84,7 +123,7 @@ export default async function PartnersLandingPage({
         <section className="mb-16">
           <div className="max-w-2xl mb-8">
             <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white">
-              Pourquoi rejoindre Locaplux en tant que vendeur professionnel ?
+              Pourquoi rejoindre Locaplux en tant que partenaire ?
             </h2>
             <p className="mt-2 text-gray-600 dark:text-gray-400 text-sm md:text-base">
               Une plateforme pensée pour transformer les articles en fin de cycle
@@ -112,7 +151,60 @@ export default async function PartnersLandingPage({
         </section>
       </Container>
 
-      {/* APPEL À L'ACTION FINAL + MENTIONS DÉDIÉES AUX VENDEURS EN FIN DE PAGE */}
+      {/* PARCOURS EN 3 ÉTAPES */}
+      <Container>
+        <section className="mb-16 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200/80 dark:border-white/10 p-7 md:p-10">
+          <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white mb-6">
+            Comment ça fonctionne ?
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {steps.map((s) => (
+              <div
+                key={s.step}
+                className="p-6 rounded-2xl bg-white dark:bg-[#18181A] border border-gray-200/80 dark:border-white/10"
+              >
+                <span className="text-sm font-bold tracking-wider text-[#1A3A5F] dark:text-[#D4AF37]">
+                  ÉTAPE {s.step}
+                </span>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mt-2">
+                  {s.title}
+                </h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  {s.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Container>
+
+      {/* QUESTIONS FRÉQUENTES PARTENAIRES */}
+      <Container>
+        <section className="mb-16">
+          <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white mb-6">
+            Questions fréquentes des partenaires
+          </h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {faqs.map((faq) => (
+              <div
+                key={faq.question}
+                className="p-6 rounded-2xl bg-gray-50 dark:bg-[#18181A] border border-gray-200/80 dark:border-white/10"
+              >
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+                  {faq.question}
+                </h3>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  {faq.answer}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      </Container>
+
+      {/* APPEL À L'ACTION FINAL + MENTIONS DÉDIÉES AUX PARTENAIRES EN FIN DE PAGE */}
       <section className="bg-neutral-100 dark:bg-[#18181A] border-t border-gray-200 dark:border-white/10 py-14">
         <Container>
           <div className="max-w-3xl mx-auto text-center">
