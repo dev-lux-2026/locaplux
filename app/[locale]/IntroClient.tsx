@@ -7,39 +7,37 @@ export default function IntroClient() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // Extraire la locale depuis l'URL : /fr/home → "fr"
   const locale = pathname.split("/")[1] || "fr";
 
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    // ⭐ Ne jouer l’intro qu’une seule fois
     const hasSeenIntro = localStorage.getItem("introSeen");
+    const header = document.getElementById("main-header");
 
     if (hasSeenIntro) {
-      // Ne pas afficher l’intro
+      if (header) {
+        header.style.opacity = "1";
+      }
       setVisible(false);
       return;
     }
 
-    // Marquer l’intro comme vue
     localStorage.setItem("introSeen", "true");
 
-    // ⭐ Animation + redirection rapide
     const timer = setTimeout(() => {
       const intro = document.getElementById("intro-container");
-      const header = document.getElementById("main-header");
 
       if (intro) {
         intro.animate(
           [
             { transform: "translate(0,0) scale(1)", opacity: 1 },
-            { transform: "translate(-50%, -50%) scale(0.1)", opacity: 0 }
+            { transform: "translate(-50%, -50%) scale(0.1)", opacity: 0 },
           ],
           {
-            duration: 600, // plus rapide
+            duration: 600,
             easing: "ease-in-out",
-            fill: "forwards"
+            fill: "forwards",
           }
         );
       }
@@ -48,17 +46,14 @@ export default function IntroClient() {
         header.style.opacity = "1";
       }
 
-      // Disparition rapide
       setTimeout(() => {
         setVisible(false);
       }, 650);
 
-      // ⭐ Redirection quasi instantanée
       setTimeout(() => {
         router.push(`/${locale}/home`);
       }, 700);
-
-    }, 400); // intro visible 0.4s avant animation
+    }, 400);
 
     return () => clearTimeout(timer);
   }, [router, locale]);
