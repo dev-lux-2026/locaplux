@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Container from "@/components/Container";
 
-export default async function PartnersLandingPage({
+export default async function PartnerLandingPage({
   params,
 }: {
   params: Promise<{ locale: string }>;
@@ -11,73 +11,79 @@ export default async function PartnersLandingPage({
 
   const benefits = [
     {
-      title: "Faire de la place pour les nouvelles collections",
+      badge: "Rentabilité au m²",
+      title: "Ne laissez plus une place d’exposition bloquée sur un article non commandable",
       description:
-        "Libérez vos rayons, vitrines et réserves avant l’arrivée des nouvelles saisons sans encombrer votre espace de vente.",
+        "Lorsqu’un produit ne peut plus être commandé en usine — plus d’autres mesures, finitions ou configurations possibles — il occupe un espace précieux sans potentiel de réassort. Mettez-le en avant ici, emballez-le ou rangez-le proprement pour libérer la place au profit d’un produit à pleine valeur.",
     },
     {
-      title: "Valoriser fins de série, expositions et pièces uniques",
+      badge: "Marge Protégée",
+      title: "Évitez que la démarque en boutique ne cannibalise vos ventes à pleine marge",
       description:
-        "Donnez une seconde chance aux modèles d’exposition, derniers exemplaires et articles mis de côté auprès de membres qui recherchent ces perles rares.",
+        "Lorsqu’un client entre en magasin et choisit un article démarqué pour liquider, il peut renoncer à un produit plus coûteux et plus rentable. Déplacer ces pièces vers Locaplux préserve la valeur et la marge de votre point de vente.",
     },
     {
-      title: "Préserver l’image de votre enseigne",
+      badge: "Image & Actualité",
+      title: "Gardez un magasin toujours aligné avec les marques et les nouveautés",
       description:
-        "Écoulez vos stocks ciblés dans un cadre sélectif et local, sans brader publiquement l’ensemble de votre catalogue courant.",
+        "Évitez l’effet boutique vieillotte avec des références anciennes qui ne suivent plus le rythme. Mettez en scène les dernières collections en phase avec les campagnes des marques et des usines pendant que vos fins de cycle circulent ailleurs.",
     },
     {
-      title: "Retrait en boutique ou livraison maîtrisée",
+      badge: "Audience Ciblée",
+      title: "Une vitrine dédiée à des acheteurs qui cherchent précisément ces pièces",
       description:
-        "Paramétrez la disponibilité en retrait sur place ou la livraison (notamment selon la distance au Luxembourg et en Grande Région) avec un suivi clair.",
+        "En magasin, vous attendez souvent qu’un visiteur s’intéresse par hasard à un article difficile à écouler. Ici, les membres viennent délibérément chercher des fins de collection, modèles d’exposition, derniers exemplaires et pièces uniques.",
     },
     {
-      title: "Un cercle dédié aux opportunités rares",
+      badge: "Retrait & Livraison",
+      title: "Maîtrisez la remise en boutique ou la livraison locale",
       description:
-        "Touchez des acheteurs qui viennent spécifiquement dénicher des pièces uniques ou des fins de collection difficiles à repérer par hasard.",
+        "Choisissez pour chaque article entre retrait sur place — idéal pour faire découvrir votre espace — ou livraison selon la distance au Luxembourg et en Grande Région.",
     },
     {
-      title: "Gestion simple et transparente",
+      badge: "Gagnant-Gagnant",
+      title: "Un cercle équilibré pour les partenaires comme pour les membres",
       description:
-        "Publiez vos articles, suivez vos stocks en temps réel, répondez aux questions produits et gérez vos commandes depuis votre espace partenaire.",
+        "Les partenaires accélèrent la rotation de leurs pièces et protègent leur image ; les acheteurs accèdent en toute confiance à des opportunités rares qu’on ne croise d’ordinaire que par hasard.",
     },
   ];
 
   const steps = [
     {
       step: "01",
-      title: "Créez votre compte partenaire",
+      title: "Ouvrez votre compte partenaire",
       description:
-        "Renseignez les informations de votre établissement et validez les conditions partenaires en quelques minutes.",
+        "Renseignez les informations de votre établissement et validez les conditions partenaires pour accéder à votre espace.",
     },
     {
       step: "02",
-      title: "Sélectionnez vos pièces à proposer",
+      title: "Faites circuler vos pièces ciblées",
       description:
-        "Modèles d’exposition, fins de collection, derniers exemplaires ou pièces uniques : choisissez précisément ce que vous mettez en ligne.",
+        "Modèles d’exposition, fins de série, derniers exemplaires ou pièces uniques : publiez ce que vous souhaitez faire tourner pour libérer de l’espace.",
     },
     {
       step: "03",
-      title: "Finalisez la remise et libérez de l’espace",
+      title: "Remettez l’article & accueillez les nouveautés",
       description:
-        "Organisez le retrait en boutique ou la livraison et suivez vos commandes jusqu’à leur clôture.",
+        "Organisez le retrait en boutique ou la livraison, suivez vos commandes et consacrez vos rayons aux collections actuelles.",
     },
   ];
 
   const faqs = [
     {
-      question: "Est-ce que cela abîme l’image de ma boutique ?",
+      question: "Pourquoi sortir ces articles du flux principal de ma boutique ?",
       answer:
-        "Non : au contraire, Locaplux met en avant des pièces sélectionnées dans un esprit de cercle privé, pour faire circuler des modèles d’exposition ou fins de série sans afficher de remises agressives sur tout votre catalogue.",
+        "Parce qu’un modèle d’exposition ou une fin de série qui occupe une place clé sans réassort possible freine la mise en avant de vos nouveautés, et qu’une démarque visible en magasin peut détourner un client d’un produit à forte marge.",
     },
     {
-      question: "Puis-je choisir entre retrait sur place et livraison ?",
+      question: "Est-ce adapté aux pièces uniques et modèles d’exposition ?",
       answer:
-        "Oui, vous configurez les options adaptées à chaque produit afin de maîtriser la logistique et attirer des clients jusque dans votre point de vente.",
+        "Oui, c’est le cœur même de Locaplux : valoriser des articles rares, derniers exemplaires ou modèles d’exposition auprès d’acheteurs qui recherchent ce type d’opportunité.",
     },
     {
-      question: "Quels types d’articles fonctionnent le mieux ?",
+      question: "Puis-je gérer le retrait en boutique et la livraison ?",
       answer:
-        "Les pièces uniques, les derniers exemplaires d’une série, les modèles d’exposition en parfait état et les stocks mis de côté avant l’arrivée d’une nouvelle collection.",
+        "Oui, vous paramétrez les modalités adaptées à vos articles et suivez vos échanges et commandes depuis votre espace partenaire.",
     },
   ];
 
@@ -91,13 +97,14 @@ export default async function PartnersLandingPage({
           </span>
 
           <h1 className="text-3xl md:text-5xl font-semibold leading-tight tracking-tight max-w-3xl">
-            Libérez de l’espace pour vos nouvelles collections et valorisez vos pièces uniques.
+            Libérez vos espaces d’exposition, protégez vos marges et restez toujours à la page.
           </h1>
 
           <p className="mt-4 text-neutral-200 text-base md:text-lg max-w-2xl leading-relaxed">
-            Locaplux réunit des commerçants partenaires vérifiés et des membres
-            à la recherche de fins de collection, modèles d’exposition et
-            derniers exemplaires — dans un cadre soigné, local et maîtrisé.
+            Locaplux permet aux commerçants partenaires de faire circuler fins de
+            collection, modèles d’exposition, derniers exemplaires et pièces
+            uniques auprès de membres qui les recherchent activement — un modèle
+            gagnant-gagnant pour votre enseigne et pour l’acheteur.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -126,8 +133,8 @@ export default async function PartnersLandingPage({
               Pourquoi rejoindre Locaplux en tant que partenaire ?
             </h2>
             <p className="mt-2 text-gray-600 dark:text-gray-400 text-sm md:text-base">
-              Une plateforme pensée pour transformer les articles en fin de cycle
-              ou mis de côté en opportunités concrètes.
+              Des leviers concrets pour optimiser votre espace, préserver vos
+              marges et maintenir une vitrine toujours actuelle.
             </p>
           </div>
 
@@ -138,10 +145,13 @@ export default async function PartnersLandingPage({
                 className="p-6 rounded-2xl bg-gray-50 dark:bg-[#18181A] border border-gray-200/80 dark:border-white/10 flex flex-col justify-between"
               >
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#1A3A5F] dark:text-[#D4AF37] mb-2">
+                    {item.badge}
+                  </span>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-snug">
                     {item.title}
                   </h3>
-                  <p className="mt-2 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  <p className="mt-2.5 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
@@ -212,7 +222,7 @@ export default async function PartnersLandingPage({
               Prêt à faire de la place dans votre boutique ?
             </h2>
             <p className="mt-3 text-gray-600 dark:text-gray-400 text-sm md:text-base leading-relaxed">
-              Créez votre compte partenaire pour commencer à référencer vos
+              Créez votre compte partenaire pour commencer à faire circuler vos
               fins de collection, modèles d’exposition et pièces uniques.
             </p>
 
