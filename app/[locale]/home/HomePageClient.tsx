@@ -214,7 +214,7 @@ export default function HomePageClient({
   const currentSlide = productsToShow[carouselIndex] || productsToShow[0];
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors">
+    <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors scroll-smooth">
       {onboardingIncomplete && (
         <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-800/50 px-4 py-2.5 text-center text-xs sm:text-sm">
           {t("profileIncomplete")}
@@ -227,7 +227,7 @@ export default function HomePageClient({
         </div>
       )}
 
-      {/* 1. ACCROCHE CLUB PRIVÉ + RECHERCHE + CONNEXION/INSCRIPTION */}
+      {/* 1. ACCROCHE ÉLÉGANTE + RECHERCHE + CONNEXION/INSCRIPTION */}
       {session ? (
         <HomeConnected userName={session.user?.name || ""} />
       ) : (
@@ -265,7 +265,7 @@ export default function HomePageClient({
 
                 <div className="absolute top-4 left-4">
                   <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
-                    Sélection privée du moment
+                    Sélection à la une
                   </span>
                 </div>
 
@@ -341,11 +341,11 @@ export default function HomePageClient({
           </section>
         )}
 
-        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES (STATIQUE, CENTRÉ, SANS DISPARITION) */}
+        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES (STATIQUE SI PEU NOMBREUX, RUBAN INFINI DÈS 7+) */}
         <section className="mb-12">
           <div className="flex items-center justify-between mb-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Maisons & commerçants membres
+              Maisons & commerçants partenaires
             </p>
             <Link
               href={`/${locale}/search`}
@@ -355,35 +355,69 @@ export default function HomePageClient({
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-8">
-            {partnersToShow.map((p) => {
-              const label = p.publicName || p.company || "Partenaire Locaplux";
-              const initial = label.trim().charAt(0).toUpperCase() || "P";
+          {partnersToShow.length < 7 ? (
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-8">
+              {partnersToShow.map((p) => {
+                const label = p.publicName || p.company || "Partenaire Locaplux";
+                const initial = label.trim().charAt(0).toUpperCase() || "P";
 
-              return (
-                <Link
-                  key={p.id}
-                  href={`/${locale}/partner/${p.id}`}
-                  className="flex flex-col items-center group w-24"
-                >
-                  {p.avatar ? (
-                    <img
-                      src={p.avatar}
-                      alt={label}
-                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border border-gray-200 dark:border-white/15 group-hover:scale-105 transition"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#1A3A5F] text-white text-lg font-semibold shadow-sm border border-white/15 group-hover:scale-105 transition">
-                      {initial}
-                    </div>
-                  )}
-                  <p className="text-xs mt-2.5 text-gray-700 dark:text-gray-300 text-center font-medium w-full truncate">
-                    {label}
-                  </p>
-                </Link>
-              );
-            })}
-          </div>
+                return (
+                  <Link
+                    key={p.id}
+                    href={`/${locale}/partner/${p.id}`}
+                    className="flex flex-col items-center group w-24"
+                  >
+                    {p.avatar ? (
+                      <img
+                        src={p.avatar}
+                        alt={label}
+                        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border border-gray-200 dark:border-white/15 group-hover:scale-105 transition"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#1A3A5F] text-white text-lg font-semibold shadow-sm border border-white/15 group-hover:scale-105 transition">
+                        {initial}
+                      </div>
+                    )}
+                    <p className="text-xs mt-2.5 text-gray-700 dark:text-gray-300 text-center font-medium w-full truncate">
+                      {label}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="relative overflow-hidden py-1 [mask-image:linear-gradient(to_right,transparent,black_4%,black_96%,transparent)]">
+              <div className="flex w-max gap-8 animate-partner-marquee hover:[animation-play-state:paused]">
+                {[...partnersToShow, ...partnersToShow].map((p, index) => {
+                  const label = p.publicName || p.company || "Partenaire Locaplux";
+                  const initial = label.trim().charAt(0).toUpperCase() || "P";
+
+                  return (
+                    <Link
+                      key={`${p.id}-${index}`}
+                      href={`/${locale}/partner/${p.id}`}
+                      className="flex flex-col items-center group w-24 shrink-0"
+                    >
+                      {p.avatar ? (
+                        <img
+                          src={p.avatar}
+                          alt={label}
+                          className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border border-gray-200 dark:border-white/15 group-hover:scale-105 transition"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#1A3A5F] text-white text-lg font-semibold shadow-sm border border-white/15 group-hover:scale-105 transition">
+                          {initial}
+                        </div>
+                      )}
+                      <p className="text-xs mt-2.5 text-gray-700 dark:text-gray-300 text-center font-medium w-full truncate">
+                        {label}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
       </Container>
 
@@ -596,9 +630,12 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* 8. ENCART PARTENAIRES PROFESSIONNELS CONTRASTÉ & IMPACTANT */}
+      {/* 8. ENCART PARTENAIRES PROFESSIONNELS (CIBLE DE #espace-partenaire) */}
       <Container>
-        <section className="mb-14 rounded-2xl bg-gradient-to-r from-[#0F1218] via-[#151B26] to-[#1A293D] text-white border border-white/10 shadow-xl p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section
+          id="espace-partenaire"
+          className="scroll-mt-10 mb-14 rounded-2xl bg-gradient-to-r from-[#0F1218] via-[#151B26] to-[#1A293D] text-white border border-white/10 shadow-xl p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+        >
           <div className="max-w-2xl">
             <span className="inline-block text-xs font-semibold uppercase tracking-widest text-[#D4AF37]">
               Espace Commerçants & Professionnels
@@ -609,7 +646,7 @@ export default function HomePageClient({
             <p className="mt-2 text-sm md:text-base text-neutral-300 leading-relaxed">
               Libérez de l’espace pour vos nouvelles collections et valorisez
               vos fins de série, modèles d’exposition et pièces uniques auprès
-              d’une clientèle locale qualifiée.
+              d’une clientèle exigeante.
             </p>
           </div>
 
@@ -618,13 +655,13 @@ export default function HomePageClient({
               href={`/${locale}/partners`}
               className="px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
-              Découvrir l’offre vendeurs
+              Découvrir l’offre partenaires
             </Link>
             <Link
               href={`/${locale}/register/partner`}
               className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
             >
-              {t("partnerCTA")}
+              Devenir partenaire
             </Link>
           </div>
         </section>
@@ -673,6 +710,19 @@ export default function HomePageClient({
           to {
             width: 100%;
           }
+        }
+
+        @keyframes partnerMarquee {
+          0% {
+            transform: translateX(0);
+          }
+          100% {
+            transform: translateX(-50%);
+          }
+        }
+
+        .animate-partner-marquee {
+          animation: partnerMarquee 32s linear infinite;
         }
       `}</style>
     </div>
