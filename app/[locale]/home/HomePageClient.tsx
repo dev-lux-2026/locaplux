@@ -139,7 +139,7 @@ export default function HomePageClient({
 
     const interval = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % productsToShow.length);
-    }, 4000);
+    }, 4500);
 
     return () => clearInterval(interval);
   }, [isPaused, productsToShow.length]);
@@ -216,7 +216,7 @@ export default function HomePageClient({
   return (
     <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors">
       {onboardingIncomplete && (
-        <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-800/50 px-4 py-3 text-center text-sm">
+        <div className="bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 border-b border-amber-200 dark:border-amber-800/50 px-4 py-2.5 text-center text-xs sm:text-sm">
           {t("profileIncomplete")}
           <Link
             href={`/${locale}/account/onboarding/address`}
@@ -227,73 +227,18 @@ export default function HomePageClient({
         </div>
       )}
 
+      {/* 1. ACCROCHE CLAIRE + RECHERCHE FINE (HOLDING ABOVE THE FOLD) */}
       {session ? (
         <HomeConnected userName={session.user?.name || ""} />
       ) : (
         <BuyerIntro />
       )}
 
-      {/* HERO ÉPURÉ ORIENTÉ ACHETEUR */}
-      <Container>
-        <section className="relative mt-8 mb-14 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0B0B0C] via-[#121418] to-[#1A2A3A] p-8 md:p-12 shadow-xl border border-white/10">
-          <div className="max-w-3xl">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-neutral-200 border border-white/15 mb-4">
-              Fins de collection • Modèles d’exposition • Pièces uniques
-            </span>
-
-            <h1 className="text-3xl md:text-5xl font-semibold text-white leading-tight tracking-tight">
-              {t("heroTitle")}
-            </h1>
-
-            <p className="mt-4 text-neutral-300 text-base md:text-lg max-w-2xl leading-relaxed">
-              {t("heroSubtitle")}
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                href={`/${locale}/search`}
-                className="inline-block px-6 py-3 rounded-xl bg-white text-black font-medium hover:bg-neutral-200 transition shadow-sm"
-              >
-                {t("exploreProducts")}
-              </Link>
-
-              <Link
-                href={`/${locale}/categories`}
-                className="inline-block px-5 py-3 rounded-xl bg-white/10 text-white font-medium hover:bg-white/20 border border-white/15 transition"
-              >
-                {t("categories")}
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-8 pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs md:text-sm text-neutral-300">
-            <div>
-              <p className="font-semibold text-white">Pièces rares & uniques</p>
-              <p className="text-neutral-400 mt-0.5">
-                Derniers exemplaires et modèles d’exposition vérifiés.
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-white">Commerçants pros</p>
-              <p className="text-neutral-400 mt-0.5">
-                Stocks mis de côté pour faire place aux nouvelles collections.
-              </p>
-            </div>
-            <div>
-              <p className="font-semibold text-white">Achat local & clair</p>
-              <p className="text-neutral-400 mt-0.5">
-                Retrait sur place ou livraison calculée avec transparence.
-              </p>
-            </div>
-          </div>
-        </section>
-      </Container>
-
-      {/* CARROUSEL VEDETTE & PARTENAIRES */}
+      {/* 2. GRANDE VITRINE PHOTO IMMÉDIATE (DIMENSION IDÉALE POUR LE 1ER ÉCRAN) */}
       <Container>
         {currentSlide && (
           <section
-            className="relative w-full mt-4 mb-12"
+            className="relative w-full mt-2 mb-10"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => {
               if (!isDraggingRef.current) setIsPaused(false);
@@ -305,7 +250,7 @@ export default function HomePageClient({
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
           >
-            <div className="relative h-[300px] sm:h-[420px] md:h-[500px] rounded-2xl overflow-hidden shadow-xl bg-black cursor-grab active:cursor-grabbing border border-gray-200/10 dark:border-white/10">
+            <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-950 cursor-grab active:cursor-grabbing border border-gray-200/80 dark:border-white/10">
               <Link
                 href={`/${locale}/product/${currentSlide.id}`}
                 className="block w-full h-full"
@@ -313,44 +258,54 @@ export default function HomePageClient({
                 <img
                   src={currentSlide.images?.[0] || "/images/slide1.JPG"}
                   alt={currentSlide.name}
-                  className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.02]"
+                  className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.01]"
                 />
 
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
-                <div className="absolute bottom-6 left-6 right-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 text-white">
+                <div className="absolute top-4 left-4">
+                  <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
+                    Sélection à la une
+                  </span>
+                </div>
+
+                <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
                   <div>
-                    <h2 className="text-2xl md:text-4xl font-semibold drop-shadow-lg">
+                    <h2 className="text-xl sm:text-3xl font-semibold drop-shadow">
                       {currentSlide.name}
                     </h2>
                     {currentSlide.description && (
-                      <p className="text-sm md:text-base text-neutral-200 mt-1 max-w-xl">
-                        {currentSlide.description.slice(0, 100)}
-                        {currentSlide.description.length > 100 ? "..." : ""}
+                      <p className="text-xs sm:text-sm text-neutral-200 mt-1 max-w-xl line-clamp-1">
+                        {currentSlide.description}
                       </p>
                     )}
                   </div>
 
-                  {typeof currentSlide.prix_locaplux === "number" && (
-                    <span className="inline-block self-start sm:self-auto px-4 py-2 rounded-xl bg-white/95 text-black font-semibold text-sm md:text-base shadow">
-                      {currentSlide.prix_locaplux} €
+                  <div className="flex items-center gap-3 self-start sm:self-auto">
+                    {typeof currentSlide.prix_locaplux === "number" && (
+                      <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-sm shadow">
+                        {currentSlide.prix_locaplux} €
+                      </span>
+                    )}
+                    <span className="px-4 py-1.5 rounded-full bg-black/65 text-white text-xs sm:text-sm font-medium border border-white/20 backdrop-blur-md">
+                      Découvrir →
                     </span>
-                  )}
+                  </div>
                 </div>
               </Link>
             </div>
 
-            <div className="flex justify-center mt-4 space-x-3">
+            <div className="flex justify-center mt-3.5 space-x-2.5">
               {productsToShow.map((_, i) => (
                 <button
                   key={i}
                   type="button"
                   aria-label={`Slide ${i + 1}`}
                   onClick={() => setCarouselIndex(i)}
-                  className={`relative h-2.5 rounded-full overflow-hidden transition-all ${
+                  className={`relative h-2 rounded-full overflow-hidden transition-all ${
                     i === carouselIndex
-                      ? "w-10 bg-black dark:bg-white"
-                      : "w-2.5 bg-gray-300 dark:bg-gray-600"
+                      ? "w-8 bg-black dark:bg-white"
+                      : "w-2 bg-gray-300 dark:bg-gray-700"
                   }`}
                 >
                   {i === carouselIndex && (
@@ -358,7 +313,7 @@ export default function HomePageClient({
                       className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
                       style={{
                         width: "100%",
-                        animation: isPaused ? "none" : "progressFill 4s linear",
+                        animation: isPaused ? "none" : "progressFill 4.5s linear",
                       }}
                     />
                   )}
@@ -370,7 +325,7 @@ export default function HomePageClient({
               type="button"
               onClick={goToPrev}
               aria-label="Slide précédent"
-              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 left-4 z-20"
+              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 left-4 z-20"
             >
               ‹
             </button>
@@ -379,15 +334,28 @@ export default function HomePageClient({
               type="button"
               onClick={goToNext}
               aria-label="Slide suivant"
-              className="hidden md:flex items-center justify-center w-11 h-11 rounded-full bg-black/50 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 right-4 z-20"
+              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 right-4 z-20"
             >
               ›
             </button>
           </section>
         )}
 
-        <section className="mt-6 mb-12 py-4 overflow-hidden">
-          <div className="flex space-x-6 animate-scroll pause-on-hover">
+        {/* 3. BOUTIQUES & PARTENAIRES VÉRIFIÉS */}
+        <section className="mb-12">
+          <div className="flex items-center justify-between mb-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Commerçants partenaires
+            </p>
+            <Link
+              href={`/${locale}/search`}
+              className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:underline"
+            >
+              Tout voir →
+            </Link>
+          </div>
+
+          <div className="flex space-x-6 overflow-x-auto pb-2 animate-scroll pause-on-hover">
             {partnersToShow.map((p) => {
               const label = p.publicName || p.company || "Partenaire Locaplux";
               const initial = label.trim().charAt(0).toUpperCase() || "P";
@@ -402,14 +370,14 @@ export default function HomePageClient({
                     <img
                       src={p.avatar}
                       alt={label}
-                      className="w-20 h-20 rounded-full object-cover shadow-md border border-gray-200 dark:border-white/20 group-hover:scale-105 transition"
+                      className="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover shadow-sm border border-gray-200 dark:border-white/15 group-hover:scale-105 transition"
                     />
                   ) : (
-                    <div className="w-20 h-20 rounded-full flex items-center justify-center bg-[#1A3A5F] text-white text-xl font-semibold shadow-md border border-white/20 group-hover:scale-105 transition">
+                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center bg-[#1A3A5F] text-white text-lg font-semibold shadow-sm border border-white/15 group-hover:scale-105 transition">
                       {initial}
                     </div>
                   )}
-                  <p className="text-xs mt-2 text-gray-700 dark:text-gray-300 text-center max-w-[110px] truncate">
+                  <p className="text-xs mt-2 text-gray-700 dark:text-gray-300 text-center max-w-[100px] truncate">
                     {label}
                   </p>
                 </Link>
@@ -419,27 +387,35 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* CATÉGORIES */}
+      {/* 4. CATÉGORIES */}
       <Container>
-        <SectionTitle>{t("categories")}</SectionTitle>
+        <div className="flex items-baseline justify-between">
+          <SectionTitle>{t("categories")}</SectionTitle>
+          <Link
+            href={`/${locale}/categories`}
+            className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
+          >
+            Toutes les catégories →
+          </Link>
+        </div>
 
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-4">
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3.5">
           {categories.map((cat) => (
             <Link
               key={cat.id}
               href={`/${locale}/categories/${cat.id}`}
               className="
                 flex flex-col items-center p-3 rounded-xl
-                bg-white dark:bg-[#18181A]
-                border border-gray-200 dark:border-white/10
-                hover:shadow-lg hover:-translate-y-1 dark:hover:bg-white/5
+                bg-gray-50/70 dark:bg-[#141417]
+                border border-gray-200/80 dark:border-white/10
+                hover:shadow-md hover:-translate-y-0.5 hover:bg-white dark:hover:bg-white/5
                 transition cursor-pointer
               "
             >
               <img
                 src={cat.image || "/placeholder.jpg"}
                 alt={cat.name}
-                className="w-16 h-16 object-cover rounded-lg"
+                className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-lg"
               />
 
               <p className="text-xs mt-2 text-gray-700 dark:text-gray-300 text-center font-medium line-clamp-2">
@@ -450,12 +426,20 @@ export default function HomePageClient({
         </div>
       </Container>
 
-      {/* PRODUITS POPULAIRES */}
+      {/* 5. NOUVEAUTÉS (EN PREMIER POUR LE CÔTÉ CHASSE AUX PÉPITES) */}
       <Container>
-        <SectionTitle>{t("popularProducts")}</SectionTitle>
+        <div className="flex items-baseline justify-between mt-4">
+          <SectionTitle>{t("newProducts")}</SectionTitle>
+          <Link
+            href={`/${locale}/search`}
+            className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
+          >
+            Voir tout →
+          </Link>
+        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {popularProducts.map((p) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+          {latestProducts.slice(0, 10).map((p) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
 
             return (
@@ -464,22 +448,22 @@ export default function HomePageClient({
                 href={`/${locale}/product/${p.id}`}
                 className="
                   group flex flex-col justify-between
-                  border border-gray-200 dark:border-white/10
-                  rounded-xl p-4 shadow-sm
-                  bg-white dark:bg-[#18181A]
-                  hover:shadow-xl hover:-translate-y-1 dark:hover:bg-white/5
+                  border border-gray-200/90 dark:border-white/10
+                  rounded-2xl p-3.5
+                  bg-white dark:bg-[#141417]
+                  hover:shadow-lg hover:-translate-y-0.5 dark:hover:bg-white/[0.04]
                   transition cursor-pointer
                 "
               >
                 <div>
-                  <div className="relative mb-3 overflow-hidden rounded-lg bg-gray-100 dark:bg-[#1F1F22]">
+                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
                     <img
                       src={p.images?.[0] || "/placeholder.jpg"}
                       alt={p.name}
-                      className="w-full h-44 object-cover group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
                     {isLastPiece && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/95 text-black shadow-sm">
+                      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
                       </span>
                     )}
@@ -490,27 +474,40 @@ export default function HomePageClient({
                   </p>
 
                   {p.description && (
-                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
                       {p.description}
                     </p>
                   )}
                 </div>
 
-                <p className="text-[#1A3A5F] dark:text-[#D4AF37] font-semibold mt-3 text-sm">
-                  {p.prix_locaplux} €
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
+                  <span className="text-gray-950 dark:text-white font-semibold text-sm">
+                    {p.prix_locaplux} €
+                  </span>
+                  <span className="text-[11px] text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition">
+                    Voir →
+                  </span>
+                </div>
               </Link>
             );
           })}
         </div>
       </Container>
 
-      {/* NOUVEAUTÉS */}
+      {/* 6. PRODUITS POPULAIRES */}
       <Container>
-        <SectionTitle>{t("newProducts")}</SectionTitle>
+        <div className="flex items-baseline justify-between mt-4">
+          <SectionTitle>{t("popularProducts")}</SectionTitle>
+          <Link
+            href={`/${locale}/search`}
+            className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
+          >
+            Explorer le catalogue →
+          </Link>
+        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-          {latestProducts.map((p) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+          {popularProducts.slice(0, 10).map((p) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
 
             return (
@@ -519,22 +516,22 @@ export default function HomePageClient({
                 href={`/${locale}/product/${p.id}`}
                 className="
                   group flex flex-col justify-between
-                  border border-gray-200 dark:border-white/10
-                  rounded-xl p-4 shadow-sm
-                  bg-white dark:bg-[#18181A]
-                  hover:shadow-xl hover:-translate-y-1 dark:hover:bg-white/5
+                  border border-gray-200/90 dark:border-white/10
+                  rounded-2xl p-3.5
+                  bg-white dark:bg-[#141417]
+                  hover:shadow-lg hover:-translate-y-0.5 dark:hover:bg-white/[0.04]
                   transition cursor-pointer
                 "
               >
                 <div>
-                  <div className="relative mb-3 overflow-hidden rounded-lg bg-gray-100 dark:bg-[#1F1F22]">
+                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
                     <img
                       src={p.images?.[0] || "/placeholder.jpg"}
                       alt={p.name}
-                      className="w-full h-44 object-cover group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
                     {isLastPiece && (
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/95 text-black shadow-sm">
+                      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
                       </span>
                     )}
@@ -545,48 +542,53 @@ export default function HomePageClient({
                   </p>
 
                   {p.description && (
-                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-2">
                       {p.description}
                     </p>
                   )}
                 </div>
 
-                <p className="text-[#1A3A5F] dark:text-[#D4AF37] font-semibold mt-3 text-sm">
-                  {p.prix_locaplux} €
-                </p>
+                <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
+                  <span className="text-gray-950 dark:text-white font-semibold text-sm">
+                    {p.prix_locaplux} €
+                  </span>
+                  <span className="text-[11px] text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition">
+                    Voir →
+                  </span>
+                </div>
               </Link>
             );
           })}
         </div>
       </Container>
 
-      {/* ENGAGEMENTS ACHETEUR */}
+      {/* 7. GARANTIES ACHETEURS */}
       <Container>
-        <section className="py-16">
-          <div className="grid md:grid-cols-3 gap-8 text-center">
+        <section className="py-14">
+          <div className="grid md:grid-cols-3 gap-6">
             <div className="p-6 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200/80 dark:border-white/10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                 {t("advSecurityTitle")}
               </h3>
-              <p className="text-neutral-600 dark:text-neutral-400 mt-2 text-sm leading-relaxed">
+              <p className="text-neutral-600 dark:text-neutral-400 mt-1.5 text-sm leading-relaxed">
                 {t("advSecurityText")}
               </p>
             </div>
 
             <div className="p-6 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200/80 dark:border-white/10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                 {t("advLocalTitle")}
               </h3>
-              <p className="text-neutral-600 dark:text-neutral-400 mt-2 text-sm leading-relaxed">
+              <p className="text-neutral-600 dark:text-neutral-400 mt-1.5 text-sm leading-relaxed">
                 {t("advLocalText")}
               </p>
             </div>
 
             <div className="p-6 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200/80 dark:border-white/10">
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+              <h3 className="text-base font-semibold text-gray-900 dark:text-white">
                 {t("advSupportTitle")}
               </h3>
-              <p className="text-neutral-600 dark:text-neutral-400 mt-2 text-sm leading-relaxed">
+              <p className="text-neutral-600 dark:text-neutral-400 mt-1.5 text-sm leading-relaxed">
                 {t("advSupportText")}
               </p>
             </div>
@@ -594,33 +596,33 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* PASSERELLE VERS LA PAGE EXPLICATIVE PARTENAIRES VENDEURS */}
+      {/* 8. PASSERELLE VERS L'ESPACE EXPLICATIF VENDEURS PROFESSIONNELS */}
       <Container>
-        <section className="mb-14 rounded-2xl bg-neutral-100 dark:bg-[#18181A] border border-gray-200 dark:border-white/10 p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section className="mb-14 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200 dark:border-white/10 p-7 md:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="max-w-2xl">
             <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[#1A3A5F] dark:text-[#D4AF37]">
-              Espace Commerçants & Professionnels
+              Commerçants & Professionnels
             </span>
-            <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white mt-1">
+            <h2 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mt-1">
               {t("partnerTitle")}
             </h2>
-            <p className="mt-2 text-sm md:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              {t("partnerSubtitle")} Découvrez comment libérer de l’espace pour
-              vos nouvelles collections et valoriser vos fins de série, modèles
-              d’exposition et pièces uniques.
+            <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+              Libérez de l’espace pour vos nouvelles collections et valorisez
+              vos fins de série, modèles d’exposition et pièces uniques auprès
+              d’acheteurs locaux.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href={`/${locale}/partners`}
-              className="px-5 py-3 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-neutral-800 dark:hover:bg-neutral-200 transition"
+              className="px-5 py-2.5 rounded-full bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-neutral-800 dark:hover:bg-neutral-200 transition"
             >
               Découvrir l’offre vendeurs
             </Link>
             <Link
               href={`/${locale}/register/partner`}
-              className="px-5 py-3 rounded-xl border border-gray-300 dark:border-white/20 text-gray-900 dark:text-white text-sm font-medium hover:bg-white/60 dark:hover:bg-white/5 transition"
+              className="px-5 py-2.5 rounded-full border border-gray-300 dark:border-white/20 text-gray-900 dark:text-white text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5 transition"
             >
               {t("partnerCTA")}
             </Link>
@@ -628,17 +630,17 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* PIED DE PAGE ACHETEUR (CONFORME EUROPE) */}
-      <footer className="py-12 bg-gray-100 dark:bg-[#141417] border-t border-gray-200 dark:border-white/10 text-sm text-gray-600 dark:text-gray-400">
+      {/* 9. FOOTER ACHETEUR CONFORME EUROPE */}
+      <footer className="py-10 bg-gray-50 dark:bg-[#0E0E10] border-t border-gray-200 dark:border-white/10 text-xs sm:text-sm text-gray-600 dark:text-gray-400">
         <Container>
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-5">
             <p className="text-center md:text-left">
               © {new Date().getFullYear()} Locaplux — {t("rights")}
             </p>
 
             <nav
               aria-label="Informations légales acheteurs"
-              className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs md:text-sm"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
             >
               <Link href={`/${locale}/legal/mentions`} className="hover:underline">
                 Mentions légales

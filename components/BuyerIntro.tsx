@@ -1,46 +1,77 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 
 export default function BuyerIntro() {
   const params = useParams();
+  const router = useRouter();
   const locale = String(params?.locale || "fr");
+  const [query, setQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    if (trimmed) {
+      router.push(`/${locale}/search?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      router.push(`/${locale}/search`);
+    }
+  };
 
   return (
-    <section className="w-full bg-white dark:bg-[#0B0B0C] border-b border-gray-200/80 dark:border-white/10 py-10 md:py-12 px-4 transition-colors">
-      <div className="max-w-3xl mx-auto text-center flex flex-col items-center gap-5">
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-[#18181A] text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-white/10">
+    <section className="w-full bg-white dark:bg-[#0B0B0C] pt-7 pb-5 px-4 transition-colors">
+      <div className="max-w-4xl mx-auto text-center flex flex-col items-center gap-3.5">
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium tracking-wide bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 border border-gray-200/80 dark:border-white/10">
           Fins de collection • Modèles d’exposition • Pièces uniques
         </span>
 
-        <h2 className="text-2xl md:text-3xl font-semibold text-gray-900 dark:text-white tracking-tight">
-          Achetez mieux, vivez mieux.
-        </h2>
+        <h1 className="text-2xl sm:text-4xl md:text-[42px] font-semibold text-gray-950 dark:text-white tracking-tight leading-[1.12]">
+          Les pièces rares des commerçants près de chez vous.
+        </h1>
 
-        <p className="text-gray-700 dark:text-gray-300 text-[15px] md:text-base leading-relaxed max-w-2xl">
-          <strong className="text-gray-900 dark:text-white">
-            Locaplux vous aide à acheter mieux, en toute confiance.
-          </strong>{" "}
-          Dénichez des opportunités rares auprès de professionnels vérifiés :
-          fins de collections, modèles d’exposition, pièces uniques et articles
-          mis de côté pour laisser place aux nouvelles saisons, à des conditions
-          privilégiées.
+        <p className="text-gray-600 dark:text-gray-400 text-sm md:text-[15px] max-w-2xl leading-relaxed">
+          Dénichez en exclusivité les derniers exemplaires, articles d’exposition
+          et fins de série mis de côté par des professionnels vérifiés au
+          Luxembourg et en Grande Région.
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-2">
-          <Link
-            href={`/${locale}/search`}
-            className="text-sm font-medium px-6 py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-200 transition"
+        {/* BARRE DE RECHERCHE FINE ET ÉLÉGANTE */}
+        <form
+          onSubmit={handleSearch}
+          className="w-full max-w-xl mt-1 flex items-center bg-gray-50 dark:bg-[#141417] border border-gray-200 dark:border-white/15 rounded-full p-1.5 shadow-sm focus-within:border-gray-900 dark:focus-within:border-white/40 transition"
+        >
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Rechercher un article, une marque, un modèle d’exposition..."
+            className="flex-1 bg-transparent px-4 py-1.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="px-5 py-2 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs sm:text-sm font-medium hover:bg-gray-800 dark:hover:bg-gray-200 transition shrink-0"
           >
-            Explorer les pièces disponibles
-          </Link>
+            Rechercher
+          </button>
+        </form>
 
+        {/* ACCÈS RAPIDE CONNEXION / INSCRIPTION */}
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <span>Déjà membre ?</span>
           <Link
             href={`/${locale}/login`}
-            className="text-sm font-medium px-5 py-2.5 rounded-xl border border-gray-300 dark:border-white/20 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition"
+            className="font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-80"
           >
             Se connecter
+          </Link>
+          <span>•</span>
+          <Link
+            href={`/${locale}/register`}
+            className="font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-80"
+          >
+            Créer un compte acheteur
           </Link>
         </div>
       </div>

@@ -24,7 +24,7 @@ export default function Header() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const params = useParams();
-  const locale = params?.locale || "fr";
+  const locale = String(params?.locale || "fr");
   const role = (session?.user as { role?: string } | undefined)?.role;
 
   const userName = session?.user?.name || session?.user?.email || "";
@@ -90,7 +90,6 @@ export default function Header() {
     if (totalNotifs === 0) {
       setBellSilencedForCount(null);
     } else if (bellSilencedForCount !== null && totalNotifs > bellSilencedForCount) {
-      // Un nouvel élément est arrivé : on relance l'animation de la cloche
       setBellSilencedForCount(null);
     }
   }, [totalNotifs, bellSilencedForCount]);
@@ -110,7 +109,7 @@ export default function Header() {
     <header
       id="main-header"
       className={
-        "w-full bg-black text-white relative " +
+        "w-full bg-black text-white relative border-b border-white/10 " +
         (isIntroPage
           ? "opacity-0 transition-opacity duration-[2400ms] ease-out"
           : "opacity-100")
@@ -128,27 +127,44 @@ export default function Header() {
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto flex items-center justify-between py-3 px-4">
+      <div className="max-w-7xl mx-auto flex items-center justify-between py-3 px-4 gap-3">
         <div className="flex items-center gap-4">
-          <Link href={`/${locale}/home`} className="text-xl font-semibold tracking-wide">
+          <Link href={`/${locale}/home`} className="text-xl font-semibold tracking-tight">
             Locaplux
           </Link>
 
-          <p className="text-sm text-gray-300 hidden md:block leading-none">
+          <p className="text-xs text-gray-400 hidden lg:block leading-none">
             {t("slogan")}
           </p>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
           <LanguageSwitcher />
 
           {!hideBecomePartner && (
             <Link
-              href={`/${locale}/register/partner`}
-              className="text-[12px] px-3 py-1.5 border border-white rounded hover:bg-white hover:text-black transition"
+              href={`/${locale}/partners`}
+              className="hidden md:inline-block text-[12px] px-3 py-1.5 text-gray-300 hover:text-white transition"
             >
-              {t("becomePartner")}
+              Espace pro
             </Link>
+          )}
+
+          {!session && (
+            <>
+              <Link
+                href={`/${locale}/login`}
+                className="text-[12px] px-3.5 py-1.5 border border-white/30 rounded-full hover:bg-white/10 transition"
+              >
+                Se connecter
+              </Link>
+              <Link
+                href={`/${locale}/register`}
+                className="text-[12px] px-3.5 py-1.5 bg-white text-black font-medium rounded-full hover:bg-gray-200 transition"
+              >
+                S’inscrire
+              </Link>
+            </>
           )}
 
           {session && (
@@ -181,9 +197,9 @@ export default function Header() {
 
               {openNotif && (
                 <div
-                  className="absolute right-0 mt-2 w-72 
-                             bg-white dark:bg-[#18181A] 
-                             text-black dark:text-white 
+                  className="absolute right-0 mt-2 w-72
+                             bg-white dark:bg-[#18181A]
+                             text-black dark:text-white
                              border border-gray-200 dark:border-white/10
                              rounded-md shadow-lg text-[13px] overflow-hidden z-20"
                 >
@@ -264,7 +280,7 @@ export default function Header() {
                     <Link
                       href={`/${locale}/partner/notifications`}
                       onClick={() => setOpenNotif(false)}
-                      className="block px-3 py-2 text-blue-600 dark:text-blue-400 
+                      className="block px-3 py-2 text-blue-600 dark:text-blue-400
                                  hover:bg-gray-100 dark:hover:bg-white/5"
                     >
                       {t("seeAllNotifications")}
@@ -297,9 +313,9 @@ export default function Header() {
 
               {openMenu && (
                 <div
-                  className="absolute right-0 mt-2 w-60 
-                             bg-white dark:bg-[#18181A] 
-                             text-black dark:text-white 
+                  className="absolute right-0 mt-2 w-60
+                             bg-white dark:bg-[#18181A]
+                             text-black dark:text-white
                              border border-gray-200 dark:border-white/10
                              rounded-md shadow-lg text-[13px] overflow-hidden z-20"
                 >
