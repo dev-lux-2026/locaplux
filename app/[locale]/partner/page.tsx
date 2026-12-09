@@ -1,5 +1,8 @@
 import Link from "next/link";
 import Container from "@/components/Container";
+import PartnerBenefitsGrid, {
+  PartnerBenefit,
+} from "@/components/PartnerBenefitsGrid";
 
 export default async function PartnerLandingPage({
   params,
@@ -9,12 +12,18 @@ export default async function PartnerLandingPage({
   const { locale } = await params;
   const currentLocale = locale || "fr";
 
-  const benefits = [
+  const benefits: PartnerBenefit[] = [
     {
       badge: "Rentabilité au m²",
       title: "Ne laissez plus une place d’exposition bloquée sur un article non commandable",
       description:
         "Lorsqu’un produit ne peut plus être commandé en usine — plus d’autres mesures, finitions ou configurations possibles — il occupe un espace précieux sans potentiel de réassort. Mettez-le en avant ici, emballez-le ou rangez-le proprement pour libérer la place au profit d’un produit à pleine valeur.",
+    },
+    {
+      badge: "Réserve & Dépôt",
+      title: "Libérez vos stocks et dépôts qui ne sont plus exposés en magasin",
+      description:
+        "Un article rangé en réserve ou au dépôt, absent de votre surface de vente, reste invisible pour les visiteurs de passage. Placez-le sur Locaplux pour désengorger vos espaces de stockage et lui offrir une visibilité immédiate auprès d’acheteurs intéressés.",
     },
     {
       badge: "Marge Protégée",
@@ -114,7 +123,7 @@ export default async function PartnerLandingPage({
               href={`/${currentLocale}/register/partner`}
               className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
-              Créer mon compte partenaire
+              Devenir partenaire
             </Link>
 
             <Link
@@ -127,7 +136,7 @@ export default async function PartnerLandingPage({
         </section>
       </Container>
 
-      {/* LISTE DES AVANTAGES */}
+      {/* LISTE DES AVANTAGES AVEC AFFICHAGE PROGRESSIF */}
       <Container>
         <section className="mb-16">
           <div className="max-w-2xl mb-8">
@@ -135,31 +144,13 @@ export default async function PartnerLandingPage({
               Pourquoi rejoindre Locaplux en tant que partenaire ?
             </h2>
             <p className="mt-2 text-gray-600 dark:text-gray-400 text-sm md:text-base">
-              Des leviers concrets pour optimiser votre espace, préserver vos
-              marges et maintenir une vitrine toujours actuelle.
+              Des leviers concrets pour optimiser votre espace, libérer vos
+              réserves, préserver vos marges et maintenir une vitrine toujours
+              actuelle.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {benefits.map((item) => (
-              <div
-                key={item.title}
-                className="p-6 rounded-2xl bg-gray-50 dark:bg-[#18181A] border border-gray-200/80 dark:border-white/10 flex flex-col justify-between"
-              >
-                <div>
-                  <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-[#1A3A5F] dark:text-[#D4AF37] mb-2">
-                    {item.badge}
-                  </span>
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-snug">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                    {item.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <PartnerBenefitsGrid benefits={benefits} initialCount={6} />
         </section>
       </Container>
 
