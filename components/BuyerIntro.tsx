@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
@@ -21,7 +20,7 @@ export default function BuyerIntro() {
   };
 
   return (
-    <section className="w-full bg-white dark:bg-[#0B0B0C] pt-8 pb-5 px-4 transition-colors">
+    <section className="w-full bg-white dark:bg-[#0B0B0C] pt-7 pb-4 px-4 transition-colors">
       <div className="max-w-4xl mx-auto text-center flex flex-col items-center gap-3.5">
         <h1 className="text-3xl sm:text-4xl md:text-[42px] font-semibold text-gray-950 dark:text-white tracking-tight leading-[1.12]">
           Les pièces rares des commerçants près de chez vous.
@@ -52,25 +51,6 @@ export default function BuyerIntro() {
             Rechercher
           </button>
         </form>
-
-        {/* BOUTON UNIQUE ACHETEUR + LIEN PARTENAIRE */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mt-1 text-xs sm:text-[13px]">
-          <Link
-            href={`/${locale}/login`}
-            className="px-4 py-1.5 rounded-full bg-gray-950 dark:bg-white text-white dark:text-black font-semibold hover:bg-gray-800 dark:hover:bg-gray-200 transition shadow-sm"
-          >
-            Connexion / Inscription
-          </Link>
-
-          <span className="text-gray-300 dark:text-gray-700">•</span>
-
-          <a
-            href="#espace-partenaire"
-            className="font-medium text-[#1A3A5F] dark:text-[#D4AF37] underline underline-offset-4 hover:opacity-80 transition"
-          >
-            Devenir partenaire
-          </a>
-        </div>
       </div>
     </section>
   );

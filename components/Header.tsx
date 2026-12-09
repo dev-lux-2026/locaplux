@@ -143,10 +143,10 @@ export default function Header() {
 
           {!hideBecomePartner && (
             <Link
-              href={`/${locale}/partners`}
+              href={`/${locale}/partner`}
               className="hidden md:inline-block text-[12px] px-3 py-1.5 text-gray-300 hover:text-white transition"
             >
-              Espace pro
+              Devenir partenaire
             </Link>
           )}
 
