@@ -227,18 +227,18 @@ export default function HomePageClient({
         </div>
       )}
 
-      {/* 1. ACCROCHE CLAIRE + RECHERCHE FINE (HOLDING ABOVE THE FOLD) */}
+      {/* 1. ACCROCHE CLUB PRIVÉ + RECHERCHE + CONNEXION/INSCRIPTION */}
       {session ? (
         <HomeConnected userName={session.user?.name || ""} />
       ) : (
         <BuyerIntro />
       )}
 
-      {/* 2. GRANDE VITRINE PHOTO IMMÉDIATE (DIMENSION IDÉALE POUR LE 1ER ÉCRAN) */}
+      {/* 2. GRANDE VITRINE PHOTO IMMÉDIATE */}
       <Container>
         {currentSlide && (
           <section
-            className="relative w-full mt-2 mb-10"
+            className="relative w-full mt-2 mb-12"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => {
               if (!isDraggingRef.current) setIsPaused(false);
@@ -265,7 +265,7 @@ export default function HomePageClient({
 
                 <div className="absolute top-4 left-4">
                   <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
-                    Sélection à la une
+                    Sélection privée du moment
                   </span>
                 </div>
 
@@ -341,11 +341,11 @@ export default function HomePageClient({
           </section>
         )}
 
-        {/* 3. BOUTIQUES & PARTENAIRES VÉRIFIÉS */}
+        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES (STATIQUE, CENTRÉ, SANS DISPARITION) */}
         <section className="mb-12">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Commerçants partenaires
+              Maisons & commerçants membres
             </p>
             <Link
               href={`/${locale}/search`}
@@ -355,7 +355,7 @@ export default function HomePageClient({
             </Link>
           </div>
 
-          <div className="flex space-x-6 overflow-x-auto pb-2 animate-scroll pause-on-hover">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-6 sm:gap-8">
             {partnersToShow.map((p) => {
               const label = p.publicName || p.company || "Partenaire Locaplux";
               const initial = label.trim().charAt(0).toUpperCase() || "P";
@@ -364,7 +364,7 @@ export default function HomePageClient({
                 <Link
                   key={p.id}
                   href={`/${locale}/partner/${p.id}`}
-                  className="flex flex-col items-center shrink-0 group"
+                  className="flex flex-col items-center group w-24"
                 >
                   {p.avatar ? (
                     <img
@@ -377,7 +377,7 @@ export default function HomePageClient({
                       {initial}
                     </div>
                   )}
-                  <p className="text-xs mt-2 text-gray-700 dark:text-gray-300 text-center max-w-[100px] truncate">
+                  <p className="text-xs mt-2.5 text-gray-700 dark:text-gray-300 text-center font-medium w-full truncate">
                     {label}
                   </p>
                 </Link>
@@ -426,7 +426,7 @@ export default function HomePageClient({
         </div>
       </Container>
 
-      {/* 5. NOUVEAUTÉS (EN PREMIER POUR LE CÔTÉ CHASSE AUX PÉPITES) */}
+      {/* 5. NOUVEAUTÉS */}
       <Container>
         <div className="flex items-baseline justify-between mt-4">
           <SectionTitle>{t("newProducts")}</SectionTitle>
@@ -596,33 +596,33 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* 8. PASSERELLE VERS L'ESPACE EXPLICATIF VENDEURS PROFESSIONNELS */}
+      {/* 8. ENCART PARTENAIRES PROFESSIONNELS CONTRASTÉ & IMPACTANT */}
       <Container>
-        <section className="mb-14 rounded-2xl bg-gray-50 dark:bg-[#141417] border border-gray-200 dark:border-white/10 p-7 md:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <section className="mb-14 rounded-2xl bg-gradient-to-r from-[#0F1218] via-[#151B26] to-[#1A293D] text-white border border-white/10 shadow-xl p-8 md:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[#1A3A5F] dark:text-[#D4AF37]">
-              Commerçants & Professionnels
+            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-[#D4AF37]">
+              Espace Commerçants & Professionnels
             </span>
-            <h2 className="text-xl md:text-2xl font-semibold text-gray-900 dark:text-white mt-1">
+            <h2 className="text-2xl md:text-3xl font-semibold text-white mt-1.5">
               {t("partnerTitle")}
             </h2>
-            <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
+            <p className="mt-2 text-sm md:text-base text-neutral-300 leading-relaxed">
               Libérez de l’espace pour vos nouvelles collections et valorisez
               vos fins de série, modèles d’exposition et pièces uniques auprès
-              d’acheteurs locaux.
+              d’une clientèle locale qualifiée.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               href={`/${locale}/partners`}
-              className="px-5 py-2.5 rounded-full bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-neutral-800 dark:hover:bg-neutral-200 transition"
+              className="px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
               Découvrir l’offre vendeurs
             </Link>
             <Link
               href={`/${locale}/register/partner`}
-              className="px-5 py-2.5 rounded-full border border-gray-300 dark:border-white/20 text-gray-900 dark:text-white text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/5 transition"
+              className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
             >
               {t("partnerCTA")}
             </Link>
@@ -673,10 +673,6 @@ export default function HomePageClient({
           to {
             width: 100%;
           }
-        }
-
-        .pause-on-hover:hover {
-          animation-play-state: paused;
         }
       `}</style>
     </div>

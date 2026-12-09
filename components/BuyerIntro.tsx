@@ -21,32 +21,30 @@ export default function BuyerIntro() {
   };
 
   return (
-    <section className="w-full bg-white dark:bg-[#0B0B0C] pt-7 pb-5 px-4 transition-colors">
-      <div className="max-w-4xl mx-auto text-center flex flex-col items-center gap-3.5">
-        <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium tracking-wide bg-gray-100 dark:bg-white/[0.06] text-gray-700 dark:text-gray-300 border border-gray-200/80 dark:border-white/10">
-          Fins de collection • Modèles d’exposition • Pièces uniques
-        </span>
-
-        <h1 className="text-2xl sm:text-4xl md:text-[42px] font-semibold text-gray-950 dark:text-white tracking-tight leading-[1.12]">
-          Les pièces rares des commerçants près de chez vous.
+    <section className="w-full bg-white dark:bg-[#0B0B0C] pt-8 pb-6 px-4 transition-colors">
+      <div className="max-w-4xl mx-auto text-center flex flex-col items-center gap-4">
+        <h1 className="text-3xl sm:text-4xl md:text-[44px] font-semibold text-gray-950 dark:text-white tracking-tight leading-[1.12]">
+          Le cercle privé des pièces rares et fins de collection.
         </h1>
 
-        <p className="text-gray-600 dark:text-gray-400 text-sm md:text-[15px] max-w-2xl leading-relaxed">
-          Dénichez en exclusivité les derniers exemplaires, articles d’exposition
-          et fins de série mis de côté par des professionnels vérifiés au
-          Luxembourg et en Grande Région.
+        <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+          Accédez aux ventes confidentielles de commerçants vérifiés au
+          Luxembourg et en Grande Région : modèles d’exposition, derniers
+          exemplaires et pièces uniques mis de côté avant l’arrivée des
+          nouvelles collections. Des opportunités introuvables en rayon,
+          réservées aux membres.
         </p>
 
-        {/* BARRE DE RECHERCHE FINE ET ÉLÉGANTE */}
+        {/* BARRE DE RECHERCHE FINE */}
         <form
           onSubmit={handleSearch}
-          className="w-full max-w-xl mt-1 flex items-center bg-gray-50 dark:bg-[#141417] border border-gray-200 dark:border-white/15 rounded-full p-1.5 shadow-sm focus-within:border-gray-900 dark:focus-within:border-white/40 transition"
+          className="w-full max-w-xl mt-1 flex items-center bg-gray-50 dark:bg-[#141417] border border-gray-300/90 dark:border-white/15 rounded-full p-1.5 shadow-sm focus-within:border-black dark:focus-within:border-white/40 transition"
         >
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un article, une marque, un modèle d’exposition..."
+            placeholder="Rechercher une pièce unique, une marque, un modèle d’exposition..."
             className="flex-1 bg-transparent px-4 py-1.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none"
           />
           <button
@@ -57,21 +55,20 @@ export default function BuyerIntro() {
           </button>
         </form>
 
-        {/* ACCÈS RAPIDE CONNEXION / INSCRIPTION */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          <span>Déjà membre ?</span>
-          <Link
-            href={`/${locale}/login`}
-            className="font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-80"
-          >
-            Se connecter
-          </Link>
-          <span>•</span>
+        {/* BOUTONS D'ACCÈS MEMBRE CLAIRS ET VISIBLES */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-1">
           <Link
             href={`/${locale}/register`}
-            className="font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-80"
+            className="px-5 py-2 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs sm:text-sm font-medium hover:bg-gray-800 dark:hover:bg-gray-200 transition shadow-sm"
           >
-            Créer un compte acheteur
+            Rejoindre le club gratuitement
+          </Link>
+
+          <Link
+            href={`/${locale}/login`}
+            className="px-5 py-2 rounded-full border border-gray-300 dark:border-white/25 text-gray-900 dark:text-white text-xs sm:text-sm font-medium hover:bg-gray-100 dark:hover:bg-white/10 transition"
+          >
+            Se connecter
           </Link>
         </div>
       </div>
