@@ -28,13 +28,12 @@ export default function BuyerIntro() {
         </h1>
 
         <p className="text-gray-600 dark:text-gray-300 text-sm sm:text-base max-w-2xl leading-relaxed">
-          Accédez facilement aux fins de collection, modèles d’exposition,
-          derniers exemplaires et pièces uniques proposés par des professionnels
-          vérifiés — des opportunités d’exception que l’on ne découvre
-          d’ordinaire que par hasard.
+          Fins de collection, modèles d’exposition, derniers exemplaires et
+          pièces uniques auprès de commerçants vérifiés — des opportunités que
+          l’on ne découvre d’ordinaire que par hasard.
         </p>
 
-        {/* BARRE DE RECHERCHE FINE ET ÉLÉGANTE */}
+        {/* BARRE DE RECHERCHE FINE */}
         <form
           onSubmit={handleSearch}
           className="w-full max-w-xl mt-1 flex items-center bg-gray-50 dark:bg-[#141417] border border-gray-300/90 dark:border-white/15 rounded-full p-1.5 shadow-sm focus-within:border-black dark:focus-within:border-white/40 transition"
@@ -43,7 +42,7 @@ export default function BuyerIntro() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Rechercher un article, une marque, un modèle d’exposition..."
+            placeholder="Rechercher une pièce, une marque, un modèle d’expo..."
             className="flex-1 bg-transparent px-4 py-1.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none"
           />
           <button
@@ -54,24 +53,13 @@ export default function BuyerIntro() {
           </button>
         </form>
 
-        {/* LIGNE FINE & ÉLÉGANTE : CONNEXION, COMPTE ACHETEUR & DEVENIR PARTENAIRE */}
-        <div className="flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 text-xs sm:text-[13px] text-gray-500 dark:text-gray-400 mt-1">
-          <span>Déjà membre ?</span>
-
+        {/* BOUTON UNIQUE ACHETEUR + LIEN PARTENAIRE */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-1 text-xs sm:text-[13px]">
           <Link
             href={`/${locale}/login`}
-            className="font-medium text-gray-900 dark:text-white underline underline-offset-4 hover:opacity-80 transition"
+            className="px-4 py-1.5 rounded-full bg-gray-950 dark:bg-white text-white dark:text-black font-semibold hover:bg-gray-800 dark:hover:bg-gray-200 transition shadow-sm"
           >
-            Se connecter
-          </Link>
-
-          <span className="text-gray-300 dark:text-gray-700">•</span>
-
-          <Link
-            href={`/${locale}/register`}
-            className="font-bold text-gray-950 dark:text-white underline underline-offset-4 hover:opacity-80 transition"
-          >
-            Créer un compte acheteur
+            Connexion / Inscription
           </Link>
 
           <span className="text-gray-300 dark:text-gray-700">•</span>
