@@ -101,10 +101,12 @@ export default async function PartnerLandingPage({
           </h1>
 
           <p className="mt-4 text-neutral-200 text-base md:text-lg max-w-2xl leading-relaxed">
-            Locaplux permet aux commerçants partenaires de faire circuler fins de
-            collection, modèles d’exposition, derniers exemplaires et pièces
-            uniques auprès de membres qui les recherchent activement — un modèle
-            gagnant-gagnant pour votre enseigne et pour l’acheteur.
+            Locaplux permet aux commerçants partenaires de valoriser leurs fins
+            de collection, modèles d’exposition, derniers exemplaires et pièces
+            uniques auprès de membres qui les recherchent activement : vous
+            libérez de l’espace pour vos nouveautés et protégez vos marges en
+            boutique — un modèle gagnant-gagnant pour votre enseigne et pour
+            l’acheteur.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -112,7 +114,7 @@ export default async function PartnerLandingPage({
               href={`/${currentLocale}/register/partner`}
               className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
-              Devenir partenaire
+              Créer mon compte partenaire
             </Link>
 
             <Link
