@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { ensureDefaultOffers } from "@/lib/offers/ensureDefaultOffers";
 
 async function geocodeAddressParts(addr: {
   street?: string | null;
@@ -56,8 +57,11 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const { bronze, argent } = await ensureDefaultOffers();
+
   const partner = await prisma.user.findUnique({
     where: { email: session.user.email },
+    include: { offer: true },
   });
 
   if (!partner || (partner.role !== "partner" && partner.role !== "admin")) {
@@ -66,7 +70,10 @@ export async function GET() {
 
   // Ne jamais renvoyer le hash de mot de passe
   const { password, ...safePartner } = partner;
-  return NextResponse.json(safePartner);
+  return NextResponse.json({
+    ...safePartner,
+    availableOffers: [bronze, argent],
+  });
 }
 
 export async function PATCH(req: Request) {
@@ -78,7 +85,7 @@ export async function PATCH(req: Request) {
 
   const currentUser = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { id: true, role: true },
+    select: { id: true, role: true, offerId: true, commissionRate: true },
   });
 
   if (
@@ -88,12 +95,42 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
+  const { bronze, argent } = await ensureDefaultOffers();
   const data = await req.json();
 
   // Sécurité : empêcher toute modification d'email, rôle ou statut via ce endpoint
   delete data.email;
   delete data.role;
   delete data.status;
+
+  // Gestion sécurisée du choix d'offre : uniquement "bronze" ou "argent" en libre-service
+  // ("gold" est attribué exclusivement par l'administration Locaplux après accord)
+  let offerUpdateData: { offerId?: string; commissionRate?: number } = {};
+  if (typeof data.offerId === "string" && data.offerId.trim() !== "") {
+    const requestedOfferId = data.offerId.trim().toLowerCase();
+    if (requestedOfferId === "bronze") {
+      offerUpdateData = {
+        offerId: bronze.id,
+        commissionRate: bronze.commissionRate,
+      };
+    } else if (requestedOfferId === "argent") {
+      offerUpdateData = {
+        offerId: argent.id,
+        commissionRate: argent.commissionRate,
+      };
+    } else if (requestedOfferId === "gold" && currentUser.offerId === "gold") {
+      // Conserve l'offre Gold si déjà accordée par Locaplux
+      offerUpdateData = {};
+    } else {
+      return NextResponse.json(
+        {
+          error:
+            "L'offre Gold est accessible uniquement sur demande et après accord de Locaplux.",
+        },
+        { status: 400 }
+      );
+    }
+  }
 
   // Normalisation des pays autorisés
   const delivery_allowed_countries =
@@ -134,7 +171,11 @@ export async function PATCH(req: Request) {
 
   const updated = await prisma.user.update({
     where: { email: session.user.email },
+    include: { offer: true },
     data: {
+      // Offre partenaire (Bronze ou Argent)
+      ...offerUpdateData,
+
       // Identité
       firstName: data.firstName,
       lastName: data.lastName,
@@ -219,5 +260,8 @@ export async function PATCH(req: Request) {
   });
 
   const { password, ...safeUpdated } = updated;
-  return NextResponse.json(safeUpdated);
+  return NextResponse.json({
+    ...safeUpdated,
+    availableOffers: [bronze, argent],
+  });
 }

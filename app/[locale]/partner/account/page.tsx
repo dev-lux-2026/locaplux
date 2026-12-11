@@ -197,6 +197,122 @@ export default function PartnerAccountPage() {
           </p>
         </header>
 
+        {/* SECTION — Mon offre & abonnement */}
+        <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Mon offre partenaire
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Votre choix détermine votre taux de commission sur les articles
+                vendus et votre éventuel abonnement mensuel facturé en fin de
+                mois (HTVA).
+              </p>
+            </div>
+            <span className="text-xs font-medium px-3 py-1 rounded-full bg-gray-100 text-gray-800">
+              Offre actuelle :{" "}
+              <strong>
+                {partner.offer?.name ||
+                  (partner.offerId === "gold"
+                    ? "Offre Gold"
+                    : partner.offerId === "argent"
+                    ? "Offre Argent"
+                    : "Offre Bronze")}
+              </strong>
+            </span>
+          </div>
+
+          {partner.offerId === "gold" ? (
+            <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-sm text-amber-900">
+              Vous bénéficiez de l&apos;<strong>Offre Gold</strong> (accord
+              personnalisé Locaplux — commission{" "}
+              {Math.round(Number(partner.commissionRate ?? 0.08) * 100)} % HTVA).
+              Pour toute modification, contactez le support Locaplux.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Carte Bronze */}
+              <button
+                type="button"
+                onClick={() =>
+                  setPartner({
+                    ...partner,
+                    offerId: "bronze",
+                    commissionRate: 0.12,
+                  })
+                }
+                className={`text-left border rounded-xl p-4 transition ${
+                  (partner.offerId || "bronze") === "bronze"
+                    ? "border-black ring-2 ring-black bg-gray-50"
+                    : "border-gray-200 hover:border-gray-400"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-gray-900">
+                    Offre Bronze
+                  </span>
+                  <span className="text-xs font-medium text-gray-600">
+                    0 € / mois
+                  </span>
+                </div>
+                <p className="mt-1 text-2xl font-bold text-gray-900">
+                  12 % <span className="text-xs font-normal">HTVA / vente</span>
+                </p>
+                <p className="mt-2 text-xs text-gray-600">
+                  Sans abonnement fixe. Idéal pour démarrer.
+                </p>
+              </button>
+
+              {/* Carte Argent */}
+              <button
+                type="button"
+                onClick={() =>
+                  setPartner({
+                    ...partner,
+                    offerId: "argent",
+                    commissionRate: 0.1,
+                  })
+                }
+                className={`text-left border rounded-xl p-4 transition ${
+                  partner.offerId === "argent"
+                    ? "border-black ring-2 ring-black bg-gray-50"
+                    : "border-gray-200 hover:border-gray-400"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-gray-900">
+                    Offre Argent
+                  </span>
+                  <span className="text-xs font-semibold text-black">
+                    99 € HTVA / mois
+                  </span>
+                </div>
+                <p className="mt-1 text-2xl font-bold text-gray-900">
+                  10 % <span className="text-xs font-normal">HTVA / vente</span>
+                </p>
+                <p className="mt-2 text-xs text-gray-600">
+                  Badge Argent, -30 % sur les boosts et 1 Boost 7 jours offert
+                  chaque mois. Rentable dès 4 950 € de ventes/mois.
+                </p>
+              </button>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-gray-500">
+            <span>
+              L&apos;Offre Gold est attribuée uniquement sur demande et après
+              accord de Locaplux.
+            </span>
+            <a
+              href="/messages/start?to=support"
+              className="underline font-medium text-gray-800 hover:text-black"
+            >
+              Demander l&apos;offre Gold
+            </a>
+          </div>
+        </section>
+
         {/* SECTION — Identité */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">Identité</h2>

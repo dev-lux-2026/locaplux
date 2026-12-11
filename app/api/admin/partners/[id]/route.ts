@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { ensureDefaultOffers } from "@/lib/offers/ensureDefaultOffers";
 
 // GET — Détails complet du partenaire
 export async function GET(
@@ -7,6 +8,7 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
+  await ensureDefaultOffers();
 
   const partner = await prisma.user.findUnique({
     where: { id },
@@ -40,6 +42,16 @@ export async function GET(
       freeItemsLimit: true,
       freeItemsUsed: true,
 
+      offerId: true,
+      offer: {
+        select: {
+          id: true,
+          name: true,
+          commissionRate: true,
+          subscriptionPrice: true,
+          boostDiscount: true,
+        },
+      },
       commissionRate: true,
 
       products: {
@@ -72,30 +84,72 @@ export async function GET(
   return NextResponse.json(partner);
 }
 
-// PATCH — Mise à jour du statut
+// PATCH — Mise à jour du statut et/ou de l'offre & taux de commission
 export async function PATCH(
   req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const { id } = await context.params;
-  const { status } = await req.json();
+  const body = await req.json();
 
-  const validStatuses = [
-    "pending",
-    "approved",
-    "active",
-    "paused",
-    "banned",
-    "rejected",
-  ];
+  const updateData: Record<string, unknown> = {};
 
-  if (!validStatuses.includes(status)) {
-    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  if (body.status !== undefined) {
+    const validStatuses = [
+      "pending",
+      "approved",
+      "active",
+      "paused",
+      "banned",
+      "rejected",
+    ];
+
+    if (!validStatuses.includes(body.status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+    updateData.status = body.status;
+  }
+
+  if (body.offerId !== undefined) {
+    const { bronze, argent, gold } = await ensureDefaultOffers();
+    const requested = String(body.offerId).trim().toLowerCase();
+
+    if (requested === "bronze") {
+      updateData.offerId = bronze.id;
+      updateData.commissionRate =
+        body.commissionRate !== undefined
+          ? Number(body.commissionRate)
+          : bronze.commissionRate;
+    } else if (requested === "argent") {
+      updateData.offerId = argent.id;
+      updateData.commissionRate =
+        body.commissionRate !== undefined
+          ? Number(body.commissionRate)
+          : argent.commissionRate;
+    } else if (requested === "gold") {
+      updateData.offerId = gold.id;
+      updateData.commissionRate =
+        body.commissionRate !== undefined
+          ? Number(body.commissionRate)
+          : gold.commissionRate;
+    } else {
+      return NextResponse.json({ error: "Offre invalide" }, { status: 400 });
+    }
+  } else if (body.commissionRate !== undefined) {
+    const rate = Number(body.commissionRate);
+    if (!Number.isFinite(rate) || rate < 0 || rate > 1) {
+      return NextResponse.json(
+        { error: "Taux de commission invalide (doit être entre 0 et 1)" },
+        { status: 400 }
+      );
+    }
+    updateData.commissionRate = rate;
   }
 
   const partner = await prisma.user.update({
     where: { id },
-    data: { status },
+    data: updateData,
+    include: { offer: true },
   });
 
   return NextResponse.json(partner);

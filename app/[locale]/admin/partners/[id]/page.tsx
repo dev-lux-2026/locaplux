@@ -33,6 +33,14 @@ interface Partner {
   city?: string;
   country?: string;
   status?: string;
+  offerId?: string | null;
+  offer?: {
+    id: string;
+    name: string;
+    commissionRate: number;
+    subscriptionPrice: number;
+    boostDiscount: number;
+  } | null;
   commissionRate?: number | null;
   freeUntil?: string | null;
   freeDaysLimit?: number | null;
@@ -72,6 +80,10 @@ export default function AdminPartnerDetail() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
 
+  const [selectedOfferId, setSelectedOfferId] = useState("bronze");
+  const [customCommissionPct, setCustomCommissionPct] = useState("12");
+  const [offerSaving, setOfferSaving] = useState(false);
+
   const [daysInput, setDaysInput] = useState("14");
   const [freeUntilInput, setFreeUntilInput] = useState("");
   const [itemsLimitInput, setItemsLimitInput] = useState("10");
@@ -85,6 +97,20 @@ export default function AdminPartnerDetail() {
     null | { message: string; type: "success" | "error" }
   >(null);
 
+  function syncFormFromPartner(p: Partner) {
+    setSelectedOfferId(p.offerId || "bronze");
+    const pct = Math.round(((p.commissionRate ?? 0.12) * 100) * 100) / 100;
+    setCustomCommissionPct(String(pct));
+
+    if (typeof p.freeDaysLimit === "number" && p.freeDaysLimit > 0) {
+      setDaysInput(String(p.freeDaysLimit));
+    }
+    const quota = p.freeItemsLimit ?? p.freeProductLimit;
+    if (typeof quota === "number" && quota > 0) {
+      setItemsLimitInput(String(quota));
+    }
+  }
+
   async function refreshPartner() {
     if (!id) return;
     const p = await fetch(`/api/admin/partners/${id}`).then((r) =>
@@ -92,13 +118,7 @@ export default function AdminPartnerDetail() {
     );
     if (p) {
       setPartner(p);
-      if (typeof p.freeDaysLimit === "number" && p.freeDaysLimit > 0) {
-        setDaysInput(String(p.freeDaysLimit));
-      }
-      const quota = p.freeItemsLimit ?? p.freeProductLimit;
-      if (typeof quota === "number" && quota > 0) {
-        setItemsLimitInput(String(quota));
-      }
+      syncFormFromPartner(p);
     }
   }
 
@@ -115,12 +135,8 @@ export default function AdminPartnerDetail() {
       );
 
       setPartner(p);
-      if (typeof p?.freeDaysLimit === "number" && p.freeDaysLimit > 0) {
-        setDaysInput(String(p.freeDaysLimit));
-      }
-      const quota = p?.freeItemsLimit ?? p?.freeProductLimit;
-      if (typeof quota === "number" && quota > 0) {
-        setItemsLimitInput(String(quota));
+      if (p) {
+        syncFormFromPartner(p);
       }
       setKyc(k);
       setLogs(l);
@@ -130,7 +146,62 @@ export default function AdminPartnerDetail() {
     load();
   }, [id]);
 
-  async function applyLimitsPayload(payload: Record<string, unknown>, successMsg: string) {
+  function handleOfferSelectChange(newOfferId: string) {
+    setSelectedOfferId(newOfferId);
+    if (newOfferId === "bronze") setCustomCommissionPct("12");
+    else if (newOfferId === "argent") setCustomCommissionPct("10");
+    else if (newOfferId === "gold") setCustomCommissionPct("8");
+  }
+
+  async function handleSaveOffer() {
+    if (!id) return;
+    const pct = Number(customCommissionPct);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
+      setToast({
+        message: "Indique un taux de commission valide entre 0 et 100 %",
+        type: "error",
+      });
+      return;
+    }
+
+    setOfferSaving(true);
+    try {
+      const res = await fetch(`/api/admin/partners/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          offerId: selectedOfferId,
+          commissionRate: Math.round((pct / 100) * 10000) / 10000,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setToast({
+          message: data?.error || "Erreur lors de la mise à jour de l'offre",
+          type: "error",
+        });
+      } else {
+        setToast({
+          message: "Offre et taux de commission mis à jour",
+          type: "success",
+        });
+        await refreshPartner();
+      }
+    } catch {
+      setToast({
+        message: "Erreur réseau lors de la mise à jour de l'offre",
+        type: "error",
+      });
+    } finally {
+      setOfferSaving(false);
+    }
+  }
+
+  async function applyLimitsPayload(
+    payload: Record<string, unknown>,
+    successMsg: string
+  ) {
     if (!id) return;
     setLimitsSaving(true);
     try {
@@ -313,7 +384,8 @@ export default function AdminPartnerDetail() {
   );
   const usedQuota = Number(partner.freeItemsUsed ?? 0);
   const remainingQuota = Math.max(0, activeQuota - usedQuota);
-  const commissionPct = Math.round(((partner.commissionRate ?? 0.12) * 100) * 100) / 100;
+  const commissionPct =
+    Math.round((partner.commissionRate ?? 0.12) * 100 * 100) / 100;
 
   return (
     <div className="max-w-3xl mx-auto py-10 space-y-8">
@@ -347,6 +419,75 @@ export default function AdminPartnerDetail() {
           processing ? "Traitement en cours..." : "Confirmer cette action ?"
         }
       />
+
+      {/* Offre & abonnement partenaire (Bronze / Argent / Gold sur accord) */}
+      <div className="space-y-4 bg-white p-6 shadow rounded">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-xl font-semibold">
+            Offre &amp; abonnement partenaire
+          </h2>
+          <span className="text-sm text-gray-600">
+            Offre active :{" "}
+            <strong>
+              {partner.offer?.name ||
+                (partner.offerId === "gold"
+                  ? "Offre Gold"
+                  : partner.offerId === "argent"
+                  ? "Offre Argent"
+                  : "Offre Bronze")}
+            </strong>
+          </span>
+        </div>
+
+        <p className="text-sm text-gray-600">
+          L&apos;offre Gold est attribuée uniquement après accord de Locaplux.
+          Le taux de commission ci-dessous s&apos;applique sur le prix des
+          articles vendus (hors transport).
+        </p>
+
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">Offre</label>
+            <select
+              value={selectedOfferId}
+              onChange={(e) => handleOfferSelectChange(e.target.value)}
+              className="border rounded px-3 py-1.5 text-sm bg-white"
+            >
+              <option value="bronze">Offre Bronze (0 €/mois — 12 %)</option>
+              <option value="argent">
+                Offre Argent (99 € HTVA/mois — 10 %)
+              </option>
+              <option value="gold">
+                Offre Gold (Sur mesure — accord Locaplux)
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">
+              Taux de commission HTVA (%)
+            </label>
+            <input
+              type="number"
+              min={0}
+              max={100}
+              step="0.1"
+              value={customCommissionPct}
+              onChange={(e) => setCustomCommissionPct(e.target.value)}
+              className="w-32 border rounded px-2.5 py-1.5 text-sm"
+            />
+          </div>
+
+          <button
+            type="button"
+            disabled={offerSaving}
+            onClick={handleSaveOffer}
+            className="px-4 py-1.5 bg-black text-white rounded hover:bg-gray-800 text-sm disabled:opacity-50"
+          >
+            {offerSaving ? "Enregistrement..." : "Enregistrer l'offre"}
+          </button>
+        </div>
+      </div>
 
       {/* Gratuité des commissions de vente (au coup par coup) */}
       <div className="space-y-4 bg-white p-6 shadow rounded">
