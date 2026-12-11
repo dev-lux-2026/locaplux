@@ -230,10 +230,10 @@ export default async function PartnerLandingPage({
 
             <div className="mt-10 pt-8 border-t border-gray-200 dark:border-white/10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs md:text-sm text-gray-600 dark:text-gray-400">
               <Link
-                href={`/${currentLocale}/legal/accept-partner-terms`}
+                href={`/${currentLocale}/legal/cgv`}
                 className="hover:underline"
               >
-                Conditions partenaires
+                CGV Partenaires
               </Link>
               <Link
                 href={`/${currentLocale}/legal/pricing`}

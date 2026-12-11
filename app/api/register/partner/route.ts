@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { CURRENT_PARTNER_TERMS_VERSION } from "@/lib/terms";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import {
@@ -159,7 +160,12 @@ export async function POST(req: Request) {
         address: formattedAddress || null,
         website: data.website || null,
         vatCheckFailed,
-        acceptedPartnerTermsAt: data.billingMandateAccepted ? now : null,
+        acceptedPartnerTermsAt:
+          rawBody.acceptPartnerTerms || data.billingMandateAccepted ? now : null,
+        partnerTermsVersion:
+          rawBody.acceptPartnerTerms || data.billingMandateAccepted
+            ? CURRENT_PARTNER_TERMS_VERSION
+            : null,
         preferences: complianceMetadata,
       },
     });

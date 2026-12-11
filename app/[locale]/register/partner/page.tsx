@@ -138,12 +138,15 @@ export default function RegisterPartner() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/register/partner", {
+        const res = await fetch("/api/register/partner", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          acceptPartnerTerms: form.acceptPartnerTerms,
+        }),
       });
-
+      
       const data = await res.json().catch(() => ({}));
       setLoading(false);
 
