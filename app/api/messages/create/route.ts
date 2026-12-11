@@ -1,50 +1,22 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import prisma from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import type { OrderStatus } from "@prisma/client";
 
 import { rateLimit } from "@/lib/rateLimit";
 import { antiSpamMessage } from "@/lib/security/antiSpam";
 import { antiAbuseIP } from "@/lib/security/antiAbuseIP";
+import { sanitizeMessage } from "@/lib/security/sanitizeMessage";
 
 import { messageCreateSchema } from "@/lib/validation/messages";
 
-async function sanitizeMessage(message: string) {
-  let clean = message;
-
-  const partners = await prisma.user.findMany({
-    where: { role: "partner" },
-    select: { name: true, company: true },
-  });
-
-  const patterns = [
-    /\b[\w.%+-]+@[\w.-]+\.\w{2,}\b/gi,
-    /\b[\w.%+-]+\s*(?:at|@)\s*[\w.-]+\s*(?:dot|point|\.)\s*\w{2,}\b/gi,
-    /\+?\d{1,3}[-.\s]?\(?\d{1,4}\)?[-.\s]?\d{2,4}[-.\s]?\d{2,4}/gi,
-    /\b(zero|un|deux|trois|quatre|cinq|six|sept|huit|neuf)(\s|-)?(zero|un|deux|trois|quatre|cinq|six|sept|huit|neuf)+\b/gi,
-    /https?:\/\/\S+/gi,
-    /www\.\S+/gi,
-    /\b(bit\.ly|tinyurl\.com|t\.co|wa\.me|linktr\.ee|goo\.gl)\/\S+/gi,
-    /\b(instagram|facebook|whatsapp|tiktok|snapchat|telegram|messenger)\b/gi,
-    /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/gi,
-    /\b(rue|avenue|boulevard|impasse|chemin|route|allée|place)\b\s+\w+/gi,
-    /\b(L-\d{4}|\d{4,5})\b/gi,
-    /data:image\/png;base64,[A-Za-z0-9+/=]+/gi,
-    /\b(sarl|sa|gmbh|sprl|sàrl|ltd|inc)\b/gi,
-  ];
-
-  patterns.forEach((pattern) => {
-    clean = clean.replace(pattern, "[contenu masqué]");
-  });
-
-  partners.forEach((p) => {
-    if (p.name) clean = clean.replace(new RegExp(p.name, "gi"), "[contenu masqué]");
-    if (p.company) clean = clean.replace(new RegExp(p.company, "gi"), "[contenu masqué]");
-  });
-
-  return clean;
-}
+const POST_PAYMENT_STATUSES: OrderStatus[] = [
+  "confirmed",
+  "shipped",
+  "delivered",
+];
 
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || "unknown";
@@ -100,7 +72,7 @@ export async function POST(req: Request) {
 
   const { conversationId, text, image } = parsed.data;
 
-  // 🔒 Vérification d’accès à la conversation
+  // Vérification d’accès à la conversation
   const conversation = await prisma.conversation.findUnique({
     where: { id: conversationId },
   });
@@ -119,10 +91,45 @@ export async function POST(req: Request) {
     );
   }
 
-  // 🔒 Filtre anti-détournement sur le texte du message
-  const safeText = text ? await sanitizeMessage(text) : null;
+  // Vérifie si la conversation est liée à une commande déjà payée
+  const convRecord = conversation as Record<string, any>;
+  let isAfterPayment = false;
 
-  // --- Création du message ---
+  if (convRecord.orderId) {
+    const linkedOrder = await prisma.order.findUnique({
+      where: { id: String(convRecord.orderId) },
+      select: { status: true, paidAt: true },
+    });
+    if (
+      linkedOrder &&
+      (linkedOrder.paidAt !== null ||
+        POST_PAYMENT_STATUSES.includes(linkedOrder.status))
+    ) {
+      isAfterPayment = true;
+    }
+  } else {
+    const paidOrder = await prisma.order.findFirst({
+      where: {
+        userId: conversation.buyerId,
+        partnerId: conversation.partnerId,
+        OR: [
+          { paidAt: { not: null } },
+          { status: { in: POST_PAYMENT_STATUSES } },
+        ],
+      },
+      select: { id: true },
+    });
+    isAfterPayment = Boolean(paidOrder);
+  }
+
+  // Filtre actif avant achat et paiement ; échange plus libre après achat et paiement
+  let safeText: string | null = text || null;
+  if (text && !isAfterPayment) {
+    const sanitized = await sanitizeMessage(text);
+    safeText = sanitized.clean;
+  }
+
+  // Création du message
   const message = await prisma.message.create({
     data: {
       conversationId,
@@ -132,7 +139,7 @@ export async function POST(req: Request) {
     },
   });
 
-  // --- Mise à jour de la conversation ---
+  // Mise à jour de la conversation
   await prisma.conversation.update({
     where: { id: conversationId },
     data: { updatedAt: new Date() },

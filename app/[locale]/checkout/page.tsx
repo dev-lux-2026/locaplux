@@ -367,6 +367,15 @@ export default function CheckoutPage() {
             />
           </div>
 
+          {/* MENTION D'INTERMÉDIATION ET RESPONSABILITÉ DU PARTENAIRE */}
+          <div className="p-4 rounded-xl bg-gray-50 dark:bg-[#18181A] border border-gray-200 dark:border-white/10 text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+            Chaque produit est vendu directement par le partenaire professionnel
+            concerné, qui est seul responsable de l&apos;exécution de la
+            commande, de la livraison, du droit de rétractation légal de 14
+            jours et des garanties légales. La plateforme agit uniquement en
+            qualité d&apos;intermédiaire transparent.
+          </div>
+
           {error && <p className="text-red-600 text-sm">{error}</p>}
 
           <button

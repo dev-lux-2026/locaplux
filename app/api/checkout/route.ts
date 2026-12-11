@@ -2,9 +2,19 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+function getStripeClient() {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    throw new Error("Missing STRIPE_SECRET_KEY environment variable");
+  }
+  return new Stripe(key, {
+    apiVersion: "2026-02-25.clover",
+  });
+}
 
 type CheckoutItemInput = {
   productId: string;
@@ -23,7 +33,23 @@ function toSafeDistanceKm(source: any): number {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const stripe = getStripeClient();
+    const sessionAuth = await getServerSession(authOptions);
+
+    if (!sessionAuth?.user?.email && !sessionAuth?.user?.id) {
+      return NextResponse.json(
+        { error: "Authentification requise pour passer commande." },
+        { status: 401 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return NextResponse.json(
+        { error: "Corps de requête JSON invalide." },
+        { status: 400 }
+      );
+    }
 
     const rawItems: CheckoutItemInput[] = Array.isArray(body?.items)
       ? body.items
@@ -38,50 +64,45 @@ export async function POST(req: Request) {
       : [];
 
     const customer = body?.customer || {};
-    const {
-      firstName,
-      lastName,
-      email,
-      phone,
-      street,
-      number,
-      postal,
-      city,
-      country,
-    } = customer;
+    const { firstName, lastName, phone, street, number, postal, city, country } =
+      customer;
 
     if (!rawItems.length) {
       return NextResponse.json({ error: "Panier vide" }, { status: 400 });
     }
 
-    if (!firstName || !lastName || !email || !phone) {
+    if (!firstName || !lastName || !phone) {
       return NextResponse.json(
         { error: "Informations client incomplètes" },
         { status: 400 }
       );
     }
 
-    // 1. Résoudre l'acheteur connecté (OrderBuyer -> Order.user)
-    let buyerUser = null;
-
-    if (body?.buyerId) {
-      buyerUser = await prisma.user.findUnique({
-        where: { id: String(body.buyerId) },
-      });
+    for (const item of rawItems) {
+      const qty = Number(item?.quantity ?? 0);
+      if (!item?.productId || !Number.isInteger(qty) || qty <= 0) {
+        return NextResponse.json(
+          { error: "Quantité ou produit invalide dans le panier" },
+          { status: 400 }
+        );
+      }
     }
 
-    if (!buyerUser && email) {
-      buyerUser = await prisma.user.findUnique({
-        where: { email: String(email).trim().toLowerCase() },
-      });
-    }
+    // 1. Résoudre l'acheteur connecté via la session authentifiée
+    const buyerUser = sessionAuth.user.id
+      ? await prisma.user.findUnique({ where: { id: sessionAuth.user.id } })
+      : await prisma.user.findUnique({
+          where: { email: String(sessionAuth.user.email).trim().toLowerCase() },
+        });
 
-    if (!buyerUser) {
+    if (!buyerUser || !buyerUser.email) {
       return NextResponse.json(
         { error: "Compte acheteur introuvable. Veuillez vous reconnecter." },
         { status: 401 }
       );
     }
+
+    const buyerEmail = buyerUser.email;
 
     // 2. Charger tous les produits et leurs partenaires (User) respectifs
     const productIds = Array.from(
@@ -106,7 +127,16 @@ export async function POST(req: Request) {
 
       if (!product.active || product.status !== "approved") {
         return NextResponse.json(
-          { error: `Le produit ${product.name} n'est plus disponible.` },
+          { error: `Le produit « ${product.name} » n'est plus disponible.` },
+          { status: 400 }
+        );
+      }
+
+      if (product.stock < item.quantity) {
+        return NextResponse.json(
+          {
+            error: `Stock insuffisant pour ${product.name}. Stock actuel : ${product.stock}`,
+          },
           { status: 400 }
         );
       }
@@ -135,7 +165,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // 3. Cumuler la quantité totale demandée par productId (pour la décrémentation atomique)
+    // 3. Cumuler la quantité totale demandée par productId
     const totalQtyByProduct = new Map<string, number>();
     for (const item of rawItems) {
       const qty = Math.max(1, Number(item.quantity || 1));
@@ -145,7 +175,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Regrouper les lignes du panier par vendeur (partnerId)
+    // 4. Regrouper les lignes du panier par vendeur professionnel (partnerId)
     type PartnerBucket = {
       partner: (typeof products)[number]["partner"];
       items: Array<{
@@ -309,10 +339,16 @@ export async function POST(req: Request) {
       return orders;
     });
 
-    // 6. Construction des line_items Stripe pour tout le panier
+    // 6. Construction des line_items Stripe avec transparence vendeur
     const stripeLineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [];
 
     for (const entry of createdOrders) {
+      const sellerLabel =
+        entry.partner.publicName ||
+        entry.partner.company ||
+        entry.partner.name ||
+        "Vendeur professionnel";
+
       for (const i of entry.items) {
         const modeLabel =
           i.deliveryMode === "delivery" ? "Livraison" : "Retrait sur place";
@@ -320,7 +356,13 @@ export async function POST(req: Request) {
           price_data: {
             currency: "eur",
             product_data: {
-              name: `${i.product.name} (${modeLabel})`,
+              name: `${i.product.name} — Vendeur : ${sellerLabel} (${modeLabel})`,
+              metadata: {
+                productId: i.product.id,
+                partnerId: entry.partner.id,
+                sellerVat: entry.partner.vat || "",
+                intermediation: "transparent",
+              },
             },
             unit_amount: Math.round(i.unitPrice * 100),
           },
@@ -333,7 +375,11 @@ export async function POST(req: Request) {
           price_data: {
             currency: "eur",
             product_data: {
-              name: `Livraison — ${entry.partner.name || "Partenaire"}`,
+              name: `Livraison — ${sellerLabel}`,
+              metadata: {
+                partnerId: entry.partner.id,
+                intermediation: "transparent",
+              },
             },
             unit_amount: Math.round(entry.partnerDeliveryFee * 100),
           },
@@ -350,15 +396,23 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_APP_URL ||
       "http://localhost:3000";
 
-    // 7. Session Stripe avec transfer_group (la ventilation par vendeur se fait au webhook)
+    const enableAutomaticTax = process.env.STRIPE_ENABLE_AUTOMATIC_TAX === "true";
+
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       payment_method_types: ["card"],
-      customer_email: email,
+      customer_email: buyerEmail,
+      ...(enableAutomaticTax
+        ? {
+            automatic_tax: { enabled: true },
+            billing_address_collection: "required" as const,
+          }
+        : {}),
       metadata: {
         orderIds: JSON.stringify(orderIds),
         buyerId: buyerUser.id,
         transferGroup,
+        intermediationMode: "transparent_agent",
       },
       line_items: stripeLineItems,
       payment_intent_data: {

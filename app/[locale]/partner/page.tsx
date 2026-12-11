@@ -123,7 +123,7 @@ export default async function PartnerLandingPage({
               href={`/${currentLocale}/register/partner`}
               className="px-6 py-3 rounded-xl bg-white text-black font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
-              Devenir partenaire
+              Créer mon compte partenaire
             </Link>
 
             <Link

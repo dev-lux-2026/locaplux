@@ -15,12 +15,11 @@ export default function AdminOrdersPage() {
     fetch("/api/admin/orders")
       .then((res) => res.json())
       .then((data) => {
-        setOrders(data);
+        setOrders(Array.isArray(data) ? data : []);
         setLoading(false);
       });
   }, []);
 
-  // 🔥 Correction strict TS ici
   function openModal(id: string, type: string) {
     setSelectedId(id);
     setActionType(type);
@@ -30,11 +29,28 @@ export default function AdminOrdersPage() {
   async function confirmAction() {
     if (!selectedId || !actionType) return;
 
-    await fetch(`/api/admin/orders/${selectedId}/status`, {
-      method: "PATCH",
+    const endpoint =
+      actionType === "refunded"
+        ? `/api/orders/${selectedId}/refund`
+        : `/api/admin/orders/${selectedId}/status`;
+
+    const method = actionType === "refunded" ? "POST" : "PATCH";
+    const body =
+      actionType === "refunded"
+        ? JSON.stringify({ reason: "Remboursement initié depuis l'administration" })
+        : JSON.stringify({ status: actionType });
+
+    const res = await fetch(endpoint, {
+      method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: actionType }),
+      body,
     });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      alert(data?.error || "Erreur lors de l'action");
+      return;
+    }
 
     setModalOpen(false);
     location.reload();

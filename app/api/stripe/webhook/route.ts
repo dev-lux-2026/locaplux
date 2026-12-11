@@ -3,17 +3,15 @@ import Stripe from "stripe";
 import prisma from "@/lib/prisma";
 import { rateLimit } from "@/lib/rateLimit";
 
-// --- Next.js 14 / Vercel Route Config ---
-export const dynamic = "force-dynamic";     // Stripe webhook = dynamique obligatoire
-export const runtime = "nodejs";            // Stripe nécessite Node.js runtime
-export const preferredRegion = "auto";      // Région automatique
-export const maxDuration = 300;             // Permet les webhooks longs
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const preferredRegion = "auto";
+export const maxDuration = 300;
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-02-25.clover",
 });
 
-// Buffer helper
 async function buffer(readable: ReadableStream<Uint8Array>) {
   const chunks: Uint8Array[] = [];
   const reader = readable.getReader();
@@ -28,7 +26,9 @@ async function buffer(readable: ReadableStream<Uint8Array>) {
   return Buffer.concat(chunks);
 }
 
-function parseOrderIds(session: Stripe.Checkout.Session): string[] {
+function parseOrderIds(session: {
+  metadata?: Record<string, string> | null;
+}): string[] {
   const rawList = session.metadata?.orderIds;
   if (rawList) {
     try {
@@ -49,6 +49,133 @@ function parseOrderIds(session: Stripe.Checkout.Session): string[] {
   }
 
   return [];
+}
+
+/**
+ * Calcule dynamiquement le taux de TVA applicable selon la situation fiscale
+ * et la déclaration du partenaire (jamais figé à 17 %).
+ */
+function resolveDynamicVatRate(partner: {
+  country?: string | null;
+  vat?: string | null;
+  preferences?: unknown;
+}): { vatRate: number; regime: string; countryCode: string } {
+  const prefs =
+    partner.preferences &&
+    typeof partner.preferences === "object" &&
+    !Array.isArray(partner.preferences)
+      ? (partner.preferences as Record<string, any>)
+      : {};
+
+  const dac7 = prefs?.onboardingCompliance?.dac7 || {};
+  const declarationStatus: string =
+    typeof dac7.vatDeclarationStatus === "string"
+      ? dac7.vatDeclarationStatus
+      : "standard_eu";
+
+  const rawCountry = (
+    partner.vat?.slice(0, 2) ||
+    partner.country ||
+    "LU"
+  )
+    .trim()
+    .toUpperCase();
+
+  const countryMap: Record<string, string> = {
+    LUXEMBOURG: "LU",
+    BELGIQUE: "BE",
+    BELGIUM: "BE",
+    FRANCE: "FR",
+    ALLEMAGNE: "DE",
+    GERMANY: "DE",
+    "PAYS-BAS": "NL",
+    NETHERLANDS: "NL",
+    ITALIE: "IT",
+    ITALY: "IT",
+    ESPAGNE: "ES",
+    SPAIN: "ES",
+    PORTUGAL: "PT",
+    AUTRICHE: "AT",
+    AUSTRIA: "AT",
+  };
+
+  const countryCode = /^[A-Z]{2}$/.test(rawCountry)
+    ? rawCountry
+    : countryMap[rawCountry] || "LU";
+
+  // Régimes d'exonération / autoliquidation déclarés
+  if (
+    declarationStatus === "reverse_charge" ||
+    declarationStatus === "exempt_small_business"
+  ) {
+    return { vatRate: 0, regime: declarationStatus, countryCode };
+  }
+
+  // Taux standard indicatif par pays UE selon la situation/déclaration du vendeur
+  const euStandardRates: Record<string, number> = {
+    LU: 0.17,
+    BE: 0.21,
+    FR: 0.2,
+    DE: 0.19,
+    NL: 0.21,
+    IT: 0.22,
+    ES: 0.21,
+    PT: 0.23,
+    AT: 0.2,
+    DK: 0.25,
+    SE: 0.25,
+    FI: 0.255,
+    IE: 0.23,
+    PL: 0.23,
+    CZ: 0.21,
+    SK: 0.23,
+    HU: 0.27,
+    RO: 0.19,
+    BG: 0.2,
+    HR: 0.25,
+    SI: 0.22,
+    CY: 0.19,
+    MT: 0.18,
+    EE: 0.22,
+    LV: 0.21,
+    LT: 0.21,
+    EL: 0.24,
+    GR: 0.24,
+  };
+
+  const vatRate = euStandardRates[countryCode] ?? 0;
+  return { vatRate, regime: declarationStatus, countryCode };
+}
+
+async function cancelPendingOrdersAndRestoreStock(orderIds: string[]) {
+  if (!orderIds.length) return;
+
+  await prisma.$transaction(async (tx) => {
+    const pendingOrders = await tx.order.findMany({
+      where: {
+        id: { in: orderIds },
+        status: "pending",
+      },
+      include: { items: true },
+    });
+
+    for (const order of pendingOrders) {
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: {
+            stock: { increment: item.quantity },
+            active: true,
+          },
+        });
+      }
+
+      await tx.order.update({
+        where: { id: order.id },
+        data: { status: "cancelled" },
+      });
+    }
+  });
 }
 
 export async function POST(req: Request) {
@@ -113,7 +240,6 @@ export async function POST(req: Request) {
     }
 
     for (const order of orders) {
-      // Idempotence : ne traiter que les commandes encore en attente ("pending")
       if (order.status !== "pending") {
         continue;
       }
@@ -140,7 +266,6 @@ export async function POST(req: Request) {
         order.partnerAmount ??
         Math.round((orderTotal - commissionAmount) * 100) / 100;
 
-      // Ventilation Stripe individuelle vers CE vendeur uniquement
       const partnerAmountCents = Math.round(partnerAmount * 100);
       if (partnerAmountCents > 0 && order.partner?.stripeAccountId) {
         await stripe.transfers.create(
@@ -164,6 +289,7 @@ export async function POST(req: Request) {
       const updatedOrder = await prisma.order.update({
         where: { id: order.id },
         data: {
+          status: "confirmed",
           paidAt: new Date(),
           paymentIntentId,
           total: orderTotal,
@@ -173,16 +299,24 @@ export async function POST(req: Request) {
         },
       });
 
-      await prisma.commission.create({
-        data: {
-          orderId: updatedOrder.id,
-          partnerId: updatedOrder.partnerId,
-          commissionRate,
-          commissionAmount,
-        },
+      const existingCommission = await prisma.commission.findUnique({
+        where: { orderId: updatedOrder.id },
       });
 
-      const vatRate = 0.17;
+      if (!existingCommission) {
+        await prisma.commission.create({
+          data: {
+            orderId: updatedOrder.id,
+            partnerId: updatedOrder.partnerId,
+            commissionRate,
+            commissionAmount,
+          },
+        });
+      }
+
+      const { vatRate, regime, countryCode } = resolveDynamicVatRate(
+        order.partner
+      );
       const vat = Math.round(commissionAmount * vatRate * 100) / 100;
       const totalInvoice = Math.round((commissionAmount + vat) * 100) / 100;
 
@@ -198,6 +332,10 @@ export async function POST(req: Request) {
           metadata: {
             orderId: updatedOrder.id,
             paymentIntentId,
+            vatRate,
+            vatRegime: regime,
+            taxCountryCode: countryCode,
+            dynamicTax: true,
           },
         },
       });
@@ -210,36 +348,15 @@ export async function POST(req: Request) {
   if (event.type === "checkout.session.expired") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderIds = parseOrderIds(session);
+    await cancelPendingOrdersAndRestoreStock(orderIds);
+    return NextResponse.json({ received: true });
+  }
 
-    if (orderIds.length > 0) {
-      await prisma.$transaction(async (tx) => {
-        const pendingOrders = await tx.order.findMany({
-          where: {
-            id: { in: orderIds },
-            status: "pending",
-          },
-          include: { items: true },
-        });
-
-        for (const order of pendingOrders) {
-          for (const item of order.items) {
-            await tx.product.update({
-              where: { id: item.productId },
-              data: {
-                stock: { increment: item.quantity },
-                active: true,
-              },
-            });
-          }
-
-          await tx.order.update({
-            where: { id: order.id },
-            data: { status: "cancelled" },
-          });
-        }
-      });
-    }
-
+  // 1c) Échec de paiement -> restitution du stock des commandes encore en attente
+  if (event.type === "payment_intent.payment_failed") {
+    const paymentIntent = event.data.object as Stripe.PaymentIntent;
+    const orderIds = parseOrderIds(paymentIntent);
+    await cancelPendingOrdersAndRestoreStock(orderIds);
     return NextResponse.json({ received: true });
   }
 
@@ -247,10 +364,12 @@ export async function POST(req: Request) {
   if (event.type === "customer.subscription.created") {
     const subscription = event.data.object as any;
 
-    await prisma.user.updateMany({
-      where: { email: subscription.customer_email },
-      data: { status: "active" },
-    });
+    if (subscription.customer_email) {
+      await prisma.user.updateMany({
+        where: { email: subscription.customer_email },
+        data: { status: "active" },
+      });
+    }
 
     return NextResponse.json({ received: true });
   }

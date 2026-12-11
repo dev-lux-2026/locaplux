@@ -4,6 +4,14 @@ import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
+const AFTER_PAYMENT_STATUSES = [
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "completed",
+];
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -21,8 +29,11 @@ export async function POST(req: Request) {
     const order = await prisma.order.findFirst({
       where: {
         userId: session.user.id,
-        status: "delivered",
         items: { some: { productId } },
+        OR: [
+          { paidAt: { not: null } },
+          { status: { in: AFTER_PAYMENT_STATUSES as any } },
+        ],
       },
       include: { partner: true },
     });
@@ -42,10 +53,16 @@ export async function POST(req: Request) {
     return NextResponse.json({
       unlocked: true,
       partner: {
+        company: order.partner.company || order.partner.name,
         name: order.partner.name,
+        publicName: order.partner.publicName,
         email: order.partner.email,
         phone: order.partner.phone,
         address: order.partner.address,
+        city: order.partner.city,
+        country: order.partner.country,
+        vat: order.partner.vat,
+        vatCheckFailed: order.partner.vatCheckFailed,
       },
     });
   } catch (error) {

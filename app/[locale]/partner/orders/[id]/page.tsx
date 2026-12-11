@@ -14,6 +14,17 @@ export default function PartnerOrderDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
 
+  // États du module Remboursements & Avoirs (total & partiel)
+  const [refundMode, setRefundMode] = useState<"full" | "partial">("full");
+  const [partialAmount, setPartialAmount] = useState<string>("");
+  const [refundReason, setRefundReason] = useState<string>("");
+  const [restoreStock, setRestoreStock] = useState<boolean>(true);
+  const [refunding, setRefunding] = useState(false);
+  const [refundFeedback, setRefundFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
   const deliveryLabels: Record<string, string> = {
     pending: "En attente",
     confirmed: "Confirmée",
@@ -90,7 +101,9 @@ export default function PartnerOrderDetailsPage() {
           setOrder((prev: any) => ({
             ...prev,
             ...data.order,
-            items: Array.isArray(data.order?.items) ? data.order.items : prev?.items ?? [],
+            items: Array.isArray(data.order?.items)
+              ? data.order.items
+              : prev?.items ?? [],
           }));
         } else {
           await loadOrder();
@@ -102,6 +115,83 @@ export default function PartnerOrderDetailsPage() {
       alert("Erreur réseau lors de la mise à jour");
     } finally {
       setUpdating(false);
+    }
+  }
+
+  async function handleRefundSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!id || refunding) return;
+
+    setRefundFeedback(null);
+
+    const parsedPartial =
+      refundMode === "partial"
+        ? Number(String(partialAmount).replace(",", "."))
+        : undefined;
+
+    if (refundMode === "partial") {
+      if (
+        typeof parsedPartial !== "number" ||
+        !Number.isFinite(parsedPartial) ||
+        parsedPartial <= 0
+      ) {
+        setRefundFeedback({
+          type: "error",
+          message: "Veuillez saisir un montant partiel valide en euros.",
+        });
+        return;
+      }
+    }
+
+    const confirmLabel =
+      refundMode === "full"
+        ? `Confirmer le remboursement TOTAL de cette commande (${order.total} €) ?`
+        : `Confirmer le remboursement PARTIEL de ${parsedPartial?.toFixed(2)} € ?`;
+
+    if (!window.confirm(confirmLabel)) {
+      return;
+    }
+
+    setRefunding(true);
+
+    try {
+      const res = await fetch(`/api/orders/${id}/refund`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(refundMode === "partial" ? { amount: parsedPartial } : {}),
+          ...(refundReason.trim() ? { reason: refundReason.trim() } : {}),
+          restoreStock,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setRefundFeedback({
+          type: "error",
+          message: data?.error || "Impossible d'effectuer le remboursement.",
+        });
+      } else {
+        setRefundFeedback({
+          type: "success",
+          message: `Remboursement de ${Number(
+            data?.refund?.amount ?? parsedPartial ?? order.total
+          ).toFixed(2)} € effectué${
+            data?.creditNote?.id ? ` (Avoir #${data.creditNote.id})` : ""
+          }.`,
+        });
+        setPartialAmount("");
+        setRefundReason("");
+        await loadOrder();
+      }
+    } catch {
+      setRefundFeedback({
+        type: "error",
+        message: "Erreur réseau lors du remboursement.",
+      });
+    } finally {
+      setRefunding(false);
     }
   }
 
@@ -129,6 +219,7 @@ export default function PartnerOrderDetailsPage() {
 
   const currentStatus: string = order.status || order.deliveryStatus || "pending";
   const items = Array.isArray(order.items) ? order.items : [];
+  const canRefund = currentStatus !== "pending" && currentStatus !== "cancelled";
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0B0C]">
@@ -144,13 +235,15 @@ export default function PartnerOrderDetailsPage() {
           </h1>
 
           <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-            Détails complets de la commande et gestion de la livraison.
+            Détails complets de la commande, gestion de la livraison et remboursements.
           </p>
         </header>
 
         {/* LIVRAISON */}
         <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Livraison</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Livraison
+          </h2>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <span
@@ -192,9 +285,122 @@ export default function PartnerOrderDetailsPage() {
           )}
         </section>
 
+        {/* REMBOURSEMENTS & AVOIRS (RESPONSABILITÉ PARTENAIRE) */}
+        <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-5 shadow-sm">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Remboursements & retours
+            </h2>
+            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+              Le remboursement (total ou partiel) est à la charge du partenaire, inverse la part correspondante sur votre transfert et génère un avoir de commission.
+            </p>
+          </div>
+
+          {refundFeedback && (
+            <div
+              className={`rounded-xl px-4 py-3 text-sm ${
+                refundFeedback.type === "success"
+                  ? "bg-green-50 text-green-800 border border-green-200 dark:bg-green-950/40 dark:text-green-200 dark:border-green-800/50"
+                  : "bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/40 dark:text-red-200 dark:border-red-800/50"
+              }`}
+            >
+              {refundFeedback.message}
+            </div>
+          )}
+
+          {canRefund ? (
+            <form onSubmit={handleRefundSubmit} className="space-y-4">
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRefundMode("full")}
+                  className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${
+                    refundMode === "full"
+                      ? "bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-black dark:border-white"
+                      : "bg-transparent text-gray-700 dark:text-gray-300 border-gray-300 dark:border-white/15"
+                  }`}
+                >
+                  Remboursement total ({order.total} €)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setRefundMode("partial")}
+                  className={`px-4 py-2 rounded-xl text-sm font-medium border transition ${
+                    refundMode === "partial"
+                      ? "bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-black dark:border-white"
+                      : "bg-transparent text-gray-700 dark:text-gray-300 border-gray-300 dark:border-white/15"
+                  }`}
+                >
+                  Remboursement partiel
+                </button>
+              </div>
+
+              {refundMode === "partial" && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Montant à rembourser (€)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    max={Number(order.total || 0)}
+                    value={partialAmount}
+                    onChange={(e) => setPartialAmount(e.target.value)}
+                    placeholder="Ex: 25.00"
+                    className="w-full sm:w-64 rounded-xl border border-gray-300 dark:border-white/15 bg-white dark:bg-[#141416] px-3.5 py-2 text-sm text-gray-900 dark:text-white"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  Motif (optionnel)
+                </label>
+                <input
+                  type="text"
+                  value={refundReason}
+                  onChange={(e) => setRefundReason(e.target.value)}
+                  placeholder="Ex: Retour client, article indisponible, geste commercial..."
+                  className="w-full rounded-xl border border-gray-300 dark:border-white/15 bg-white dark:bg-[#141416] px-3.5 py-2 text-sm text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={restoreStock}
+                  onChange={(e) => setRestoreStock(e.target.checked)}
+                  className="rounded border-gray-300 dark:border-white/20"
+                />
+                Recréditer automatiquement le stock des articles
+              </label>
+
+              <button
+                type="submit"
+                disabled={refunding}
+                className="px-5 py-2.5 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 transition disabled:opacity-50"
+              >
+                {refunding
+                  ? "Traitement du remboursement..."
+                  : refundMode === "full"
+                  ? "Effectuer le remboursement total"
+                  : "Effectuer le remboursement partiel"}
+              </button>
+            </form>
+          ) : (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Aucun remboursement disponible pour le statut actuel ({currentStatus}).
+            </p>
+          )}
+        </section>
+
         {/* CLIENT */}
         <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-4 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Client</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Client
+          </h2>
 
           <div className="space-y-1 text-gray-700 dark:text-gray-300">
             <p className="font-medium">
@@ -222,7 +428,9 @@ export default function PartnerOrderDetailsPage() {
 
         {/* ARTICLES */}
         <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 space-y-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Articles</h2>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            Articles
+          </h2>
 
           <div className="space-y-4">
             {items.map((item: any) => (

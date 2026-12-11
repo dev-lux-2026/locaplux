@@ -7,6 +7,14 @@ import { antiSpamMessage } from "@/lib/security/antiSpam";
 import { sanitizeMessage } from "@/lib/security/sanitizeMessage";
 import { reportFraudAttempt } from "@/lib/security/reportFraudAttempt";
 
+const AFTER_PAYMENT_STATUSES = [
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "completed",
+];
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -51,8 +59,11 @@ export async function POST(req: Request) {
     const order = await prisma.order.findFirst({
       where: {
         userId: session.user.id,
-        status: "delivered",
         items: { some: { productId } },
+        OR: [
+          { paidAt: { not: null } },
+          { status: { in: AFTER_PAYMENT_STATUSES as any } },
+        ],
       },
     });
 

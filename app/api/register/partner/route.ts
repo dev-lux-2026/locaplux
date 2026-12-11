@@ -1,36 +1,15 @@
 export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
+import prisma from "@/lib/prisma";
+import {
+  partnerRegisterSchema,
+  validateEuVatFormat,
+} from "@/lib/validation/partner";
 import { sendAdminPartnerNotification } from "@/lib/emails/partner/sendAdminPartnerNotification";
 import { sendVatCheckFailedAlert } from "@/lib/emails/alerts/sendVatCheckFailed";
 
-const prisma = new PrismaClient();
-
-function validateVatFormat(vat: string): boolean {
-  const country = vat.slice(0, 2).toUpperCase();
-  const number = vat.slice(2);
-
-  const rules: Record<string, RegExp> = {
-    LU: /^[0-9]{8}$/,
-    BE: /^[0-9]{10}$/,
-    FR: /^[0-9A-Z]{11}$/,
-    DE: /^[0-9]{9}$/,
-    NL: /^[0-9A-Z]{12}$/,
-    IT: /^[0-9]{11}$/,
-    ES: /^[0-9A-Z]{9}$/,
-    PT: /^[0-9]{9}$/,
-    AT: /^[0-9A-Z]{9}$/,
-    DK: /^[0-9]{8}$/,
-    SE: /^[0-9]{12}$/,
-  };
-
-  return rules[country]?.test(number) ?? false;
-}
-
-async function checkVatWithVies(vat: string) {
-  const countryCode = vat.slice(0, 2);
-  const vatNumber = vat.slice(2);
-
+async function checkVatWithVies(countryCode: string, vatNumber: string) {
   const xml = `
     <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
       <soap:Body>
@@ -57,78 +36,45 @@ async function checkVatWithVies(vat: string) {
 
     const text = await res.text();
 
-    if (text.includes("<valid>true</valid>")) return { valid: true };
-    if (text.includes("<valid>false</valid>")) return { valid: false };
+    if (text.includes("<valid>true</valid>")) {
+      return { valid: true as const, error: false };
+    }
+    if (text.includes("<valid>false</valid>")) {
+      return { valid: false as const, error: false };
+    }
 
-    return { error: true };
+    return { valid: false as const, error: true };
   } catch {
-    return { error: true };
+    return { valid: false as const, error: true };
   }
 }
 
 export async function POST(req: Request) {
   try {
-    const data = await req.json();
-
-    const {
-      firstName,
-      lastName,
-      company,
-      publicName,
-      email,
-      street,
-      number,
-      postal,
-      city,
-      country,
-      phonePrefix,
-      phone,
-      vat,
-      website,
-    } = data;
-
-    // Vérification champs obligatoires
-    if (
-      !firstName ||
-      !lastName ||
-      !company ||
-      !publicName ||
-      !email ||
-      !postal ||
-      !country ||
-      !phonePrefix ||
-      !phone ||
-      !vat
-    ) {
+    const rawBody = await req.json().catch(() => null);
+    if (!rawBody) {
       return NextResponse.json(
-        { error: "Champs obligatoires manquants." },
+        { error: "Corps de requête JSON invalide." },
         { status: 400 }
       );
     }
 
-    // Vérification TVA
-    const vatFormatOk = validateVatFormat(vat);
-    const vies = vatFormatOk ? await checkVatWithVies(vat) : { valid: false };
-
-    let vatCheckFailed = false;
-
-    if (vies.valid === false || vies.error) {
-      vatCheckFailed = true;
-
-      // 🔥 Email interne en cas d'échec TVA
-      await sendVatCheckFailedAlert({
-        company,
-        publicName,
-        vat,
-        email,
-      }).catch((err) => {
-        console.error("❌ Erreur envoi alerte TVA :", err);
-      });
+    const parsed = partnerRegisterSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Champs obligatoires manquants ou invalides.",
+          details: parsed.error.flatten(),
+        },
+        { status: 400 }
+      );
     }
 
-    // Vérifier si email existe déjà
+    const data = parsed.data;
+    const normalizedEmail = data.email.toLowerCase();
+
     const existing = await prisma.user.findUnique({
-      where: { email },
+      where: { email: normalizedEmail },
     });
 
     if (existing) {
@@ -138,38 +84,90 @@ export async function POST(req: Request) {
       );
     }
 
-    // Création du user
+    const vatCheck = validateEuVatFormat(data.vat);
+    const vies = vatCheck.valid
+      ? await checkVatWithVies(vatCheck.countryCode, vatCheck.vatNumber)
+      : { valid: false as const, error: false };
+
+    const vatCheckFailed = !vatCheck.valid || !vies.valid || vies.error;
+
+    if (vatCheckFailed) {
+      await sendVatCheckFailedAlert({
+        company: data.company,
+        publicName: data.publicName,
+        vat: vatCheck.normalized,
+        email: normalizedEmail,
+      }).catch((err) => {
+        console.error("❌ Erreur envoi alerte TVA :", err);
+      });
+    }
+
+    const now = new Date();
+    const formattedAddress = [
+      [data.street, data.number].filter(Boolean).join(" "),
+      [data.postal, data.city].filter(Boolean).join(" "),
+      data.country,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    const complianceMetadata = {
+      onboardingCompliance: {
+        dsaArt30: {
+          registrationNumber: data.registrationNumber ?? null,
+          registrationAuthority: data.registrationAuthority ?? null,
+          certifiedCompliant: Boolean(data.dsaCertifiedCompliant),
+          certifiedAt: data.dsaCertifiedCompliant ? now.toISOString() : null,
+        },
+        billingMandate: {
+          accepted: Boolean(data.billingMandateAccepted),
+          acceptedAt: data.billingMandateAccepted ? now.toISOString() : null,
+        },
+        dac7: {
+          taxIdentificationNumber: data.taxIdentificationNumber ?? null,
+          vatDeclarationStatus: data.vatDeclarationStatus,
+        },
+        vies: {
+          normalizedVat: vatCheck.normalized,
+          countryCode: vatCheck.countryCode,
+          formatValid: vatCheck.valid,
+          viesValid: vies.valid,
+          viesServiceError: vies.error,
+          checkedAt: now.toISOString(),
+        },
+      },
+    };
+
     const user = await prisma.user.create({
       data: {
-        email,
+        email: normalizedEmail,
         role: "partner",
         status: "pending",
-
-        firstName,
-        lastName,
-
-        company,
-        publicName,
-        vat,
-
-        phonePrefix,
-        phone,
-
-        street,
-        number,
-        postal,
-        city,
-        country,
-
-        website,
-
+        firstName: data.firstName,
+        lastName: data.lastName,
+        name: `${data.firstName} ${data.lastName}`.trim(),
+        company: data.company,
+        publicName: data.publicName,
+        vat: vatCheck.normalized,
+        phonePrefix: data.phonePrefix,
+        phone: data.phone,
+        street: data.street ?? null,
+        number: data.number ?? null,
+        postal: data.postal,
+        city: data.city ?? null,
+        country: data.country,
+        address: formattedAddress || null,
+        website: data.website || null,
         vatCheckFailed,
+        acceptedPartnerTermsAt: data.billingMandateAccepted ? now : null,
+        preferences: complianceMetadata,
       },
     });
 
-    // 🔥 Email admin garanti (avec logs)
     await sendAdminPartnerNotification({
       ...data,
+      email: normalizedEmail,
+      vat: vatCheck.normalized,
       vatCheckFailed,
     }).catch((err) => {
       console.error("❌ Erreur envoi email admin :", err);
@@ -180,6 +178,7 @@ export async function POST(req: Request) {
         message:
           "Votre demande a été envoyée. Un administrateur doit valider votre compte avant activation.",
         userId: user.id,
+        vatCheckFailed,
       },
       { status: 200 }
     );

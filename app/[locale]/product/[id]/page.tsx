@@ -90,7 +90,7 @@ export default function ProductPage({
   useEffect(() => {
     fetch(`/api/products/similar?id=${id}`)
       .then((res) => res.json())
-      .then((data) => setSimilar(data));
+      .then((data) => setSimilar(Array.isArray(data) ? data : []));
   }, [id]);
 
   useEffect(() => {
@@ -101,10 +101,16 @@ export default function ProductPage({
     })
       .then((res) => res.json())
       .then((data) => {
-        if (data.unlocked) {
+        if (data?.unlocked) {
           setUnlocked(true);
-          setPartnerInfo(data.partner);
+          setPartnerInfo(data.partner || null);
+        } else {
+          setUnlocked(false);
+          setPartnerInfo(null);
         }
+      })
+      .catch(() => {
+        setUnlocked(false);
       });
   }, [id]);
 
@@ -132,10 +138,25 @@ export default function ProductPage({
   const stockAvailable = Number(product.stock ?? 0);
   const isOutOfStock = product.active === false || stockAvailable <= 0;
 
+  const sellerSource = partnerInfo || product.partner || {};
+  const legalCompanyName =
+    sellerSource?.company || sellerSource?.name || "Vendeur professionnel";
+  const sellerLocation = [sellerSource?.city, sellerSource?.country]
+    .filter(Boolean)
+    .join(", ");
+  const hasVerifiedVat =
+    Boolean(sellerSource?.vat) && !sellerSource?.vatCheckFailed;
+
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    const x = Math.max(
+      0,
+      Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+    );
+    const y = Math.max(
+      0,
+      Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)
+    );
     setOrigin(`${x}% ${y}%`);
   }
 
@@ -529,6 +550,44 @@ export default function ProductPage({
             <p>✔ Stock limité</p>
           </div>
 
+          {/* TIROIR DISCRET : MENTIONS LÉGALES (RAISON SOCIALE PRIORITAIRE) */}
+          {(product.partner || partnerInfo) && (
+            <details className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-[#18181A]/60 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
+              <summary className="cursor-pointer select-none font-medium text-gray-700 dark:text-gray-300">
+                Mentions légales du vendeur professionnel
+              </summary>
+              <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
+                <div>
+                  <span className="font-medium text-gray-800 dark:text-gray-200">
+                    Raison sociale :
+                  </span>{" "}
+                  {legalCompanyName}
+                </div>
+                {sellerLocation && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Localisation :
+                    </span>{" "}
+                    {sellerLocation}
+                  </div>
+                )}
+                {hasVerifiedVat && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      N° TVA :
+                    </span>{" "}
+                    {sellerSource.vat}
+                  </div>
+                )}
+                <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                  Vente réalisée en intermédiation transparente. La TVA
+                  applicable dépend de la situation fiscale et de la destination
+                  de la commande.
+                </p>
+              </div>
+            </details>
+          )}
+
           {/* CTA : AJOUT AU PANIER */}
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row gap-3">
@@ -559,7 +618,7 @@ export default function ProductPage({
                 onClick={() => setShowModal(true)}
                 className="px-5 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
               >
-                Contacter le partenaire
+                {unlocked ? "Échanger après achat" : "Contacter le partenaire"}
               </button>
             </div>
 
@@ -581,20 +640,24 @@ export default function ProductPage({
         </div>
       </div>
 
-      {/* MODAL QUESTION PREMIUM */}
+      {/* MODAL QUESTION / ÉCHANGE */}
       {showModal && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 animate-fadeIn">
           <div className="bg-white dark:bg-[#18181A] rounded-xl p-6 w-full max-w-md shadow-xl animate-scaleIn">
             {!success ? (
               <>
                 <h2 className="text-xl font-semibold mb-4 text-gray-900 dark:text-white">
-                  Poser une question
+                  {unlocked ? "Message après commande" : "Poser une question"}
                 </h2>
 
                 <div className="relative">
                   <textarea
                     className="w-full h-32 border rounded-lg p-3 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-[#1F1F22] focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
-                    placeholder="Votre question sur ce produit..."
+                    placeholder={
+                      unlocked
+                        ? "Votre message au vendeur (organisation retrait, livraison, suivi)..."
+                        : "Votre question sur ce produit..."
+                    }
                     value={message}
                     maxLength={500}
                     onChange={(e) => {
@@ -612,9 +675,15 @@ export default function ProductPage({
                   </div>
                 </div>
 
-                {!unlocked && (
+                {!unlocked ? (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-                    🔒 Question de sécurité, les échanges restent anonymes jusqu&apos;à la commande.
+                    🔒 Avant commande, les échanges sont filtrés et anonymisés
+                    pour protéger la transaction.
+                  </p>
+                ) : (
+                  <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 mt-2">
+                    ✓ Commande payée détectée : échanges directs plus libres
+                    activés.
                   </p>
                 )}
 
@@ -649,7 +718,7 @@ export default function ProductPage({
             ) : (
               <div className="text-center py-6">
                 <p className="text-green-600 font-medium">
-                  Votre question a été envoyée !
+                  Votre message a été envoyé !
                 </p>
               </div>
             )}
