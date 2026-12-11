@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
 // GET — Détails complet du partenaire
-export async function GET(_req: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
   const { id } = await context.params;
 
   const partner = await prisma.user.findUnique({
@@ -34,6 +37,8 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
       freeProductLimit: true,
       freeDaysLimit: true,
       freeUntil: true,
+      freeItemsLimit: true,
+      freeItemsUsed: true,
 
       commissionRate: true,
 
@@ -68,7 +73,10 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
 }
 
 // PATCH — Mise à jour du statut
-export async function PATCH(req: Request, context: { params: Promise<{ id: string }> }) {
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
   const { id } = await context.params;
   const { status } = await req.json();
 
@@ -95,8 +103,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
 // DELETE — Interdit
 export async function DELETE(
-  req: Request,
-  { params }: { params: { id: string } }
+  _req: Request,
+  _context: { params: Promise<{ id: string }> }
 ) {
   return NextResponse.json(
     { error: "Suppression interdite — utilisez PATCH pour suspendre/bannir" },

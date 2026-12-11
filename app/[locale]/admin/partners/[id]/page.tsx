@@ -10,7 +10,10 @@ interface Product {
   id: string;
   name: string;
   status: string;
-  price: number;
+  price?: number;
+  prix_normal?: number | null;
+  prix_locaplux?: number | null;
+  prix_achat?: number | null;
 }
 
 interface Partner {
@@ -30,6 +33,12 @@ interface Partner {
   city?: string;
   country?: string;
   status?: string;
+  commissionRate?: number | null;
+  freeUntil?: string | null;
+  freeDaysLimit?: number | null;
+  freeItemsLimit?: number | null;
+  freeItemsUsed?: number | null;
+  freeProductLimit?: number | null;
 
   vatCheckFailed?: boolean;
   products?: Product[];
@@ -63,6 +72,11 @@ export default function AdminPartnerDetail() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
 
+  const [daysInput, setDaysInput] = useState("14");
+  const [freeUntilInput, setFreeUntilInput] = useState("");
+  const [itemsLimitInput, setItemsLimitInput] = useState("10");
+  const [limitsSaving, setLimitsSaving] = useState(false);
+
   const [modalOpen, setModalOpen] = useState(false);
   const [actionType, setActionType] = useState<string | null>(null);
 
@@ -70,6 +84,23 @@ export default function AdminPartnerDetail() {
   const [toast, setToast] = useState<
     null | { message: string; type: "success" | "error" }
   >(null);
+
+  async function refreshPartner() {
+    if (!id) return;
+    const p = await fetch(`/api/admin/partners/${id}`).then((r) =>
+      r.ok ? r.json() : null
+    );
+    if (p) {
+      setPartner(p);
+      if (typeof p.freeDaysLimit === "number" && p.freeDaysLimit > 0) {
+        setDaysInput(String(p.freeDaysLimit));
+      }
+      const quota = p.freeItemsLimit ?? p.freeProductLimit;
+      if (typeof quota === "number" && quota > 0) {
+        setItemsLimitInput(String(quota));
+      }
+    }
+  }
 
   useEffect(() => {
     if (!id) return;
@@ -84,6 +115,13 @@ export default function AdminPartnerDetail() {
       );
 
       setPartner(p);
+      if (typeof p?.freeDaysLimit === "number" && p.freeDaysLimit > 0) {
+        setDaysInput(String(p.freeDaysLimit));
+      }
+      const quota = p?.freeItemsLimit ?? p?.freeProductLimit;
+      if (typeof quota === "number" && quota > 0) {
+        setItemsLimitInput(String(quota));
+      }
       setKyc(k);
       setLogs(l);
       setLoading(false);
@@ -91,6 +129,84 @@ export default function AdminPartnerDetail() {
 
     load();
   }, [id]);
+
+  async function applyLimitsPayload(payload: Record<string, unknown>, successMsg: string) {
+    if (!id) return;
+    setLimitsSaving(true);
+    try {
+      const res = await fetch(`/api/admin/partners/${id}/limits`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        setToast({
+          message: data?.error || "Erreur lors de la mise à jour des commissions",
+          type: "error",
+        });
+      } else {
+        setToast({ message: successMsg, type: "success" });
+        await refreshPartner();
+      }
+    } catch {
+      setToast({
+        message: "Erreur réseau lors de la mise à jour",
+        type: "error",
+      });
+    } finally {
+      setLimitsSaving(false);
+    }
+  }
+
+  async function handleSetPeriod() {
+    if (freeUntilInput.trim()) {
+      await applyLimitsPayload(
+        { action: "set_period", freeUntil: new Date(freeUntilInput).toISOString() },
+        "Période d'exonération de commission enregistrée"
+      );
+      return;
+    }
+
+    const days = Number(daysInput);
+    if (!Number.isFinite(days) || days <= 0) {
+      setToast({
+        message: "Indique un nombre de jours supérieur à 0 ou une date de fin",
+        type: "error",
+      });
+      return;
+    }
+
+    await applyLimitsPayload(
+      { action: "extend", days },
+      `Commission offerte pendant ${days} jour(s)`
+    );
+  }
+
+  async function handleSetItemsQuota() {
+    const quota = Number(itemsLimitInput);
+    if (!Number.isFinite(quota) || quota < 0) {
+      setToast({
+        message: "Indique un nombre d'articles valide (>= 0)",
+        type: "error",
+      });
+      return;
+    }
+
+    await applyLimitsPayload(
+      { action: "set_items_limit", freeItemsLimit: quota },
+      `Quota de ${quota} article(s) sans commission activé`
+    );
+  }
+
+  async function handleResetLimits() {
+    setFreeUntilInput("");
+    await applyLimitsPayload(
+      { action: "reset" },
+      "Exonérations de commission réinitialisées"
+    );
+  }
 
   function openModal(type: string) {
     setActionType(type);
@@ -137,7 +253,7 @@ export default function AdminPartnerDetail() {
         setPartner((prev) => (prev ? { ...prev, status: newStatus } : prev));
       }
     } else {
-      setToast({ message: "Erreur lors de l’action", type: "error" });
+      setToast({ message: "Erreur lors de l'action", type: "error" });
     }
 
     setProcessing(false);
@@ -188,6 +304,17 @@ export default function AdminPartnerDetail() {
     rejected: "bg-red-200 text-red-800",
   };
 
+  const now = new Date();
+  const freeUntilDate = partner.freeUntil ? new Date(partner.freeUntil) : null;
+  const periodActive = freeUntilDate !== null && freeUntilDate > now;
+
+  const activeQuota = Number(
+    partner.freeItemsLimit ?? partner.freeProductLimit ?? 0
+  );
+  const usedQuota = Number(partner.freeItemsUsed ?? 0);
+  const remainingQuota = Math.max(0, activeQuota - usedQuota);
+  const commissionPct = Math.round(((partner.commissionRate ?? 0.12) * 100) * 100) / 100;
+
   return (
     <div className="max-w-3xl mx-auto py-10 space-y-8">
       {toast && (
@@ -220,6 +347,132 @@ export default function AdminPartnerDetail() {
           processing ? "Traitement en cours..." : "Confirmer cette action ?"
         }
       />
+
+      {/* Gratuité des commissions de vente (au coup par coup) */}
+      <div className="space-y-4 bg-white p-6 shadow rounded">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-xl font-semibold">
+            Gratuité des commissions de vente
+          </h2>
+          <span className="text-sm text-gray-600">
+            Taux normal : <strong>{commissionPct} %</strong>
+          </span>
+        </div>
+
+        <p className="text-sm text-gray-600">
+          L&apos;insertion des produits reste gratuite hors boosts. Cette section
+          exonère uniquement la commission Locaplux lors de la vente, au coup par
+          coup, par période ou par nombre d&apos;articles vendus.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-gray-50 p-3 rounded text-sm">
+          <div>
+            <span className="text-gray-500 block">Période gratuite</span>
+            {periodActive && freeUntilDate ? (
+              <span className="font-medium text-green-700">
+                Active jusqu&apos;au {freeUntilDate.toLocaleDateString()}
+              </span>
+            ) : (
+              <span className="text-gray-700">Inactive</span>
+            )}
+          </div>
+          <div>
+            <span className="text-gray-500 block">Quota d&apos;articles</span>
+            <span className="font-medium">
+              {activeQuota > 0
+                ? `${remainingQuota} restant(s) sur ${activeQuota} (${usedQuota} utilisé(s))`
+                : "Aucun quota actif"}
+            </span>
+          </div>
+          <div>
+            <span className="text-gray-500 block">Dernière durée</span>
+            <span className="font-medium">
+              {partner.freeDaysLimit ? `${partner.freeDaysLimit} jour(s)` : "—"}
+            </span>
+          </div>
+        </div>
+
+        {/* Option 1 : Durée en jours ou date de fin */}
+        <div className="border-t pt-4 space-y-2">
+          <label className="block text-sm font-medium">
+            Option 1 — Offrir la commission pendant une période
+          </label>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <span className="block text-xs text-gray-500 mb-1">
+                Nombre de jours
+              </span>
+              <input
+                type="number"
+                min={1}
+                value={daysInput}
+                onChange={(e) => setDaysInput(e.target.value)}
+                className="w-28 border rounded px-2.5 py-1.5 text-sm"
+              />
+            </div>
+            <div>
+              <span className="block text-xs text-gray-500 mb-1">
+                Ou date de fin précise (optionnel)
+              </span>
+              <input
+                type="datetime-local"
+                value={freeUntilInput}
+                onChange={(e) => setFreeUntilInput(e.target.value)}
+                className="border rounded px-2.5 py-1.5 text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={limitsSaving}
+              onClick={handleSetPeriod}
+              className="px-3.5 py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm disabled:opacity-50"
+            >
+              Appliquer la période
+            </button>
+          </div>
+        </div>
+
+        {/* Option 2 : Quota d'articles exonérés */}
+        <div className="border-t pt-4 space-y-2">
+          <label className="block text-sm font-medium">
+            Option 2 — Offrir la commission sur un nombre d&apos;articles vendus
+          </label>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <span className="block text-xs text-gray-500 mb-1">
+                Nombre d&apos;articles sans commission
+              </span>
+              <input
+                type="number"
+                min={0}
+                value={itemsLimitInput}
+                onChange={(e) => setItemsLimitInput(e.target.value)}
+                className="w-36 border rounded px-2.5 py-1.5 text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={limitsSaving}
+              onClick={handleSetItemsQuota}
+              className="px-3.5 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm disabled:opacity-50"
+            >
+              Définir le quota d&apos;articles
+            </button>
+          </div>
+        </div>
+
+        {/* Réinitialisation */}
+        <div className="border-t pt-4 flex justify-end">
+          <button
+            type="button"
+            disabled={limitsSaving}
+            onClick={handleResetLimits}
+            className="px-3 py-1.5 border border-gray-300 text-gray-700 rounded hover:bg-gray-100 text-sm disabled:opacity-50"
+          >
+            Réinitialiser l&apos;exonération
+          </button>
+        </div>
+      </div>
 
       {/* Infos partenaires */}
       <div className="space-y-2 bg-white p-6 shadow rounded">
@@ -346,7 +599,7 @@ export default function AdminPartnerDetail() {
           <div key={product.id} className="border p-4 rounded">
             <p><strong>Nom :</strong> {product.name}</p>
             <p><strong>Statut :</strong> {product.status}</p>
-            <p><strong>Prix :</strong> {product.price} €</p>
+            <p><strong>Prix :</strong> {product.price ?? product.prix_locaplux ?? product.prix_achat ?? product.prix_normal ?? "—"} €</p>
 
             <Link
               href={`/admin/products/${product.id}`}

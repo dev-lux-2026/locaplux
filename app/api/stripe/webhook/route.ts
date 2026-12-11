@@ -103,7 +103,6 @@ function resolveDynamicVatRate(partner: {
     ? rawCountry
     : countryMap[rawCountry] || "LU";
 
-  // Régimes d'exonération / autoliquidation déclarés
   if (
     declarationStatus === "reverse_charge" ||
     declarationStatus === "exempt_small_business"
@@ -111,7 +110,6 @@ function resolveDynamicVatRate(partner: {
     return { vatRate: 0, regime: declarationStatus, countryCode };
   }
 
-  // Taux standard indicatif par pays UE selon la situation/déclaration du vendeur
   const euStandardRates: Record<string, number> = {
     LU: 0.17,
     BE: 0.21,
@@ -299,46 +297,48 @@ export async function POST(req: Request) {
         },
       });
 
-      const existingCommission = await prisma.commission.findUnique({
-        where: { orderId: updatedOrder.id },
-      });
+      if (commissionAmount > 0) {
+        const existingCommission = await prisma.commission.findUnique({
+          where: { orderId: updatedOrder.id },
+        });
 
-      if (!existingCommission) {
-        await prisma.commission.create({
+        if (!existingCommission) {
+          await prisma.commission.create({
+            data: {
+              orderId: updatedOrder.id,
+              partnerId: updatedOrder.partnerId,
+              commissionRate,
+              commissionAmount,
+            },
+          });
+        }
+
+        const { vatRate, regime, countryCode } = resolveDynamicVatRate(
+          order.partner
+        );
+        const vat = Math.round(commissionAmount * vatRate * 100) / 100;
+        const totalInvoice = Math.round((commissionAmount + vat) * 100) / 100;
+
+        await prisma.invoice.create({
           data: {
-            orderId: updatedOrder.id,
             partnerId: updatedOrder.partnerId,
-            commissionRate,
-            commissionAmount,
+            type: "commission",
+            amount: commissionAmount,
+            vat,
+            total: totalInvoice,
+            createdAt: new Date(),
+            paid: true,
+            metadata: {
+              orderId: updatedOrder.id,
+              paymentIntentId,
+              vatRate,
+              vatRegime: regime,
+              taxCountryCode: countryCode,
+              dynamicTax: true,
+            },
           },
         });
       }
-
-      const { vatRate, regime, countryCode } = resolveDynamicVatRate(
-        order.partner
-      );
-      const vat = Math.round(commissionAmount * vatRate * 100) / 100;
-      const totalInvoice = Math.round((commissionAmount + vat) * 100) / 100;
-
-      await prisma.invoice.create({
-        data: {
-          partnerId: updatedOrder.partnerId,
-          type: "commission",
-          amount: commissionAmount,
-          vat,
-          total: totalInvoice,
-          createdAt: new Date(),
-          paid: true,
-          metadata: {
-            orderId: updatedOrder.id,
-            paymentIntentId,
-            vatRate,
-            vatRegime: regime,
-            taxCountryCode: countryCode,
-            dynamicTax: true,
-          },
-        },
-      });
     }
 
     return NextResponse.json({ received: true });

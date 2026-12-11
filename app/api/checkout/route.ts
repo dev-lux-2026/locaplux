@@ -291,13 +291,67 @@ export async function POST(req: Request) {
 
         const partnerGrossTotal = Math.round(itemsSubtotal + partnerDeliveryFee);
 
-        const allFree = bucket.items.every((i) => i.product.isFree);
-        const commissionRate = allFree
-          ? 0
-          : (bucket.partner as any).commissionRate ?? 0.12;
+        const now = new Date();
+        const partnerFreeUntil = (bucket.partner as any).freeUntil
+          ? new Date((bucket.partner as any).freeUntil)
+          : null;
+        const isFreePeriodActive =
+          partnerFreeUntil !== null && partnerFreeUntil > now;
 
-        const commissionAmount =
-          Math.round(itemsSubtotal * commissionRate * 100) / 100;
+        const configuredFreeItems =
+          typeof (bucket.partner as any).freeItemsLimit === "number" &&
+          (bucket.partner as any).freeItemsLimit > 0
+            ? (bucket.partner as any).freeItemsLimit
+            : typeof (bucket.partner as any).freeProductLimit === "number" &&
+              (bucket.partner as any).freeProductLimit > 0
+            ? (bucket.partner as any).freeProductLimit
+            : 0;
+
+        const usedFreeItems = Number((bucket.partner as any).freeItemsUsed ?? 0);
+        const remainingFreeItems = Math.max(
+          0,
+          configuredFreeItems - usedFreeItems
+        );
+
+        const totalUnitsSold = bucket.items.reduce(
+          (sum, i) => sum + i.quantity,
+          0
+        );
+
+        const allProductFlaggedFree = bucket.items.every((i) => i.product.isFree);
+        const baseRate = Number((bucket.partner as any).commissionRate ?? 0.12);
+
+        let commissionAmount = 0;
+        let effectiveCommissionRate = baseRate;
+
+        if (isFreePeriodActive || allProductFlaggedFree) {
+          effectiveCommissionRate = 0;
+          commissionAmount = 0;
+        } else if (remainingFreeItems > 0) {
+          const freeUnitsApplied = Math.min(totalUnitsSold, remainingFreeItems);
+          const chargeableRatio =
+            totalUnitsSold > 0
+              ? (totalUnitsSold - freeUnitsApplied) / totalUnitsSold
+              : 1;
+
+          commissionAmount =
+            Math.round(itemsSubtotal * baseRate * chargeableRatio * 100) / 100;
+          effectiveCommissionRate =
+            itemsSubtotal > 0
+              ? Math.round((commissionAmount / itemsSubtotal) * 10000) / 10000
+              : 0;
+
+          await tx.user.update({
+            where: { id: bucket.partner.id },
+            data: {
+              freeItemsUsed: { increment: freeUnitsApplied },
+            },
+          });
+        } else {
+          commissionAmount =
+            Math.round(itemsSubtotal * baseRate * 100) / 100;
+        }
+
         const partnerAmount =
           Math.round((partnerGrossTotal - commissionAmount) * 100) / 100;
 
@@ -310,7 +364,7 @@ export async function POST(req: Request) {
             deliveryMode: hasDelivery ? "Livraison" : "Retrait sur place",
             deliveryDistance: partnerDeliveryDistance,
             deliveryPrice: partnerDeliveryFee,
-            commissionRate,
+            commissionRate: effectiveCommissionRate,
             commissionAmount,
             partnerAmount,
             street: street || null,
