@@ -682,9 +682,6 @@ export default function HomePageClient({
               <Link href={`/${locale}/legal/mentions`} className="hover:underline">
                 Mentions légales
               </Link>
-              <Link href={`/${locale}/legal/cgv`} className="hover:underline">
-                CGV
-              </Link>
               <Link href={`/${locale}/legal/terms`} className="hover:underline">
                 Conditions d’utilisation
               </Link>
@@ -693,9 +690,6 @@ export default function HomePageClient({
               </Link>
               <Link href={`/${locale}/legal/cookies`} className="hover:underline">
                 Cookies
-              </Link>
-              <Link href={`/${locale}/legal/pricing`} className="hover:underline">
-                Tarifs & transparence
               </Link>
             </nav>
           </div>

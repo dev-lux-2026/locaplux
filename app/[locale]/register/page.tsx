@@ -73,7 +73,7 @@ export default function RegisterPage() {
     }
 
     if (!form.acceptTerms) {
-      toast.error("Vous devez accepter les CGU et les CGV pour continuer.");
+      toast.error("Vous devez accepter les Conditions Générales d’Utilisation pour continuer.");
       return;
     }
 
@@ -197,13 +197,6 @@ export default function RegisterPage() {
               className="underline hover:text-black dark:hover:text-white"
             >
               Conditions Générales d’Utilisation
-            </Link>{" "}
-            et les{" "}
-            <Link
-              href={`/${locale}/legal/cgv`}
-              className="underline hover:text-black dark:hover:text-white"
-            >
-              Conditions Générales de Vente
             </Link>.
           </label>
         </div>

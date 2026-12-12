@@ -19,7 +19,7 @@ export async function POST(req: Request) {
 
     if (!acceptTerms) {
       return NextResponse.json(
-        { error: "Vous devez accepter les CGU et les CGV." },
+        { error: "Vous devez accepter les Conditions Générales d’Utilisation." },
         { status: 400 }
       );
     }
