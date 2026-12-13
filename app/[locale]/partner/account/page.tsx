@@ -317,7 +317,6 @@ export default function PartnerAccountPage() {
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">Identité</h2>
 
-          {/* 🔒 Champ e-mail en lecture seule (non modifiable) */}
           <div>
             <label className="block text-xs font-medium text-gray-500 mb-1">
               Adresse e-mail (Identifiant)
@@ -329,7 +328,7 @@ export default function PartnerAccountPage() {
               value={partner.email || ""}
             />
             <p className="text-[11px] text-gray-400 mt-1">
-              L'adresse e-mail ne peut pas être modifiée.
+              L&apos;adresse e-mail ne peut pas être modifiée.
             </p>
           </div>
 
@@ -369,7 +368,7 @@ export default function PartnerAccountPage() {
 
           <input
             className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
-            placeholder="Entreprise"
+            placeholder="Entreprise (Raison sociale)"
             value={partner.company || ""}
             onChange={(e) =>
               setPartner({ ...partner, company: e.target.value })
@@ -469,8 +468,8 @@ export default function PartnerAccountPage() {
             }
           />
         </section>
-        
-{/* SECTION — Adresse d'enlèvement / d'expédition */}
+
+        {/* SECTION — Adresse d'enlèvement / d'expédition */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-gray-900">
@@ -725,10 +724,10 @@ export default function PartnerAccountPage() {
           </div>
         </section>
 
-        {/* SECTION — Présentation, visuels & folder */}
+        {/* SECTION — Présentation, CGV boutique, visuels & folder */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">
-            Présentation, visuels &amp; folder
+            Présentation, conditions de vente, visuels &amp; folder
           </h2>
 
           <div>
@@ -744,6 +743,25 @@ export default function PartnerAccountPage() {
                 setPartner({ ...partner, description: e.target.value })
               }
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-gray-700 mb-1">
+              Conditions générales de vente &amp; modalités de retour (optionnel)
+            </label>
+            <textarea
+              rows={6}
+              className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+              placeholder="Précisez vos modalités de livraison, de retrait en magasin, d'adresse de retour ou de garantie commerciale. Ces conditions complètent le droit légal luxembourgeois et européen (droit de rétractation de 14 jours et garantie légale de conformité) sans pouvoir y déroger au détriment de l'acheteur."
+              value={partner.partnerSalesTerms || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, partnerSalesTerms: e.target.value })
+              }
+            />
+            <p className="mt-1 text-[11px] text-gray-500">
+              Affiché publiquement sur votre vitrine boutique. Ne peut jamais
+              restreindre les droits légaux impératifs des consommateurs en UE.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

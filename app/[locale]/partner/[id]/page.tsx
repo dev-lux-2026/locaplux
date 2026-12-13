@@ -12,6 +12,7 @@ type PublicPartner = {
   id: string;
   publicName: string | null;
   company: string | null;
+  vat: string | null;
   street: string | null;
   number: string | null;
   postal: string | null;
@@ -21,6 +22,7 @@ type PublicPartner = {
   phone: string | null;
   website: string | null;
   description: string | null;
+  partnerSalesTerms?: string | null;
   avatar: string | null;
   bannerUrl: string | null;
   folderUrl: string | null;
@@ -157,9 +159,17 @@ export default function PublicPartnerPage() {
 
   const fullPhone = [partner.phonePrefix, partner.phone].filter(Boolean).join(" ");
 
+  const hasLegalOrContactInfo = Boolean(
+    partner.company ||
+      partner.vat ||
+      fullAddress ||
+      fullPhone ||
+      partner.website ||
+      partner.folderUrl
+  );
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0B0C] text-gray-900 dark:text-white">
-
       {/* BANNIÈRE */}
       <div className="w-full h-56 md:h-72 overflow-hidden">
         {partner.bannerUrl ? (
@@ -178,7 +188,6 @@ export default function PublicPartnerPage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 md:px-6 -mt-16 pb-16 space-y-10">
-
         {/* HEADER */}
         <header className="flex flex-col md:flex-row md:items-end gap-6">
           <div className="w-28 h-28 rounded-2xl overflow-hidden bg-gray-100 dark:bg-[#1A1A1C] border border-white/70 dark:border-white/10 shadow-md">
@@ -250,10 +259,8 @@ export default function PublicPartnerPage() {
            CONTENU PRINCIPAL
         ------------------------------------------------------- */}
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)] gap-8">
-
           {/* COLONNE GAUCHE */}
           <div className="space-y-6">
-
             {/* À PROPOS */}
             <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
               <h2 className="text-lg font-semibold mb-3">À propos</h2>
@@ -262,6 +269,25 @@ export default function PublicPartnerPage() {
                   "Ce partenaire n’a pas encore ajouté de description détaillée."}
               </p>
             </section>
+
+            {/* CONDITIONS DE VENTE & RETOURS DU VENDEUR */}
+            {partner.partnerSalesTerms && (
+              <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-3">
+                <h2 className="text-lg font-semibold">
+                  Conditions de vente &amp; modalités de retour
+                </h2>
+                <p className="text-sm md:text-[15px] text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">
+                  {partner.partnerSalesTerms}
+                </p>
+                <p className="pt-3 border-t border-gray-200 dark:border-white/10 text-xs text-gray-500 dark:text-gray-400">
+                  Ces conditions spécifiques s’appliquent aux ventes conclues
+                  avec {displayName}, sous réserve des dispositions impératives
+                  du droit luxembourgeois et européen de la consommation (droit
+                  de rétractation légal de 14 jours et garantie légale de
+                  conformité).
+                </p>
+              </section>
+            )}
 
             {/* AVIS */}
             <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
@@ -278,12 +304,17 @@ export default function PublicPartnerPage() {
                 <div className="space-y-3 mt-4">
                   {[5, 4, 3, 2, 1].map((star) => {
                     const total = reviews.length;
-                    const countForStar = reviews.filter((r) => r.rating === star).length;
-                    const percentage = total > 0 ? (countForStar / total) * 100 : 0;
+                    const countForStar = reviews.filter(
+                      (r) => r.rating === star
+                    ).length;
+                    const percentage =
+                      total > 0 ? (countForStar / total) * 100 : 0;
 
                     return (
                       <div key={star} className="flex items-center gap-3">
-                        <span className="w-6 text-sm font-medium">{star}★</span>
+                        <span className="w-6 text-sm font-medium">
+                          {star}★
+                        </span>
 
                         <div className="flex-1 h-2 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
                           <div
@@ -332,12 +363,10 @@ export default function PublicPartnerPage() {
                 </div>
               )}
             </section>
-
           </div>
 
           {/* COLONNE DROITE */}
           <aside className="space-y-6">
-
             {/* CONTACT */}
             <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
               <h2 className="text-lg font-semibold mb-3">
@@ -357,12 +386,26 @@ export default function PublicPartnerPage() {
               </Link>
             </section>
 
-            {/* COORDONNÉES & FOLDER */}
-            {(fullAddress || fullPhone || partner.website || partner.folderUrl) && (
+            {/* COORDONNÉES, MENTIONS LÉGALES VENDEUR & FOLDER */}
+            {hasLegalOrContactInfo && (
               <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
-                <h2 className="text-lg font-semibold">Coordonnées & Folder</h2>
+                <h2 className="text-lg font-semibold">
+                  Coordonnées &amp; Folder
+                </h2>
 
                 <div className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300">
+                  {partner.company && (
+                    <p className="font-medium text-gray-900 dark:text-white">
+                      {partner.company}
+                    </p>
+                  )}
+
+                  {partner.vat && (
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      N° TVA : <span className="font-mono">{partner.vat}</span>
+                    </p>
+                  )}
+
                   {fullAddress && <p>{fullAddress}</p>}
 
                   {fullPhone && <p>{fullPhone}</p>}
@@ -403,7 +446,6 @@ export default function PublicPartnerPage() {
                 )}
               </section>
             )}
-
           </aside>
         </div>
       </div>

@@ -68,10 +68,20 @@ export async function GET() {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // Ne jamais renvoyer le hash de mot de passe
   const { password, ...safePartner } = partner;
+  const prefs =
+    partner.preferences &&
+    typeof partner.preferences === "object" &&
+    !Array.isArray(partner.preferences)
+      ? (partner.preferences as Record<string, unknown>)
+      : {};
+
   return NextResponse.json({
     ...safePartner,
+    partnerSalesTerms:
+      typeof prefs.partnerSalesTerms === "string"
+        ? prefs.partnerSalesTerms
+        : "",
     availableOffers: [bronze, argent],
   });
 }
@@ -85,7 +95,13 @@ export async function PATCH(req: Request) {
 
   const currentUser = await prisma.user.findUnique({
     where: { email: session.user.email },
-    select: { id: true, role: true, offerId: true, commissionRate: true },
+    select: {
+      id: true,
+      role: true,
+      offerId: true,
+      commissionRate: true,
+      preferences: true,
+    },
   });
 
   if (
@@ -119,7 +135,6 @@ export async function PATCH(req: Request) {
         commissionRate: argent.commissionRate,
       };
     } else if (requestedOfferId === "gold" && currentUser.offerId === "gold") {
-      // Conserve l'offre Gold si déjà accordée par Locaplux
       offerUpdateData = {};
     } else {
       return NextResponse.json(
@@ -169,12 +184,37 @@ export async function PATCH(req: Request) {
       })
     : null;
 
+  // Fusion sécurisée des conditions de vente propres au partenaire dans preferences
+  const existingPrefs =
+    currentUser.preferences &&
+    typeof currentUser.preferences === "object" &&
+    !Array.isArray(currentUser.preferences)
+      ? (currentUser.preferences as Record<string, unknown>)
+      : {};
+
+  const preferencesUpdateData =
+    data.partnerSalesTerms !== undefined
+      ? {
+          preferences: {
+            ...existingPrefs,
+            partnerSalesTerms:
+              typeof data.partnerSalesTerms === "string" &&
+              data.partnerSalesTerms.trim() !== ""
+                ? data.partnerSalesTerms.trim()
+                : null,
+          } as any,
+        }
+      : {};
+
   const updated = await prisma.user.update({
     where: { email: session.user.email },
     include: { offer: true },
     data: {
       // Offre partenaire (Bronze ou Argent)
       ...offerUpdateData,
+
+      // Préférences & CGV propres au partenaire
+      ...preferencesUpdateData,
 
       // Identité
       firstName: data.firstName,
@@ -260,8 +300,19 @@ export async function PATCH(req: Request) {
   });
 
   const { password, ...safeUpdated } = updated;
+  const updatedPrefs =
+    updated.preferences &&
+    typeof updated.preferences === "object" &&
+    !Array.isArray(updated.preferences)
+      ? (updated.preferences as Record<string, unknown>)
+      : {};
+
   return NextResponse.json({
     ...safeUpdated,
+    partnerSalesTerms:
+      typeof updatedPrefs.partnerSalesTerms === "string"
+        ? updatedPrefs.partnerSalesTerms
+        : "",
     availableOffers: [bronze, argent],
   });
 }

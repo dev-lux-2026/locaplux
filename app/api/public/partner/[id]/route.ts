@@ -13,6 +13,7 @@ export async function GET(
       id: true,
       publicName: true,
       company: true,
+      vat: true,
       street: true,
       number: true,
       postal: true,
@@ -28,6 +29,7 @@ export async function GET(
       folderUpdatedAt: true,
       createdAt: true,
       status: true,
+      preferences: true,
     },
   });
 
@@ -40,5 +42,20 @@ export async function GET(
     return NextResponse.json(null, { status: 404 });
   }
 
-  return NextResponse.json(partner);
+  const prefs =
+    partner.preferences &&
+    typeof partner.preferences === "object" &&
+    !Array.isArray(partner.preferences)
+      ? (partner.preferences as Record<string, unknown>)
+      : {};
+
+  const { preferences, ...publicPartner } = partner;
+
+  return NextResponse.json({
+    ...publicPartner,
+    partnerSalesTerms:
+      typeof prefs.partnerSalesTerms === "string"
+        ? prefs.partnerSalesTerms
+        : null,
+  });
 }
