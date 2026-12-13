@@ -19,8 +19,6 @@ export async function GET(
       postal: true,
       city: true,
       country: true,
-      phonePrefix: true,
-      phone: true,
       website: true,
       description: true,
       avatar: true,

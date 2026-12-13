@@ -159,13 +159,8 @@ export default function PublicPartnerPage() {
 
   const fullPhone = [partner.phonePrefix, partner.phone].filter(Boolean).join(" ");
 
-  const hasLegalOrContactInfo = Boolean(
-    partner.company ||
-      partner.vat ||
-      fullAddress ||
-      fullPhone ||
-      partner.website ||
-      partner.folderUrl
+  const hasLegalInfo = Boolean(
+    partner.company || partner.vat || fullAddress
   );
 
   return (
@@ -367,15 +362,15 @@ export default function PublicPartnerPage() {
 
           {/* COLONNE DROITE */}
           <aside className="space-y-6">
-            {/* CONTACT */}
+            {/* CONTACT SÉCURISÉ LOCAPLUX */}
             <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm">
               <h2 className="text-lg font-semibold mb-3">
                 Contacter le partenaire
               </h2>
 
               <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                Toutes les communications passent par Locaplux pour garantir la
-                sécurité des échanges.
+                Échangez directement via la messagerie sécurisée Locaplux pour
+                bénéficier de la protection acheteur et du suivi de commande.
               </p>
 
               <Link
@@ -386,64 +381,56 @@ export default function PublicPartnerPage() {
               </Link>
             </section>
 
-            {/* COORDONNÉES, MENTIONS LÉGALES VENDEUR & FOLDER */}
-            {hasLegalOrContactInfo && (
-              <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+            {/* FOLDER PROMOTIONNEL (SI RENSEIGNÉ) */}
+            {partner.folderUrl && (
+              <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-3">
                 <h2 className="text-lg font-semibold">
-                  Coordonnées &amp; Folder
+                  Catalogue &amp; Folder
+                </h2>
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  Consultez les offres et nouveautés du moment proposées par{" "}
+                  {displayName} sur Locaplux.
+                </p>
+                <a
+                  href={
+                    /^https?:\/\//i.test(partner.folderUrl.trim())
+                      ? partner.folderUrl.trim()
+                      : `https://${partner.folderUrl.trim()}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-gray-900 dark:hover:bg-gray-200 transition"
+                >
+                  Voir le folder
+                </a>
+              </section>
+            )}
+
+            {/* INFORMATIONS LÉGALES DU VENDEUR (CONFORMITÉ DSA — DISCRET, SANS LIEN SORTANT) */}
+            {hasLegalInfo && (
+              <section className="bg-gray-100/70 dark:bg-[#0F0F10]/60 border border-gray-200/80 dark:border-white/10 rounded-2xl p-5 space-y-2 text-xs text-gray-500 dark:text-gray-400">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                  Informations légales du vendeur
                 </h2>
 
-                <div className="space-y-2.5 text-sm text-gray-700 dark:text-gray-300">
+                <div className="space-y-1 leading-relaxed select-none">
                   {partner.company && (
-                    <p className="font-medium text-gray-900 dark:text-white">
+                    <p className="font-medium text-gray-700 dark:text-gray-300">
                       {partner.company}
                     </p>
                   )}
 
-                  {partner.vat && (
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      N° TVA : <span className="font-mono">{partner.vat}</span>
-                    </p>
-                  )}
+                  {partner.vat && <p>N° TVA : {partner.vat}</p>}
 
                   {fullAddress && <p>{fullAddress}</p>}
 
-                  {fullPhone && <p>{fullPhone}</p>}
-
-                  {partner.website && (
-                    <p>
-                      <a
-                        href={
-                          /^https?:\/\//i.test(partner.website.trim())
-                            ? partner.website.trim()
-                            : `https://${partner.website.trim()}`
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline break-all"
-                      >
-                        {partner.website}
-                      </a>
-                    </p>
-                  )}
+                  {fullPhone && <p>Tél. : {fullPhone}</p>}
                 </div>
 
-                {partner.folderUrl && (
-                  <div className="pt-3 border-t border-gray-200 dark:border-white/10">
-                    <a
-                      href={
-                        /^https?:\/\//i.test(partner.folderUrl.trim())
-                          ? partner.folderUrl.trim()
-                          : `https://${partner.folderUrl.trim()}`
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-sm font-medium hover:bg-gray-900 dark:hover:bg-gray-200 transition"
-                    >
-                      Voir le folder
-                    </a>
-                  </div>
-                )}
+                <p className="pt-2 border-t border-gray-200/70 dark:border-white/10 text-[11px] leading-snug text-gray-400 dark:text-gray-500">
+                  Vendeur professionnel vérifié. Pour toute question avant
+                  achat, utilisez uniquement la messagerie Locaplux ci-dessus.
+                </p>
               </section>
             )}
           </aside>
