@@ -574,54 +574,6 @@ export default function ProductPage({
             <p>✔ Stock limité</p>
           </div>
 
-          {/* TIROIR DISCRET : MENTIONS LÉGALES (RAISON SOCIALE UNIQUEMENT) */}
-          {(product.partner || partnerInfo) && (
-            <details className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-[#18181A]/60 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
-              <summary className="cursor-pointer select-none font-medium text-gray-700 dark:text-gray-300">
-                Mentions légales du vendeur professionnel
-              </summary>
-              <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
-                <div>
-                  <span className="font-medium text-gray-800 dark:text-gray-200">
-                    Raison sociale :
-                  </span>{" "}
-                  {legalCompanyName}
-                </div>
-                {sellerLocation && (
-                  <div>
-                    <span className="font-medium text-gray-800 dark:text-gray-200">
-                      Localisation :
-                    </span>{" "}
-                    {sellerLocation}
-                  </div>
-                )}
-                {hasVerifiedVat && (
-                  <div>
-                    <span className="font-medium text-gray-800 dark:text-gray-200">
-                      N° TVA :
-                    </span>{" "}
-                    {sellerSource.vat}
-                  </div>
-                )}
-                {sellerSalesTerms && (
-                  <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-1">
-                    <p className="font-medium text-gray-800 dark:text-gray-200">
-                      Conditions de vente &amp; retours du vendeur :
-                    </p>
-                    <p className="whitespace-pre-line leading-relaxed text-gray-600 dark:text-gray-300">
-                      {sellerSalesTerms}
-                    </p>
-                  </div>
-                )}
-                <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-                  Vente réalisée en intermédiation transparente. La TVA
-                  applicable dépend de la situation fiscale et de la destination
-                  de la commande.
-                </p>
-              </div>
-            </details>
-          )}
-
           {/* CTA : AJOUT AU PANIER */}
           <div className="space-y-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -673,6 +625,54 @@ export default function ProductPage({
             )}
           </div>
         </div>
+
+        {/* TIROIR DISCRET : MENTIONS LÉGALES (RAISON SOCIALE UNIQUEMENT) */}
+          {(product.partner || partnerInfo) && (
+            <details className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-[#18181A]/60 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
+              <summary className="cursor-pointer select-none font-medium text-gray-700 dark:text-gray-300 list-none [&::-webkit-details-marker]:hidden">
+              Mentions légales du vendeur professionnel
+              </summary>
+              <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
+                <div>
+                  <span className="font-medium text-gray-800 dark:text-gray-200">
+                    Raison sociale :
+                  </span>{" "}
+                  {legalCompanyName}
+                </div>
+                {sellerLocation && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Localisation :
+                    </span>{" "}
+                    {sellerLocation}
+                  </div>
+                )}
+                {hasVerifiedVat && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      N° TVA :
+                    </span>{" "}
+                    {sellerSource.vat}
+                  </div>
+                )}
+                {sellerSalesTerms && (
+                  <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-1">
+                    <p className="font-medium text-gray-800 dark:text-gray-200">
+                      Conditions de vente &amp; retours du vendeur :
+                    </p>
+                    <p className="whitespace-pre-line leading-relaxed text-gray-600 dark:text-gray-300">
+                      {sellerSalesTerms}
+                    </p>
+                  </div>
+                )}
+                <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                  Vente réalisée en intermédiation transparente. La TVA
+                  applicable dépend de la situation fiscale et de la destination
+                  de la commande.
+                </p>
+              </div>
+            </details>
+          )}
 
       {/* MODAL QUESTION / ÉCHANGE */}
       {showModal && (
