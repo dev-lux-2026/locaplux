@@ -99,6 +99,16 @@ model User {
   offer                      Offer?                     @relation(fields: [offerId], references: [id])
   Wishlist                   Wishlist[]
   passwordResetTokens        PasswordResetToken[]
+  registrationNumber         String?
+  taxId                      String?
+  taxIdCountry               String?
+  birthDate                  DateTime?                  @db.Date
+  birthPlace                 String?
+  dsaSelfCertifiedAt         DateTime?                  @db.Timestamptz(6)
+  dac7ReminderCount          Int                        @default(0)
+  dac7LastReminderAt         DateTime?                  @db.Timestamptz(6)
+  productReports             ProductReport[]            @relation("ProductReportReporter")
+  withdrawalRequests         WithdrawalRequest[]        @relation("WithdrawalBuyer")
 
   @@schema("public")
 }
@@ -150,39 +160,49 @@ model Category {
 }
 
 model Product {
-  id                 String                     @id @default(cuid())
-  name               String
-  slug               String                     @unique
-  description        String?
-  stock              Int                        @default(0)
-  images             String[]                   @default([])
-  active             Boolean                    @default(true)
-  categoryId         String?
-  partnerId          String
-  createdAt          DateTime                   @default(now())
-  updatedAt          DateTime                   @updatedAt
-  status             ProductStatus              @default(pending)
-  isFree             Boolean                    @default(false)
-  prix_normal        Int?
-  prix_locaplux      Int?
-  prix_achat         Int?
-  condition          String?                    @default("new")
-  damage_type        String?
-  damage_description String?
-  pickup_available   Boolean?                   @default(true)
-  delivery_available Boolean?                   @default(false)
-  reason             String?
-  reference          String?
-  dimensions         String?
-  materials          String?
-  brand              String?
-  Boost              Boost[]
-  orderItems         OrderItem[]
-  category           Category?                  @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
-  partner            User                       @relation(fields: [partnerId], references: [id])
-  validationHistory  ProductValidationHistory[]
-  questions          Question[]
-  Wishlist           Wishlist[]
+  id                   String                     @id @default(cuid())
+  name                 String
+  slug                 String                     @unique
+  description          String?
+  stock                Int                        @default(0)
+  images               String[]                   @default([])
+  active               Boolean                    @default(true)
+  categoryId           String?
+  partnerId            String
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  status               ProductStatus              @default(pending)
+  isFree               Boolean                    @default(false)
+  prix_normal          Int?
+  prix_locaplux        Int?
+  prix_achat           Int?
+  condition            String?                    @default("new")
+  damage_type          String?
+  damage_description   String?
+  pickup_available     Boolean?                   @default(true)
+  delivery_available   Boolean?                   @default(false)
+  reason               String?
+  reference            String?
+  dimensions           String?
+  materials            String?
+  brand                String?
+  Boost                Boost[]
+  orderItems           OrderItem[]
+  category             Category?                  @relation(fields: [categoryId], references: [id], onUpdate: NoAction)
+  partner              User                       @relation(fields: [partnerId], references: [id])
+  validationHistory    ProductValidationHistory[]
+  questions            Question[]
+  Wishlist             Wishlist[]
+  ean                  String?
+  manufacturerName     String?
+  manufacturerAddress  String?
+  manufacturerEmail    String?
+  euResponsibleName    String?
+  euResponsibleAddress String?
+  euResponsibleEmail   String?
+  safetyWarnings       String?
+  reports              ProductReport[]
+  withdrawalRequests   WithdrawalRequest[]
 
   @@schema("public")
 }
@@ -233,32 +253,35 @@ model PartnerApplication {
 }
 
 model Order {
-  id               String            @id @default(uuid()) @db.Uuid
-  status           OrderStatus       @default(pending)
-  total            Int
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  paidAt           DateTime?
-  paymentIntentId  String?
-  userId           String
-  partnerId        String
-  city             String?
-  country          String?
-  number           String?
-  postal           String?
-  street           String?
-  commissionAmount Float?
-  commissionRate   Float?
-  partnerAmount    Float?
-  deliveryMode     String?
-  deliveryDistance Float?
-  deliveryPrice    Float?
-  commission       Commission?
-  conversation     Conversation?
-  partner          User              @relation("OrderPartner", fields: [partnerId], references: [id])
-  user             User              @relation("OrderBuyer", fields: [userId], references: [id])
-  items            OrderItem[]
-  partner_reviews  partner_reviews[]
+  id                 String              @id @default(uuid()) @db.Uuid
+  status             OrderStatus         @default(pending)
+  total              Int
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  paidAt             DateTime?
+  paymentIntentId    String?
+  userId             String
+  partnerId          String
+  city               String?
+  country            String?
+  number             String?
+  postal             String?
+  street             String?
+  commissionAmount   Float?
+  commissionRate     Float?
+  partnerAmount      Float?
+  deliveryMode       String?
+  deliveryDistance   Float?
+  deliveryPrice      Float?
+  commission         Commission?
+  conversation       Conversation?
+  partner            User                @relation("OrderPartner", fields: [partnerId], references: [id])
+  user               User                @relation("OrderBuyer", fields: [userId], references: [id])
+  items              OrderItem[]
+  partner_reviews    partner_reviews[]
+  refundedAmount     Int                 @default(0)
+  cancelledAt        DateTime?           @db.Timestamptz(6)
+  withdrawalRequests WithdrawalRequest[]
 
   @@schema("public")
 }
@@ -1060,6 +1083,46 @@ model scim_users {
   @@schema("auth")
 }
 
+model ProductReport {
+  id                String       @id @default(cuid())
+  productId         String
+  reporterId        String?
+  reporterEmail     String?
+  reason            ReportReason
+  description       String
+  status            ReportStatus @default(open)
+  statementOfReason String?
+  createdAt         DateTime     @default(now()) @db.Timestamptz(6)
+  resolvedAt        DateTime?    @db.Timestamptz(6)
+  product           Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  reporter          User?        @relation("ProductReportReporter", fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([productId, status])
+  @@index([createdAt])
+  @@schema("public")
+}
+
+model WithdrawalRequest {
+  id                 String           @id @default(cuid())
+  orderId            String           @db.Uuid
+  buyerId            String?
+  buyerEmail         String
+  reason             String?
+  status             WithdrawalStatus @default(pending)
+  acknowledgedAt     DateTime?        @db.Timestamptz(6)
+  acknowledgementRef String?          @unique
+  createdAt          DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(6)
+  order              Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  buyer              User?            @relation("WithdrawalBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  product            Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId          String?
+
+  @@index([orderId])
+  @@index([createdAt])
+  @@schema("public")
+}
+
 enum Role {
   user
   partner
@@ -1175,4 +1238,32 @@ enum one_time_token_type {
   phone_change_token
 
   @@schema("auth")
+}
+
+enum ReportReason {
+  counterfeit
+  unsafe_product
+  illegal_content
+  misleading_info
+  other
+
+  @@schema("public")
+}
+
+enum ReportStatus {
+  open
+  under_review
+  action_taken
+  dismissed
+
+  @@schema("public")
+}
+
+enum WithdrawalStatus {
+  pending
+  acknowledged
+  refunded
+  rejected
+
+  @@schema("public")
 }

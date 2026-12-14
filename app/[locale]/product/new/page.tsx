@@ -29,6 +29,14 @@ export default function NewProductPage() {
     dimensions: "",
     materials: "",
     brand: "",
+    ean: "",
+    manufacturerName: "",
+    manufacturerAddress: "",
+    manufacturerEmail: "",
+    euResponsibleName: "",
+    euResponsibleAddress: "",
+    euResponsibleEmail: "",
+    safetyWarnings: "",
     damage_type: "no_damage",
     damage_description: "",
     images: [] as string[],
@@ -399,6 +407,160 @@ export default function NewProductPage() {
                   value={product.materials}
                   onChange={(e) =>
                     setProduct({ ...product, materials: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* SÉCURITÉ & CONFORMITÉ UE (GPSR) */}
+          <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-6">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                Sécurité produit &amp; traçabilité (GPSR)
+              </h2>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Informations d&apos;identification et de sécurité affichées sur la fiche produit selon le règlement européen GPSR.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Code EAN / GTIN (optionnel)
+                </label>
+                <input
+                  type="text"
+                  name="ean"
+                  placeholder="Ex. : 5412345678901"
+                  value={product.ean}
+                  onChange={(e) =>
+                    setProduct({ ...product, ean: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Nom du fabricant
+                </label>
+                <input
+                  type="text"
+                  name="manufacturerName"
+                  placeholder="Ex. : Vitra International AG"
+                  value={product.manufacturerName}
+                  onChange={(e) =>
+                    setProduct({ ...product, manufacturerName: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Adresse postale du fabricant
+                </label>
+                <input
+                  type="text"
+                  name="manufacturerAddress"
+                  placeholder="Rue, code postal, ville, pays"
+                  value={product.manufacturerAddress}
+                  onChange={(e) =>
+                    setProduct({
+                      ...product,
+                      manufacturerAddress: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  E-mail ou point de contact du fabricant
+                </label>
+                <input
+                  type="text"
+                  name="manufacturerEmail"
+                  placeholder="safety@fabricant.com ou URL contact"
+                  value={product.manufacturerEmail}
+                  onChange={(e) =>
+                    setProduct({
+                      ...product,
+                      manufacturerEmail: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Personne responsable dans l&apos;UE (nom / entité)
+                </label>
+                <input
+                  type="text"
+                  name="euResponsibleName"
+                  placeholder="Importateur, mandataire ou fabricant UE"
+                  value={product.euResponsibleName}
+                  onChange={(e) =>
+                    setProduct({ ...product, euResponsibleName: e.target.value })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Adresse &amp; contact personne responsable UE
+                </label>
+                <input
+                  type="text"
+                  name="euResponsibleAddress"
+                  placeholder="Adresse UE (ex. : Luxembourg, France, Allemagne)"
+                  value={product.euResponsibleAddress}
+                  onChange={(e) =>
+                    setProduct({
+                      ...product,
+                      euResponsibleAddress: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  E-mail de contact personne responsable UE (optionnel)
+                </label>
+                <input
+                  type="text"
+                  name="euResponsibleEmail"
+                  placeholder="compliance-eu@exemple.lu"
+                  value={product.euResponsibleEmail}
+                  onChange={(e) =>
+                    setProduct({
+                      ...product,
+                      euResponsibleEmail: e.target.value,
+                    })
+                  }
+                  className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                  Consignes et avertissements de sécurité
+                </label>
+                <textarea
+                  name="safetyWarnings"
+                  rows={3}
+                  placeholder="Précautions d'usage, âge minimum, entretien ou avertissements de sécurité..."
+                  value={product.safetyWarnings}
+                  onChange={(e) =>
+                    setProduct({ ...product, safetyWarnings: e.target.value })
                   }
                   className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
                 />

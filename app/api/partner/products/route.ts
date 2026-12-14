@@ -41,6 +41,16 @@ export async function GET(req: Request) {
       dimensions: p.dimensions,
       materials: p.materials,
       brand: p.brand,
+
+      ean: p.ean,
+      manufacturerName: p.manufacturerName,
+      manufacturerAddress: p.manufacturerAddress,
+      manufacturerEmail: p.manufacturerEmail,
+      euResponsibleName: p.euResponsibleName,
+      euResponsibleAddress: p.euResponsibleAddress,
+      euResponsibleEmail: p.euResponsibleEmail,
+      safetyWarnings: p.safetyWarnings,
+
       damage_type: p.damage_type,
       damage_description: p.damage_description,
 
@@ -101,6 +111,14 @@ export async function POST(req: Request) {
       dimensions,
       materials,
       brand,
+      ean,
+      manufacturerName,
+      manufacturerAddress,
+      manufacturerEmail,
+      euResponsibleName,
+      euResponsibleAddress,
+      euResponsibleEmail,
+      safetyWarnings,
       damage_type,
       damage_description,
       categoryId,
@@ -147,6 +165,16 @@ export async function POST(req: Request) {
         dimensions: dimensions || null,
         materials: materials || null,
         brand: brand || null,
+
+        ean: ean || null,
+        manufacturerName: manufacturerName || null,
+        manufacturerAddress: manufacturerAddress || null,
+        manufacturerEmail: manufacturerEmail || null,
+        euResponsibleName: euResponsibleName || null,
+        euResponsibleAddress: euResponsibleAddress || null,
+        euResponsibleEmail: euResponsibleEmail || null,
+        safetyWarnings: safetyWarnings || null,
+
         damage_type,
         damage_description: damage_description || null,
 

@@ -180,6 +180,11 @@ export default function AccountOrdersPage() {
                 year: "numeric",
               })
             : "Date indisponible";
+          const singleProductId =
+            items.length === 1 && items[0]?.product?.id ? items[0].product.id : "";
+          const retractationHref = singleProductId
+            ? `/${locale}/retractation?orderId=${encodeURIComponent(order.id)}&productId=${encodeURIComponent(singleProductId)}`
+            : `/${locale}/retractation?orderId=${encodeURIComponent(order.id)}`;
 
           return (
             <div
@@ -194,7 +199,7 @@ export default function AccountOrdersPage() {
                   <p className="text-sm text-gray-500">Passée le {formattedDate}</p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <span
                     className={`px-3.5 py-1 rounded-full text-xs font-medium ${
                       STATUS_STYLES[statusKey] ?? STATUS_STYLES.pending
@@ -202,6 +207,13 @@ export default function AccountOrdersPage() {
                   >
                     {STATUS_LABELS[statusKey]}
                   </span>
+
+                  <Link
+                    href={retractationHref}
+                    className="px-3.5 py-2 text-xs font-medium border border-gray-300 text-gray-800 rounded-lg hover:bg-gray-100 transition"
+                  >
+                    Se rétracter en ligne
+                  </Link>
 
                   <Link
                     href={`/${locale}/account/orders/${order.id}`}

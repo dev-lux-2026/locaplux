@@ -37,6 +37,15 @@ export const productCreateSchema = z.object({
   materials: optionalText(250),
   brand: optionalText(150),
 
+  ean: optionalText(50),
+  manufacturerName: optionalText(200),
+  manufacturerAddress: optionalText(300),
+  manufacturerEmail: optionalText(200),
+  euResponsibleName: optionalText(200),
+  euResponsibleAddress: optionalText(300),
+  euResponsibleEmail: optionalText(200),
+  safetyWarnings: optionalText(2000),
+
   damage_type: damageTypeEnum,
   damage_description: z.string().max(500, "La description du dommage est trop longue").nullable().optional(),
 
@@ -74,6 +83,15 @@ export const productUpdateSchema = z.object({
   dimensions: optionalText(200),
   materials: optionalText(250),
   brand: optionalText(150),
+
+  ean: optionalText(50),
+  manufacturerName: optionalText(200),
+  manufacturerAddress: optionalText(300),
+  manufacturerEmail: optionalText(200),
+  euResponsibleName: optionalText(200),
+  euResponsibleAddress: optionalText(300),
+  euResponsibleEmail: optionalText(200),
+  safetyWarnings: optionalText(2000),
 
   damage_type: damageTypeEnum.optional(),
   damage_description: z.string().max(500).nullable().optional(),

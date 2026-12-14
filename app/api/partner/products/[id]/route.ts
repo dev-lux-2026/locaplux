@@ -103,8 +103,43 @@ export async function PATCH(
         materials: data.materials !== undefined ? data.materials || null : undefined,
         brand: data.brand !== undefined ? data.brand || null : undefined,
 
+        ean: data.ean !== undefined ? data.ean || null : undefined,
+        manufacturerName:
+          data.manufacturerName !== undefined ? data.manufacturerName || null : undefined,
+        manufacturerAddress:
+          data.manufacturerAddress !== undefined
+            ? data.manufacturerAddress || null
+            : undefined,
+        manufacturerEmail:
+          data.manufacturerEmail !== undefined ? data.manufacturerEmail || null : undefined,
+        euResponsibleName:
+          data.euResponsibleName !== undefined
+            ? data.euResponsibleName || null
+            : undefined,
+        euResponsibleAddress:
+          data.euResponsibleAddress !== undefined
+            ? data.euResponsibleAddress || null
+            : undefined,
+        euResponsibleEmail:
+          data.euResponsibleEmail !== undefined
+            ? data.euResponsibleEmail || null
+            : undefined,
+        safetyWarnings:
+          data.safetyWarnings !== undefined ? data.safetyWarnings || null : undefined,
+
         damage_type: data.damage_type ?? undefined,
         damage_description: data.damage_description ?? undefined,
+
+        ...(data.categoryId !== undefined
+          ? {
+              category: data.categoryId
+                ? { connect: { id: data.categoryId } }
+                : { disconnect: true },
+            }
+          : {}),
+
+        pickup_available: data.pickup_available ?? undefined,
+        delivery_available: data.delivery_available ?? undefined,
       },
     });
 

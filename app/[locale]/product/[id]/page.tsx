@@ -70,6 +70,14 @@ export default function ProductPage({
   const [unlocked, setUnlocked] = useState(false);
   const [partnerInfo, setPartnerInfo] = useState<any>(null);
 
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState<string>("unsafe_product");
+  const [reportEmail, setReportEmail] = useState("");
+  const [reportDescription, setReportDescription] = useState("");
+  const [reportLoading, setReportLoading] = useState(false);
+  const [reportSuccess, setReportSuccess] = useState(false);
+  const [reportError, setReportError] = useState("");
+
   useEffect(() => {
     setActiveIndex(0);
     setCartFeedback("");
@@ -324,6 +332,45 @@ export default function ProductPage({
     setLoading(false);
   };
 
+  const submitReport = async () => {
+    setReportError("");
+    if (reportDescription.trim().length < 10) {
+      setReportError(
+        "Veuillez préciser le motif du signalement (10 caractères minimum)."
+      );
+      return;
+    }
+
+    setReportLoading(true);
+    try {
+      const res = await fetch(`/api/products/${product.id}/report`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason: reportReason,
+          reporterEmail: reportEmail.trim() || undefined,
+          description: reportDescription.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setReportError(data.error || "Impossible d'envoyer le signalement.");
+        setReportLoading(false);
+        return;
+      }
+
+      setReportSuccess(true);
+      setTimeout(() => {
+        setShowReportModal(false);
+        setReportDescription("");
+        setReportSuccess(false);
+      }, 1800);
+    } catch {
+      setReportError("Erreur serveur.");
+    }
+    setReportLoading(false);
+  };
+
   return (
     <Container>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 py-10">
@@ -552,9 +599,75 @@ export default function ProductPage({
                 <strong>Matériaux :</strong>{" "}
                 {product.materials || "Non spécifiés"}
               </li>
+              {product.ean && (
+                <li>
+                  <strong>Code EAN / GTIN :</strong> {product.ean}
+                </li>
+              )}
             </ul>
           </div>
 
+{/* SÉCURITÉ PRODUIT & TRAÇABILITÉ (GPSR) */}
+          {(product.manufacturerName ||
+            product.euResponsibleName ||
+            product.safetyWarnings ||
+            product.ean) && (
+            <details className="w-full rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#18181A] px-5 py-3.5 text-xs text-gray-600 dark:text-gray-400 shadow-sm">
+              <summary className="cursor-pointer select-none font-semibold text-sm text-gray-900 dark:text-white list-none [&::-webkit-details-marker]:hidden flex items-center justify-between">
+                <span>Sécurité produit &amp; conformité UE (GPSR)</span>
+                <span className="text-xs text-gray-400">Détails</span>
+              </summary>
+              <div className="mt-3 space-y-2 border-t border-gray-200/70 dark:border-white/10 pt-3 leading-relaxed">
+                {product.ean && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Identifiant produit (EAN / GTIN) :
+                    </span>{" "}
+                    {product.ean}
+                  </div>
+                )}
+                {product.manufacturerName && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Fabricant :
+                    </span>{" "}
+                    {[
+                      product.manufacturerName,
+                      product.manufacturerAddress,
+                      product.manufacturerEmail,
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                  </div>
+                )}
+                {product.euResponsibleName && (
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Personne responsable dans l&apos;UE :
+                    </span>{" "}
+                    {[
+                      product.euResponsibleName,
+                      product.euResponsibleAddress,
+                      product.euResponsibleEmail,
+                    ]
+                      .filter(Boolean)
+                      .join(" — ")}
+                  </div>
+                )}
+                {product.safetyWarnings && (
+                  <div className="pt-1">
+                    <span className="font-medium text-gray-800 dark:text-gray-200 block">
+                      Consignes et avertissements de sécurité :
+                    </span>
+                    <p className="whitespace-pre-line text-gray-600 dark:text-gray-300 mt-0.5">
+                      {product.safetyWarnings}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </details>
+          )}
+          
           {/* DESCRIPTION */}
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
@@ -628,6 +741,14 @@ export default function ProductPage({
                       {sellerLocation}
                     </div>
                   )}
+                  {sellerSource?.registrationNumber && (
+                    <div>
+                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                        N° d&apos;immatriculation :
+                      </span>{" "}
+                      {sellerSource.registrationNumber}
+                    </div>
+                  )}
                   {hasVerifiedVat && (
                     <div>
                       <span className="font-medium text-gray-800 dark:text-gray-200">
@@ -652,6 +773,19 @@ export default function ProductPage({
                     de la commande.
                   </p>
                 </div>
+                <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setReportError("");
+                  setReportSuccess(false);
+                  setShowReportModal(true);
+                }}
+                className="text-[11px] text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 underline underline-offset-2 transition"
+              >
+                Signaler ce produit ou un contenu illicite
+              </button>
+            </div>
               </details>
             )}
 
@@ -752,6 +886,113 @@ export default function ProductPage({
               <div className="text-center py-6">
                 <p className="text-green-600 font-medium">
                   Votre message a été envoyé !
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+{/* MODAL SIGNALEMENT DSA */}
+      {showReportModal && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 w-full max-w-md shadow-xl">
+            {!reportSuccess ? (
+              <>
+                <h2 className="text-lg font-semibold mb-1 text-gray-900 dark:text-white">
+                  Signaler ce produit (DSA)
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-4">
+                  Signalez un produit dangereux, contrefait ou non conforme à la
+                  législation européenne.
+                </p>
+
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Motif du signalement
+                    </label>
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-[#1F1F22] px-3 py-2 text-sm text-gray-900 dark:text-white"
+                    >
+                      <option value="unsafe_product">
+                        Produit dangereux ou non conforme (GPSR)
+                      </option>
+                      <option value="counterfeit">
+                        Contrefaçon / atteinte aux droits
+                      </option>
+                      <option value="illegal_content">
+                        Contenu ou produit illicite
+                      </option>
+                      <option value="misleading_info">
+                        Informations trompeuses
+                      </option>
+                      <option value="other">Autre motif légal</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Votre adresse e-mail (pour l&apos;accusé de réception)
+                    </label>
+                    <input
+                      type="email"
+                      value={reportEmail}
+                      onChange={(e) => setReportEmail(e.target.value)}
+                      placeholder="nom@exemple.lu"
+                      className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-white dark:bg-[#1F1F22] px-3 py-2 text-sm text-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Exposé précis des motifs
+                    </label>
+                    <textarea
+                      rows={4}
+                      maxLength={2000}
+                      value={reportDescription}
+                      onChange={(e) => {
+                        setReportDescription(e.target.value);
+                        if (reportError) setReportError("");
+                      }}
+                      placeholder="Expliquez pourquoi ce produit ou cette annonce enfreint la loi ou présente un risque..."
+                      className="w-full rounded-lg border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-[#1F1F22] p-3 text-sm text-gray-900 dark:text-white"
+                    />
+                  </div>
+                </div>
+
+                {reportError && (
+                  <p className="text-red-600 text-xs mt-2">{reportError}</p>
+                )}
+
+                <div className="flex justify-end gap-3 mt-5">
+                  <button
+                    type="button"
+                    onClick={() => setShowReportModal(false)}
+                    className="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submitReport}
+                    disabled={reportLoading}
+                    className="px-4 py-2 text-sm rounded-lg bg-black text-white hover:bg-gray-900 transition disabled:opacity-50"
+                  >
+                    {reportLoading ? "Envoi..." : "Envoyer le signalement"}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="text-center py-6 space-y-1">
+                <p className="text-green-600 dark:text-green-400 font-medium">
+                  Signalement enregistré
+                </p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                  Notre équipe de modération va examiner cette annonce.
                 </p>
               </div>
             )}
