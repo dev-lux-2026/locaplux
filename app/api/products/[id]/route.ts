@@ -98,6 +98,7 @@ export async function GET(
         id: product.partner?.id,
         publicName: product.partner?.publicName ?? null,
         company: product.partner?.company ?? null,
+        legalForm: product.partner?.legalForm ?? null,
         vat: product.partner?.vat ?? null,
         street: product.partner?.street ?? null,
         number: product.partner?.number ?? null,

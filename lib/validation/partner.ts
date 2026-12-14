@@ -60,7 +60,12 @@ export function validateEuVatFormat(rawVat: string): {
 export const partnerRegisterSchema = z.object({
   firstName: z.string().trim().min(1, "Le prénom est requis").max(100),
   lastName: z.string().trim().min(1, "Le nom est requis").max(100),
-  company: z.string().trim().min(1, "La raison sociale est requise").max(200),
+  company: z.string().trim().min(1, "Le nom de la société est requis").max(200),
+  legalForm: z
+    .string()
+    .trim()
+    .min(1, "La forme juridique est requise")
+    .max(50),
   publicName: z
     .string()
     .trim()

@@ -148,6 +148,7 @@ export async function POST(req: Request) {
         lastName: data.lastName,
         name: `${data.firstName} ${data.lastName}`.trim(),
         company: data.company,
+        legalForm: data.legalForm || null,
         publicName: data.publicName,
         vat: vatCheck.normalized,
         phonePrefix: data.phonePrefix,

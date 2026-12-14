@@ -50,6 +50,7 @@ export default function RegisterPartner() {
     firstName: "",
     lastName: "",
     company: "",
+    legalForm: "",
     publicName: "",
     email: "",
     street: "",
@@ -71,7 +72,8 @@ export default function RegisterPartner() {
     const saved = localStorage.getItem("register-partner-form");
     if (saved) {
       try {
-        setForm(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        setForm((prev) => ({ ...prev, ...parsed }));
       } catch (e) {
         console.error("Erreur chargement sauvegarde :", e);
       }
@@ -202,24 +204,49 @@ export default function RegisterPartner() {
         </div>
 
         {/* INFORMATIONS LÉGALES */}
-        <div>
+        <div className="space-y-4">
           <h2 className="text-xl font-semibold mb-4">Informations légales</h2>
 
-          <div>
-            <label className="block mb-1">Raison sociale</label>
-            <input
-              name="company"
-              className="w-full border rounded px-3 py-2"
-              value={form.company}
-              onChange={handleChange}
-              required
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <label className="block mb-1">Nom de la société</label>
+              <input
+                name="company"
+                placeholder="Ex: Dupond"
+                className="w-full border rounded px-3 py-2"
+                value={form.company}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block mb-1">Forme juridique</label>
+              <select
+                name="legalForm"
+                className="w-full border rounded px-3 py-2 bg-white dark:bg-[#18181A]"
+                value={form.legalForm}
+                onChange={handleChange}
+                required
+              >
+                <option value="">Choisir...</option>
+                <option value="SARL">SARL</option>
+                <option value="SARL-S">SARL-S</option>
+                <option value="SA">SA</option>
+                <option value="SAS">SAS</option>
+                <option value="SNC">SNC</option>
+                <option value="SCS">SCS</option>
+                <option value="Indépendant">Indépendant / EI</option>
+                <option value="Autre">Autre</option>
+              </select>
+            </div>
           </div>
 
           <div>
-            <label className="block mb-1">Nom commercial</label>
+            <label className="block mb-1">Nom commercial (enseigne / boutique)</label>
             <input
               name="publicName"
+              placeholder="Ex: Maison Pierre"
               className="w-full border rounded px-3 py-2"
               value={form.publicName}
               onChange={handleChange}
@@ -231,6 +258,7 @@ export default function RegisterPartner() {
             <label className="block mb-1">Numéro de TVA</label>
             <input
               name="vat"
+              placeholder="Ex: LU16895129"
               className="w-full border rounded px-3 py-2"
               value={form.vat}
               onChange={handleChange}

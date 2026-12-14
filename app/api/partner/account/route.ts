@@ -223,6 +223,12 @@ export async function PATCH(req: Request) {
       // Entreprise
       publicName: data.publicName,
       company: data.company,
+      legalForm:
+        data.legalForm !== undefined
+          ? typeof data.legalForm === "string" && data.legalForm.trim() !== ""
+            ? data.legalForm.trim()
+            : null
+          : undefined,
       vat: data.vat,
 
       // Contact

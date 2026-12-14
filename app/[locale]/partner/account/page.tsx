@@ -353,31 +353,51 @@ export default function PartnerAccountPage() {
           </div>
         </section>
 
-        {/* SECTION — Entreprise */}
+       {/* SECTION — Entreprise */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">Entreprise</h2>
 
           <input
             className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
-            placeholder="Nom public"
+            placeholder="Nom public (enseigne / boutique)"
             value={partner.publicName || ""}
             onChange={(e) =>
               setPartner({ ...partner, publicName: e.target.value })
             }
           />
 
-          <input
-            className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
-            placeholder="Entreprise (Raison sociale)"
-            value={partner.company || ""}
-            onChange={(e) =>
-              setPartner({ ...partner, company: e.target.value })
-            }
-          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input
+              className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+              placeholder="Nom de la société (ex: Dupond)"
+              value={partner.company || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, company: e.target.value })
+              }
+            />
+
+            <select
+              className="border border-gray-300 p-2.5 rounded-lg w-full text-sm bg-white"
+              value={partner.legalForm || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, legalForm: e.target.value })
+              }
+            >
+              <option value="">Forme juridique</option>
+              <option value="SARL">SARL</option>
+              <option value="SARL-S">SARL-S</option>
+              <option value="SA">SA</option>
+              <option value="SAS">SAS</option>
+              <option value="SNC">SNC</option>
+              <option value="SCS">SCS</option>
+              <option value="Indépendant">Indépendant / EI</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
 
           <input
             className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
-            placeholder="TVA"
+            placeholder="N° TVA (ex: LU16895129)"
             value={partner.vat || ""}
             onChange={(e) => setPartner({ ...partner, vat: e.target.value })}
           />
