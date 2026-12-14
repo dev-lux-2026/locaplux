@@ -142,11 +142,15 @@ export default function ProductPage({
     ...(product.partner || {}),
     ...(partnerInfo || {}),
   };
+
+  // Priorité stricte à la raison sociale / nom de société (DSA Art. 30).
+  // Le nom commercial (publicName) n'est utilisé qu'en dernier recours si aucune société n'est renseignée.
   const legalCompanyName =
-    sellerSource?.company ||
-    sellerSource?.publicName ||
-    sellerSource?.name ||
+    sellerSource?.company?.trim() ||
+    sellerSource?.name?.trim() ||
+    sellerSource?.publicName?.trim() ||
     "Vendeur professionnel";
+
   const sellerFullAddress = [
     [sellerSource?.street, sellerSource?.number].filter(Boolean).join(" "),
     [sellerSource?.postal, sellerSource?.city].filter(Boolean).join(" "),
@@ -154,11 +158,14 @@ export default function ProductPage({
   ]
     .filter(Boolean)
     .join(", ");
+
   const sellerLocation =
     sellerFullAddress ||
     [sellerSource?.city, sellerSource?.country].filter(Boolean).join(", ");
+
   const hasVerifiedVat =
     Boolean(sellerSource?.vat) && !sellerSource?.vatCheckFailed;
+
   const sellerSalesTerms: string | null =
     typeof sellerSource?.partnerSalesTerms === "string" &&
     sellerSource.partnerSalesTerms.trim() !== ""
@@ -567,7 +574,7 @@ export default function ProductPage({
             <p>✔ Stock limité</p>
           </div>
 
-          {/* TIROIR DISCRET : MENTIONS LÉGALES (RAISON SOCIALE PRIORITAIRE) */}
+          {/* TIROIR DISCRET : MENTIONS LÉGALES (RAISON SOCIALE UNIQUEMENT) */}
           {(product.partner || partnerInfo) && (
             <details className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-[#18181A]/60 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
               <summary className="cursor-pointer select-none font-medium text-gray-700 dark:text-gray-300">
@@ -616,37 +623,38 @@ export default function ProductPage({
           )}
 
           {/* CTA : AJOUT AU PANIER */}
-          <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row gap-3">
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={isOutOfStock}
-                className="flex-1 px-6 py-3 bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
                 onClick={() => handleAddToCart(false)}
               >
                 {isOutOfStock
                   ? "Indisponible"
                   : effectiveMode === "pickup"
                   ? "Ajouter au panier (retrait 0 €)"
-                  : "Ajouter au panier (livraison)"}
+                  : "Ajouter au panier"}
               </button>
 
               <button
                 type="button"
                 disabled={isOutOfStock}
-                className="px-5 py-3 border border-black dark:border-white text-gray-900 dark:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium border border-black dark:border-white text-gray-900 dark:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
                 onClick={() => handleAddToCart(true)}
               >
                 Ajouter et voir le panier
               </button>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setShowModal(true)}
-                className="px-5 py-3 border border-gray-300 dark:border-white/10 rounded-xl hover:bg-gray-100 dark:hover:bg-white/5 transition"
-              >
-                {unlocked ? "Échanger après achat" : "Contacter le partenaire"}
-              </button>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="w-full py-2 px-4 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200/80 dark:border-white/10 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-800 dark:hover:text-gray-200 transition"
+            >
+              {unlocked ? "Échanger après achat" : "Contacter le partenaire"}
+            </button>
             </div>
 
             {cartError && <p className="text-red-600 text-sm">{cartError}</p>}
@@ -665,7 +673,6 @@ export default function ProductPage({
             )}
           </div>
         </div>
-      </div>
 
       {/* MODAL QUESTION / ÉCHANGE */}
       {showModal && (
