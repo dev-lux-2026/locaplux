@@ -370,8 +370,14 @@ export default function PartnerAccountPage() {
           {(() => {
             const currentForm = partner.legalForm || "";
             const isCustomLegalForm =
-              currentForm !== "" && !KNOWN_LEGAL_FORMS.includes(currentForm);
+              currentForm === "AUTRE" ||
+              currentForm === "Autre" ||
+              (currentForm !== "" && !KNOWN_LEGAL_FORMS.includes(currentForm));
             const selectValue = isCustomLegalForm ? "AUTRE" : currentForm;
+            const customInputValue =
+              currentForm === "AUTRE" || currentForm === "Autre"
+                ? ""
+                : currentForm;
 
             return (
               <div className="space-y-3">
@@ -393,7 +399,9 @@ export default function PartnerAccountPage() {
                       if (val === "AUTRE") {
                         setPartner({
                           ...partner,
-                          legalForm: isCustomLegalForm ? currentForm : "Autre",
+                          legalForm: isCustomLegalForm && currentForm !== "Autre"
+                            ? currentForm
+                            : "AUTRE",
                         });
                       } else {
                         setPartner({ ...partner, legalForm: val });
@@ -416,13 +424,14 @@ export default function PartnerAccountPage() {
 
                 {selectValue === "AUTRE" && (
                   <input
+                    type="text"
                     className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
                     placeholder="Précisez la forme juridique (ex: ASBL, GIE, Fondation...)"
-                    value={currentForm === "Autre" ? "" : currentForm}
+                    value={customInputValue}
                     onChange={(e) =>
                       setPartner({
                         ...partner,
-                        legalForm: e.target.value || "Autre",
+                        legalForm: e.target.value || "AUTRE",
                       })
                     }
                   />

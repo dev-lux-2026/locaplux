@@ -139,6 +139,16 @@ export default function RegisterPartner() {
       return;
     }
 
+    const resolvedLegalForm =
+      form.legalForm === "AUTRE"
+        ? form.customLegalForm.trim()
+        : form.legalForm.trim();
+
+    if (!resolvedLegalForm) {
+      alert("Veuillez renseigner la forme juridique de votre entreprise.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -147,6 +157,7 @@ export default function RegisterPartner() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...form,
+          legalForm: resolvedLegalForm,
           acceptPartnerTerms: form.acceptPartnerTerms,
         }),
       });
@@ -159,16 +170,6 @@ export default function RegisterPartner() {
         window.location.href = `/${locale}/register/partner/success`;
         return;
       }
-
-      const resolvedLegalForm =
-      form.legalForm === "AUTRE"
-        ? form.customLegalForm.trim()
-        : form.legalForm.trim();
-
-      if (!resolvedLegalForm) {
-      alert("Veuillez renseigner la forme juridique de votre entreprise.");
-      return;
-    }
 
       alert(
         data.error ||
@@ -242,17 +243,34 @@ export default function RegisterPartner() {
                 required
               >
                 <option value="">Choisir...</option>
-                <option value="SARL">SARL</option>
-                <option value="SARL-S">SARL-S</option>
-                <option value="SA">SA</option>
-                <option value="SAS">SAS</option>
-                <option value="SNC">SNC</option>
-                <option value="SCS">SCS</option>
-                <option value="Indépendant">Indépendant / EI</option>
-                <option value="Autre">Autre</option>
+                {LEGAL_FORM_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+                <option value="AUTRE">Autre (préciser...)</option>
               </select>
             </div>
           </div>
+
+          {form.legalForm === "AUTRE" && (
+            <div>
+              <label className="block mb-1">Précisez la forme juridique</label>
+              <input
+                type="text"
+                name="customLegalForm"
+                placeholder="Ex: ASBL, GIE, Fondation..."
+                className="w-full border rounded px-3 py-2 bg-white dark:bg-[#18181A]"
+                value={form.customLegalForm}
+                onChange={handleChange}
+                required
+              />
+            </div>
+          )}
 
           <div>
             <label className="block mb-1">Nom commercial (enseigne / boutique)</label>
