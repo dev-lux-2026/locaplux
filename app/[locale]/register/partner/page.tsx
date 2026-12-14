@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
+import { LEGAL_FORM_GROUPS } from "@/lib/legalForms";
 
 export default function RegisterPartner() {
   const { locale } = useParams();
@@ -51,6 +52,7 @@ export default function RegisterPartner() {
     lastName: "",
     company: "",
     legalForm: "",
+    customLegalForm: "",
     publicName: "",
     email: "",
     street: "",
@@ -157,6 +159,16 @@ export default function RegisterPartner() {
         window.location.href = `/${locale}/register/partner/success`;
         return;
       }
+
+      const resolvedLegalForm =
+      form.legalForm === "AUTRE"
+        ? form.customLegalForm.trim()
+        : form.legalForm.trim();
+
+      if (!resolvedLegalForm) {
+      alert("Veuillez renseigner la forme juridique de votre entreprise.");
+      return;
+    }
 
       alert(
         data.error ||

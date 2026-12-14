@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Toast from "@/app/components/Toast";
+import { LEGAL_FORM_GROUPS, KNOWN_LEGAL_FORMS } from "@/lib/legalForms";
 
 type UploadField = "avatar" | "bannerUrl" | "folderUrl";
 
@@ -366,34 +367,69 @@ export default function PartnerAccountPage() {
             }
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
-              placeholder="Nom de la société (ex: Dupond)"
-              value={partner.company || ""}
-              onChange={(e) =>
-                setPartner({ ...partner, company: e.target.value })
-              }
-            />
+          {(() => {
+            const currentForm = partner.legalForm || "";
+            const isCustomLegalForm =
+              currentForm !== "" && !KNOWN_LEGAL_FORMS.includes(currentForm);
+            const selectValue = isCustomLegalForm ? "AUTRE" : currentForm;
 
-            <select
-              className="border border-gray-300 p-2.5 rounded-lg w-full text-sm bg-white"
-              value={partner.legalForm || ""}
-              onChange={(e) =>
-                setPartner({ ...partner, legalForm: e.target.value })
-              }
-            >
-              <option value="">Forme juridique</option>
-              <option value="SARL">SARL</option>
-              <option value="SARL-S">SARL-S</option>
-              <option value="SA">SA</option>
-              <option value="SAS">SAS</option>
-              <option value="SNC">SNC</option>
-              <option value="SCS">SCS</option>
-              <option value="Indépendant">Indépendant / EI</option>
-              <option value="Autre">Autre</option>
-            </select>
-          </div>
+            return (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+                    placeholder="Nom de la société (ex: Dupond)"
+                    value={partner.company || ""}
+                    onChange={(e) =>
+                      setPartner({ ...partner, company: e.target.value })
+                    }
+                  />
+
+                  <select
+                    className="border border-gray-300 p-2.5 rounded-lg w-full text-sm bg-white"
+                    value={selectValue}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === "AUTRE") {
+                        setPartner({
+                          ...partner,
+                          legalForm: isCustomLegalForm ? currentForm : "Autre",
+                        });
+                      } else {
+                        setPartner({ ...partner, legalForm: val });
+                      }
+                    }}
+                  >
+                    <option value="">Forme juridique</option>
+                    {LEGAL_FORM_GROUPS.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.options.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                    <option value="AUTRE">Autre (préciser...)</option>
+                  </select>
+                </div>
+
+                {selectValue === "AUTRE" && (
+                  <input
+                    className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"
+                    placeholder="Précisez la forme juridique (ex: ASBL, GIE, Fondation...)"
+                    value={currentForm === "Autre" ? "" : currentForm}
+                    onChange={(e) =>
+                      setPartner({
+                        ...partner,
+                        legalForm: e.target.value || "Autre",
+                      })
+                    }
+                  />
+                )}
+              </div>
+            );
+          })()}
 
           <input
             className="border border-gray-300 p-2.5 rounded-lg w-full text-sm"

@@ -85,6 +85,11 @@ export async function POST(req: Request) {
       );
     }
 
+    const resolvedLegalForm =
+      data.legalForm === "AUTRE" && typeof rawBody.customLegalForm === "string"
+        ? rawBody.customLegalForm.trim() || null
+        : data.legalForm || null;
+
     const vatCheck = validateEuVatFormat(data.vat);
     const vies = vatCheck.valid
       ? await checkVatWithVies(vatCheck.countryCode, vatCheck.vatNumber)
@@ -115,6 +120,7 @@ export async function POST(req: Request) {
     const complianceMetadata = {
       onboardingCompliance: {
         dsaArt30: {
+          legalForm: resolvedLegalForm,
           registrationNumber: data.registrationNumber ?? null,
           registrationAuthority: data.registrationAuthority ?? null,
           certifiedCompliant: Boolean(data.dsaCertifiedCompliant),
@@ -148,7 +154,7 @@ export async function POST(req: Request) {
         lastName: data.lastName,
         name: `${data.firstName} ${data.lastName}`.trim(),
         company: data.company,
-        legalForm: data.legalForm || null,
+        legalForm: resolvedLegalForm,
         publicName: data.publicName,
         vat: vatCheck.normalized,
         phonePrefix: data.phonePrefix,
@@ -173,6 +179,7 @@ export async function POST(req: Request) {
 
     await sendAdminPartnerNotification({
       ...data,
+      legalForm: resolvedLegalForm,
       email: normalizedEmail,
       vat: vatCheck.normalized,
       vatCheckFailed,
