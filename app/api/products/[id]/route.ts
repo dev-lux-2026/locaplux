@@ -53,6 +53,19 @@ export async function GET(
       );
     }
 
+    const partnerPrefs =
+      product.partner?.preferences &&
+      typeof product.partner.preferences === "object" &&
+      !Array.isArray(product.partner.preferences)
+        ? (product.partner.preferences as Record<string, unknown>)
+        : {};
+
+    const partnerSalesTerms =
+      typeof partnerPrefs.partnerSalesTerms === "string" &&
+      partnerPrefs.partnerSalesTerms.trim() !== ""
+        ? partnerPrefs.partnerSalesTerms.trim()
+        : null;
+
     return NextResponse.json({
       id: product.id,
       name: product.name,
@@ -83,7 +96,15 @@ export async function GET(
       partnerId: product.partnerId,
       partner: {
         id: product.partner?.id,
-        publicName: product.partner?.publicName,
+        publicName: product.partner?.publicName ?? null,
+        company: product.partner?.company ?? null,
+        vat: product.partner?.vat ?? null,
+        street: product.partner?.street ?? null,
+        number: product.partner?.number ?? null,
+        postal: product.partner?.postal ?? null,
+        city: product.partner?.city ?? null,
+        country: product.partner?.country ?? null,
+        partnerSalesTerms,
         isPro: product.partner?.role === "partner",
       },
 

@@ -138,15 +138,32 @@ export default function ProductPage({
   const stockAvailable = Number(product.stock ?? 0);
   const isOutOfStock = product.active === false || stockAvailable <= 0;
 
-  const sellerSource = partnerInfo || product.partner || {};
+  const sellerSource = {
+    ...(product.partner || {}),
+    ...(partnerInfo || {}),
+  };
   const legalCompanyName =
-    sellerSource?.company || sellerSource?.name || "Vendeur professionnel";
-  const sellerLocation = [sellerSource?.city, sellerSource?.country]
+    sellerSource?.company ||
+    sellerSource?.publicName ||
+    sellerSource?.name ||
+    "Vendeur professionnel";
+  const sellerFullAddress = [
+    [sellerSource?.street, sellerSource?.number].filter(Boolean).join(" "),
+    [sellerSource?.postal, sellerSource?.city].filter(Boolean).join(" "),
+    sellerSource?.country,
+  ]
     .filter(Boolean)
     .join(", ");
+  const sellerLocation =
+    sellerFullAddress ||
+    [sellerSource?.city, sellerSource?.country].filter(Boolean).join(", ");
   const hasVerifiedVat =
     Boolean(sellerSource?.vat) && !sellerSource?.vatCheckFailed;
-
+  const sellerSalesTerms: string | null =
+    typeof sellerSource?.partnerSalesTerms === "string" &&
+    sellerSource.partnerSalesTerms.trim() !== ""
+      ? sellerSource.partnerSalesTerms.trim()
+      : null;
   function handleMouseMove(e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
     const x = Math.max(
@@ -577,6 +594,16 @@ export default function ProductPage({
                       N° TVA :
                     </span>{" "}
                     {sellerSource.vat}
+                  </div>
+                )}
+                {sellerSalesTerms && (
+                  <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-1">
+                    <p className="font-medium text-gray-800 dark:text-gray-200">
+                      Conditions de vente &amp; retours du vendeur :
+                    </p>
+                    <p className="whitespace-pre-line leading-relaxed text-gray-600 dark:text-gray-300">
+                      {sellerSalesTerms}
+                    </p>
                   </div>
                 )}
                 <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
