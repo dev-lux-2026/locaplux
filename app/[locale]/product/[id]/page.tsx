@@ -610,7 +610,7 @@ export default function ProductPage({
 
             {(product.partner || partnerInfo) && (
               <details className="w-full rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/50 dark:bg-[#18181A]/60 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
-                <summary className="block w-full text-center cursor-pointer select-none font-medium text-gray-700 dark:text-gray-300 list-none [&::-webkit-details-marker]:hidden">
+                <summary className="block w-full text-center cursor-pointer select-none font-medium text-gray-500 dark:text-gray-300 list-none [&::-webkit-details-marker]:hidden">
                 Mentions légales du vendeur professionnel
                 </summary>
                 <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
