@@ -14,7 +14,7 @@ export default function RegisterPartner() {
 
   useEffect(() => {
     if (status === "authenticated" && userRole === "partner") {
-      router.replace(//partner/dashboard);
+      router.replace(`/${String(locale || "fr")}/partner/dashboard`);
     }
   }, [status, userRole, router, locale]);
 
