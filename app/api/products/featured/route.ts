@@ -2,11 +2,10 @@ export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
-export async function GET(req: Request) {
+export async function GET() {
   try {
     const now = new Date();
 
-    // On récupère les boosts actifs
     const boosts = await prisma.boost.findMany({
       where: {
         productId: { not: null },
@@ -28,27 +27,38 @@ export async function GET(req: Request) {
           },
         },
       },
+      orderBy: {
+        createdAt: "desc",
+      },
     });
 
-    // On filtre les boosts expirés
     const activeBoosts = boosts.filter((boost) => {
+      if (boost.expiresAt) {
+        return new Date(boost.expiresAt) > now;
+      }
       const endDate = new Date(boost.createdAt);
-      endDate.setDate(endDate.getDate() + boost.duration);
+      endDate.setDate(endDate.getDate() + (Number(boost.duration) || 7));
       return endDate > now;
     });
 
-    // On extrait les produits valides et encore en stock
+    const seenIds = new Set<string>();
     const featuredProducts = activeBoosts
-      .map((b) => b.product)
-      .filter(
-        (p) =>
-          p &&
+      .map((boost) => boost.product)
+      .filter((p): p is NonNullable<typeof p> => {
+        if (!p || seenIds.has(p.id)) return false;
+        const isValid =
           p.active === true &&
           p.status === "approved" &&
-          p.stock > 0 &&
-          p.images.length > 0
-      )
-      .slice(0, 10); // max 10 produits pour le carrousel
+          Number(p.stock ?? 0) > 0 &&
+          Array.isArray(p.images) &&
+          p.images.length > 0;
+        if (isValid) {
+          seenIds.add(p.id);
+          return true;
+        }
+        return false;
+      })
+      .slice(0, 10);
 
     return NextResponse.json(featuredProducts);
   } catch (error) {

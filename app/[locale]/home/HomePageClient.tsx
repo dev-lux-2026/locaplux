@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import BuyerIntro from "@/components/BuyerIntro";
 import HomeConnected from "@/components/HomeConnected";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
@@ -34,6 +34,24 @@ interface Partner {
   publicName: string;
   company?: string | null;
   avatar?: string | null;
+}
+
+const FALLBACK_SLIDE_IMAGES = [
+  "/images/slide1.JPG",
+  "/images/slide2.JPG",
+  "/images/slide3.JPG",
+];
+
+function getProductImage(
+  product: Product,
+  index: number,
+  fallbackImage = "/placeholder.jpg"
+): string {
+  const firstImage = Array.isArray(product.images) ? product.images[0] : "";
+  if (typeof firstImage === "string" && firstImage.trim().length > 0) {
+    return firstImage;
+  }
+  return fallbackImage || FALLBACK_SLIDE_IMAGES[index % FALLBACK_SLIDE_IMAGES.length];
 }
 
 export default function HomePageClient({
@@ -104,36 +122,67 @@ export default function HomePageClient({
   ];
 
   useEffect(() => {
-    fetch("/api/categories/list")
+    fetch("/api/categories/list", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setCategories(Array.isArray(data) ? data : []))
       .catch(() => setCategories([]));
 
-    fetch("/api/products/popular")
+    fetch("/api/products/popular", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setPopularProducts(Array.isArray(data) ? data : []))
       .catch(() => setPopularProducts([]));
 
-    fetch("/api/products/latest")
+    fetch("/api/products/latest", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setLatestProducts(Array.isArray(data) ? data : []))
       .catch(() => setLatestProducts([]));
 
-    fetch("/api/products/featured")
+    fetch("/api/products/featured", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setFeaturedProducts(Array.isArray(data) ? data : []))
       .catch(() => setFeaturedProducts([]));
 
-    fetch("/api/partner/featured")
+    fetch("/api/partner/featured", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setFeaturedPartners(Array.isArray(data) ? data : []))
       .catch(() => setFeaturedPartners([]));
   }, []);
 
+  const boostedIds = useMemo(
+    () => new Set(featuredProducts.map((item) => item.id)),
+    [featuredProducts]
+  );
+
   const productsToShow =
     featuredProducts.length > 0 ? featuredProducts : demoFeaturedProducts;
   const partnersToShow =
     featuredPartners.length > 0 ? featuredPartners : demoFeaturedPartners;
+
+  const prioritizedLatestProducts = useMemo(() => {
+    if (boostedIds.size === 0) return latestProducts;
+    const boostedMatches = featuredProducts.filter(
+      (fp) => !latestProducts.some((lp) => lp.id === fp.id)
+    );
+    const merged = [...boostedMatches, ...latestProducts];
+    return [...merged].sort((a, b) => {
+      const aBoosted = boostedIds.has(a.id) ? 1 : 0;
+      const bBoosted = boostedIds.has(b.id) ? 1 : 0;
+      return bBoosted - aBoosted;
+    });
+  }, [latestProducts, featuredProducts, boostedIds]);
+
+  const prioritizedPopularProducts = useMemo(() => {
+    if (boostedIds.size === 0) return popularProducts;
+    const boostedMatches = featuredProducts.filter(
+      (fp) => !popularProducts.some((pp) => pp.id === fp.id)
+    );
+    const merged = [...boostedMatches, ...popularProducts];
+    return [...merged].sort((a, b) => {
+      const aBoosted = boostedIds.has(a.id) ? 1 : 0;
+      const bBoosted = boostedIds.has(b.id) ? 1 : 0;
+      return bBoosted - aBoosted;
+    });
+  }, [popularProducts, featuredProducts, boostedIds]);
 
   const isDraggingRef = useRef(false);
   const startXRef = useRef(0);
@@ -154,6 +203,12 @@ export default function HomePageClient({
       setCarouselIndex(0);
     }
   }, [carouselIndex, productsToShow.length]);
+
+  useEffect(() => {
+    if (featuredProducts.length > 0) {
+      setCarouselIndex(0);
+    }
+  }, [featuredProducts.length]);
 
   const goToNext = () => {
     setCarouselIndex((prev) => (prev + 1) % productsToShow.length);
@@ -217,6 +272,7 @@ export default function HomePageClient({
   if (status === "loading") return null;
 
   const currentSlide = productsToShow[carouselIndex] || productsToShow[0];
+  const currentSlideIsBoosted = currentSlide ? boostedIds.has(currentSlide.id) : false;
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors scroll-smooth">
@@ -261,17 +317,26 @@ export default function HomePageClient({
                 className="block w-full h-full"
               >
                 <img
-                  src={currentSlide.images?.[0] || "/images/slide1.JPG"}
+                  src={getProductImage(
+                    currentSlide,
+                    carouselIndex,
+                    FALLBACK_SLIDE_IMAGES[carouselIndex % FALLBACK_SLIDE_IMAGES.length]
+                  )}
                   alt={currentSlide.name}
                   className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.01]"
                 />
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
 
-                <div className="absolute top-4 left-4">
+                <div className="absolute top-4 left-4 flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
                     Sélection à la une
                   </span>
+                  {currentSlideIsBoosted && (
+                    <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
+                      Boosté
+                    </span>
+                  )}
                 </div>
 
                 <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
@@ -478,8 +543,9 @@ export default function HomePageClient({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-          {latestProducts.slice(0, 10).map((p) => {
+          {prioritizedLatestProducts.slice(0, 10).map((p, index) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
+            const isBoosted = boostedIds.has(p.id);
 
             return (
               <Link
@@ -497,10 +563,15 @@ export default function HomePageClient({
                 <div>
                   <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
                     <img
-                      src={p.images?.[0] || "/placeholder.jpg"}
+                      src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
+                    {isBoosted && (
+                      <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
+                        Boosté
+                      </span>
+                    )}
                     {isLastPiece && (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
@@ -546,8 +617,9 @@ export default function HomePageClient({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
-          {popularProducts.slice(0, 10).map((p) => {
+          {prioritizedPopularProducts.slice(0, 10).map((p, index) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
+            const isBoosted = boostedIds.has(p.id);
 
             return (
               <Link
@@ -565,10 +637,15 @@ export default function HomePageClient({
                 <div>
                   <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
                     <img
-                      src={p.images?.[0] || "/placeholder.jpg"}
+                      src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                     />
+                    {isBoosted && (
+                      <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
+                        Boosté
+                      </span>
+                    )}
                     {isLastPiece && (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
@@ -687,7 +764,6 @@ export default function HomePageClient({
           </div>
         </section>
       </Container>
-
 
       <style jsx global>{`
         @keyframes progressFill {
