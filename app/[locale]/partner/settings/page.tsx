@@ -1,6 +1,12 @@
 "use client";
 
+import { useParams } from "next/navigation";
+import { PARTNER_QUICK_ACTION_OPTIONS, PartnerQuickActionId, setPartnerQuickActionId, usePartnerQuickAction } from "@/lib/partnerQuickAction";
+
 export default function PartnerSettings() {
+  const params = useParams();
+  const locale = String(params?.locale || "fr");
+  const currentAction = usePartnerQuickAction(locale);
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-[#0B0B0C]">
       <div className="max-w-3xl mx-auto py-12 px-4 lg:px-0 space-y-10">
@@ -111,7 +117,43 @@ export default function PartnerSettings() {
           </a>
         </section>
 
-      </div>
+
+        {/* SECTION — Raccourci d'action rapide */}
+        <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Bouton d’action rapide
+            </h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+              Choisissez l’action mise en avant pour votre compte partenaire (par défaut : Ajouter un produit).
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(Object.keys(PARTNER_QUICK_ACTION_OPTIONS) as PartnerQuickActionId[]).map((actionKey) => {
+              const option = PARTNER_QUICK_ACTION_OPTIONS[actionKey];
+              const isSelected = currentAction.id === actionKey;
+
+              return (
+                <button
+                  key={actionKey}
+                  type="button"
+                  onClick={() => setPartnerQuickActionId(actionKey)}
+                  className={`flex items-center justify-between px-4 py-3 rounded-xl border text-sm font-medium transition text-left ${
+                    isSelected
+                      ? "border-amber-400 bg-amber-400/10 text-gray-900 dark:text-white"
+                      : "border-gray-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {isSelected ? "Actif" : "Choisir"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>      </div>
     </div>
   );
 }
