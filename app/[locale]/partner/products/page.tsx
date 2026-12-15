@@ -6,9 +6,6 @@ import Toast from "@/app/components/Toast";
 import { usePartnerMode } from "@/lib/context/PartnerModeContext";
 import { useParams } from "next/navigation";
 
-/* ------------------------------------------------------ */
-/* Labels dommages Locaplux                               */
-/* ------------------------------------------------------ */
 const damageLabels: Record<string, string> = {
   no_damage: "Aucun dommage",
   exhibition_damage: "Dommage d’exposition",
@@ -37,21 +34,59 @@ const statusStyles: Record<string, string> = {
     "bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700",
 };
 
+interface ActiveBoostInfo {
+  id: string;
+  productId: string | null;
+  expiresAt: string | null;
+}
+
 export default function PartnerProducts() {
   const { readOnly } = usePartnerMode();
   const { locale } = useParams() as { locale: string };
 
   const [products, setProducts] = useState<any[]>([]);
+  const [activeBoosts, setActiveBoosts] = useState<Record<string, ActiveBoostInfo>>({});
+  const [freeBoostCredits, setFreeBoostCredits] = useState<number>(0);
+  const [boostDiscount, setBoostDiscount] = useState<number>(0);
+  const [boostingProductId, setBoostingProductId] = useState<string | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [toast, setToast] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
 
-  /* ------------------------------------------------------ */
-  /* LOAD PRODUCTS                                          */
-  /* ------------------------------------------------------ */
+  async function loadBoostData() {
+    try {
+      const res = await fetch("/api/partner/dashboard/boosts", {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : Array.isArray(data?.boosts) ? data.boosts : [];
+      const mapped: Record<string, ActiveBoostInfo> = {};
+      for (const item of list) {
+        if (item?.productId) {
+          mapped[item.productId] = {
+            id: item.id,
+            productId: item.productId,
+            expiresAt: item.expiresAt || null,
+          };
+        }
+      }
+      setActiveBoosts(mapped);
+      if (!Array.isArray(data)) {
+        setFreeBoostCredits(Number(data?.freeBoostCredits ?? 0));
+        setBoostDiscount(Number(data?.boostDiscount ?? 0));
+      }
+    } catch {
+      // ignorer erreur réseau secondaire
+    }
+  }
+
   useEffect(() => {
-    async function loadProducts() {
+    async function loadAll() {
       try {
         const res = await fetch("/api/partner/products", {
           method: "GET",
@@ -73,6 +108,7 @@ export default function PartnerProducts() {
 
         const data = JSON.parse(text);
         setProducts(data);
+        await loadBoostData();
       } catch {
         setError("Erreur réseau lors du chargement.");
       }
@@ -80,12 +116,64 @@ export default function PartnerProducts() {
       setLoading(false);
     }
 
-    loadProducts();
+    loadAll();
   }, []);
 
-  /* ------------------------------------------------------ */
-  /* TOGGLE STATUS                                          */
-  /* ------------------------------------------------------ */
+  async function handleBoostProduct(product: any) {
+    if (readOnly || boostingProductId) return;
+
+    setBoostingProductId(product.id);
+    try {
+      const res = await fetch("/api/partner/dashboard/boosts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          productId: product.id,
+          durationDays: 7,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setToast({
+          message: data?.error || "Impossible de booster ce produit.",
+          type: "error",
+        });
+        return;
+      }
+
+      if (data?.boost) {
+        setActiveBoosts((prev) => ({
+          ...prev,
+          [product.id]: {
+            id: data.boost.id,
+            productId: product.id,
+            expiresAt: data.boost.expiresAt || null,
+          },
+        }));
+      }
+
+      if (typeof data?.remainingFreeCredits === "number") {
+        setFreeBoostCredits(data.remainingFreeCredits);
+      }
+
+      setToast({
+        message: data?.usedFreeCredit
+          ? "Produit boosté 7 jours (1 crédit offert utilisé)."
+          : "Produit boosté 7 jours (facturé en fin de mois selon votre offre).",
+        type: "success",
+      });
+    } catch {
+      setToast({
+        message: "Erreur réseau lors de l'activation du boost.",
+        type: "error",
+      });
+    } finally {
+      setBoostingProductId(null);
+    }
+  }
+
   async function toggleStatus(id: string, currentStatus: string) {
     if (readOnly) return;
 
@@ -124,9 +212,6 @@ export default function PartnerProducts() {
     setActionLoading(false);
   }
 
-  /* ------------------------------------------------------ */
-  /* DELETE PRODUCT                                         */
-  /* ------------------------------------------------------ */
   async function deleteProduct(id: string) {
     if (readOnly) return;
 
@@ -150,10 +235,6 @@ export default function PartnerProducts() {
 
     setActionLoading(false);
   }
-
-  /* ------------------------------------------------------ */
-  /* UI                                                     */
-  /* ------------------------------------------------------ */
 
   if (loading) {
     return (
@@ -200,8 +281,19 @@ export default function PartnerProducts() {
             </h1>
 
             <p className="mt-3 text-sm text-gray-600 dark:text-gray-400 max-w-2xl">
-              Gérez vos produits, leur visibilité et leur disponibilité.
+              Gérez vos produits, leur visibilité et leur mise en avant.
             </p>
+
+            <div className="mt-3 flex flex-wrap gap-2 text-xs">
+              <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-medium">
+                Crédits boost offerts : {freeBoostCredits}
+              </span>
+              {boostDiscount > 0 && (
+                <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
+                  Remise offre sur boosts : -{boostDiscount}%
+                </span>
+              )}
+            </div>
           </div>
 
           <Link
@@ -241,6 +333,9 @@ export default function PartnerProducts() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
             {products.map((p) => {
               const isOutOfStock = Number(p.stock ?? 0) <= 0;
+              const boostInfo = activeBoosts[p.id];
+              const isBoosted = Boolean(boostInfo);
+              const canBoost = p.status === "approved" && !isBoosted && !readOnly;
 
               return (
                 <div
@@ -270,8 +365,8 @@ export default function PartnerProducts() {
                           {p.name}
                         </p>
 
-                        <p className="inline-block mt-1 px-2 py-1 text-xs rounded-lg 
-                          bg-blue-100 text-blue-700 border border-blue-300 
+                        <p className="inline-block mt-1 px-2 py-1 text-xs rounded-lg
+                          bg-blue-100 text-blue-700 border border-blue-300
                           dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
                           {p.categoryName || "Sans catégorie"}
                         </p>
@@ -324,6 +419,12 @@ export default function PartnerProducts() {
                           {statusLabels[p.status]}
                         </span>
 
+                        {isBoosted && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700">
+                            Boosté{boostInfo?.expiresAt ? ` jusqu'au ${new Date(boostInfo.expiresAt).toLocaleDateString("fr-FR")}` : ""}
+                          </span>
+                        )}
+
                         {isOutOfStock && (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700">
                             Rupture de stock
@@ -336,8 +437,26 @@ export default function PartnerProducts() {
                       Créé le {new Date(p.createdAt).toLocaleDateString()}
                     </p>
 
+                    {/* BOUTON BOOSTER EN UN CLIC */}
+                    {p.status === "approved" && !isBoosted && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          disabled={!canBoost || boostingProductId === p.id}
+                          onClick={() => handleBoostProduct(p)}
+                          className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition"
+                        >
+                          {boostingProductId === p.id
+                            ? "Activation du boost..."
+                            : freeBoostCredits > 0
+                              ? "Booster 7j (1 crédit offert)"
+                              : "Booster 7j"}
+                        </button>
+                      </div>
+                    )}
+
                     {/* ACTIONS */}
-                    <div className="flex gap-6 pt-3 text-sm">
+                    <div className="flex gap-6 pt-2 text-sm">
                       <Link
                         href={`/${locale}/partner/products/${p.id}`}
                         className={`${
