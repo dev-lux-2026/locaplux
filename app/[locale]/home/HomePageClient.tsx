@@ -41,6 +41,7 @@ export default function HomePageClient({
   onboardingIncomplete: boolean;
 }) {
   const { data: session, status } = useSession();
+  const partnerRole = (session?.user as { role?: string } | undefined)?.role;
   const t = useTranslations("Home");
   const params = useParams();
   const locale = String(params?.locale || "fr");
