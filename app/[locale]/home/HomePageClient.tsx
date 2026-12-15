@@ -7,6 +7,7 @@ import HomeConnected from "@/components/HomeConnected";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
 import Container from "@/components/Container";
 import SectionTitle from "@/components/SectionTitle";
 
@@ -657,12 +658,21 @@ export default function HomePageClient({
             >
               Découvrir l’offre partenaires
             </Link>
-            <Link
-              href={`/${locale}/register/partner`}
-              className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
-            >
-              Devenir partenaire
-            </Link>
+            {partnerRole === "partner" ? (
+              <Link
+                href={partnerQuickAction.path}
+                className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
+              >
+                {partnerQuickAction.label}
+              </Link>
+            ) : (
+              <Link
+                href={`/${locale}/register/partner`}
+                className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
+              >
+                Devenir partenaire
+              </Link>
+            )}
           </div>
         </section>
       </Container>

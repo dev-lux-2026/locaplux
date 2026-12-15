@@ -2,10 +2,21 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { LEGAL_FORM_GROUPS } from "@/lib/legalForms";
 
 export default function RegisterPartner() {
   const { locale } = useParams();
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const userRole = (session?.user as { role?: string } | undefined)?.role;
+
+  useEffect(() => {
+    if (status === "authenticated" && userRole === "partner") {
+      router.replace(//partner/dashboard);
+    }
+  }, [status, userRole, router, locale]);
 
   const EU_COUNTRIES = [
     { name: "Allemagne", prefix: "+49" },

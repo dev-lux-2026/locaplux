@@ -5,6 +5,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
 import ThemeIcon from "@/components/theme/ThemeIcon";
 import { useTranslations } from "next-intl";
 
@@ -26,6 +27,7 @@ export default function Header() {
   const params = useParams();
   const locale = String(params?.locale || "fr");
   const role = (session?.user as { role?: string } | undefined)?.role;
+  const quickAction = usePartnerQuickAction(locale);
 
   const userName = session?.user?.name || session?.user?.email || "";
   const initial = userName ? userName.charAt(0).toUpperCase() : "?";
@@ -141,13 +143,22 @@ export default function Header() {
         <div className="flex items-center gap-2.5 sm:gap-3.5">
           <LanguageSwitcher />
 
-          {!hideBecomePartner && (
+          {role === "partner" ? (
             <Link
-              href={`/${locale}/partner`}
-              className="hidden md:inline-block text-[12px] px-3 py-1.5 text-gray-300 hover:text-white transition"
+              href={quickAction.path}
+              className="hidden md:inline-block text-[12px] px-3.5 py-1.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30 hover:bg-amber-400/25 transition font-medium"
             >
-              Devenir partenaire
+              + {quickAction.label}
             </Link>
+          ) : (
+            !hideBecomePartner && (
+              <Link
+                href={`/${locale}/partner`}
+                className="hidden md:inline-block text-[12px] px-3 py-1.5 text-gray-300 hover:text-white transition"
+              >
+                Devenir partenaire
+              </Link>
+            )
           )}
 
           {!session && (
