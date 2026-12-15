@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
+import { useAdminQuickAction, useAdminViewMode } from "@/lib/adminQuickAction";
 import ThemeIcon from "@/components/theme/ThemeIcon";
 import { useTranslations } from "next-intl";
 
@@ -28,6 +29,8 @@ export default function Header() {
   const locale = String(params?.locale || "fr");
   const role = (session?.user as { role?: string } | undefined)?.role;
   const quickAction = usePartnerQuickAction(locale);
+  const adminQuickAction = useAdminQuickAction(locale);
+  const [adminViewMode, setAdminViewMode] = useAdminViewMode();
 
   const userName = session?.user?.name || session?.user?.email || "";
   const initial = userName ? userName.charAt(0).toUpperCase() : "?";
@@ -149,6 +152,13 @@ export default function Header() {
               className="hidden md:inline-block text-[12px] px-3.5 py-1.5 rounded-full bg-amber-400/15 text-amber-200 border border-amber-300/30 hover:bg-amber-400/25 transition font-medium"
             >
               + {quickAction.label}
+            </Link>
+          ) : role === "admin" ? (
+            <Link
+              href={adminQuickAction.path}
+              className="hidden md:inline-block text-[12px] px-3.5 py-1.5 rounded-full bg-red-500/15 text-red-200 border border-red-400/30 hover:bg-red-500/25 transition font-medium"
+            >
+              {adminQuickAction.label}
             </Link>
           ) : (
             !hideBecomePartner && (
@@ -324,96 +334,175 @@ export default function Header() {
 
               {openMenu && (
                 <div
-                  className="absolute right-0 mt-2 w-60
+                  className="absolute right-0 mt-2 w-64
                              bg-white dark:bg-[#18181A]
                              text-black dark:text-white
                              border border-gray-200 dark:border-white/10
                              rounded-md shadow-lg text-[13px] overflow-hidden z-20"
                 >
-                  {role !== "partner" && (
-                    <Link
-                      href={`/${locale}/account/profile`}
-                      onClick={() => setOpenMenu(false)}
-                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
-                    >
-                      {t("profile")}
-                    </Link>
-                  )}
-
-                  {role === "partner" && (
-                    <Link
-                      href={`/${locale}/partner/account`}
-                      onClick={() => setOpenMenu(false)}
-                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
-                    >
-                      {t("partnerAccount")}
-                    </Link>
-                  )}
-
-                  <Link
-                    href={`/${locale}/account/orders`}
-                    onClick={() => setOpenMenu(false)}
-                    className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
-                  >
-                    {t("orders")}
-                  </Link>
-
-                  <Link
-                    href={messagesHref}
-                    onClick={() => setOpenMenu(false)}
-                    className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-t border-gray-100 dark:border-white/5"
-                  >
-                    <div>
-                      <div className="font-medium">Messages commandes</div>
-                      <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                        Suivi après achat
+                  {role === "admin" && adminViewMode === "admin" ? (
+                    <>
+                      <div className="px-3 py-2 bg-red-500/10 text-[11px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400">
+                        Mode Administrateur
                       </div>
-                    </div>
-                    {counts.unreadMessages > 0 && (
-                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                        {counts.unreadMessages}
-                      </span>
-                    )}
-                  </Link>
 
-                  <Link
-                    href={questionsHref}
-                    onClick={() => setOpenMenu(false)}
-                    className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5"
-                  >
-                    <div>
-                      <div className="font-medium">Questions produits</div>
-                      <div className="text-[11px] text-gray-500 dark:text-gray-400">
-                        {role === "partner"
-                          ? "Questions clients avant achat"
-                          : "Réponses avant achat"}
-                      </div>
-                    </div>
-                    {counts.unreadQuestions > 0 && (
-                      <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
-                        {counts.unreadQuestions}
-                      </span>
-                    )}
-                  </Link>
+                      <Link
+                        href={`/${locale}/admin`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold"
+                      >
+                        {t("adminDashboard")}
+                      </Link>
 
-                  {role === "partner" && (
-                    <Link
-                      href={`/${locale}/partner/dashboard`}
-                      onClick={() => setOpenMenu(false)}
-                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
-                    >
-                      {t("partnerDashboard")}
-                    </Link>
-                  )}
+                      <Link
+                        href={`/${locale}/admin/products/pending`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                      >
+                        Produits à valider
+                      </Link>
 
-                  {role === "admin" && (
-                    <Link
-                      href={`/${locale}/admin/partners`}
-                      onClick={() => setOpenMenu(false)}
-                      className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-red-600"
-                    >
-                      {t("adminDashboard")}
-                    </Link>
+                      <Link
+                        href={`/${locale}/admin/accounting`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                      >
+                        Fin de mois & TVA/DAC7
+                      </Link>
+
+                      <Link
+                        href={`/${locale}/admin/categories`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                      >
+                        Catégories
+                      </Link>
+
+                      <Link
+                        href={`/${locale}/admin/support`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                      >
+                        Support Admin
+                      </Link>
+
+                      <Link
+                        href={`/${locale}/admin/settings`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5"
+                      >
+                        Paramètres Admin
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminViewMode("buyer");
+                          setOpenMenu(false);
+                          router.push(`/${locale}/home`);
+                        }}
+                        className="w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 text-blue-600 dark:text-blue-400 font-medium"
+                      >
+                        Basculer en mode Acheteur
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {role === "admin" && adminViewMode === "buyer" && (
+                        <div className="px-3 py-2 bg-blue-500/10 flex items-center justify-between gap-2 border-b border-gray-200 dark:border-white/10">
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                            Mode Acheteur actif
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAdminViewMode("admin");
+                              setOpenMenu(false);
+                              router.push(`/${locale}/admin`);
+                            }}
+                            className="text-[11px] font-semibold underline text-red-600 dark:text-red-400"
+                          >
+                            Retour Admin
+                          </button>
+                        </div>
+                      )}
+
+                      {role !== "partner" && (
+                        <Link
+                          href={`/${locale}/account/profile`}
+                          onClick={() => setOpenMenu(false)}
+                          className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                        >
+                          {t("profile")}
+                        </Link>
+                      )}
+
+                      {role === "partner" && (
+                        <Link
+                          href={`/${locale}/partner/account`}
+                          onClick={() => setOpenMenu(false)}
+                          className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
+                        >
+                          {t("partnerAccount")}
+                        </Link>
+                      )}
+
+                      <Link
+                        href={`/${locale}/account/orders`}
+                        onClick={() => setOpenMenu(false)}
+                        className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5"
+                      >
+                        {t("orders")}
+                      </Link>
+
+                      <Link
+                        href={messagesHref}
+                        onClick={() => setOpenMenu(false)}
+                        className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-t border-gray-100 dark:border-white/5"
+                      >
+                        <div>
+                          <div className="font-medium">Messages commandes</div>
+                          <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                            Suivi après achat
+                          </div>
+                        </div>
+                        {counts.unreadMessages > 0 && (
+                          <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                            {counts.unreadMessages}
+                          </span>
+                        )}
+                      </Link>
+
+                      <Link
+                        href={questionsHref}
+                        onClick={() => setOpenMenu(false)}
+                        className="flex items-center justify-between px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-b border-gray-100 dark:border-white/5"
+                      >
+                        <div>
+                          <div className="font-medium">Questions produits</div>
+                          <div className="text-[11px] text-gray-500 dark:text-gray-400">
+                            {role === "partner"
+                              ? "Questions clients avant achat"
+                              : "Réponses avant achat"}
+                          </div>
+                        </div>
+                        {counts.unreadQuestions > 0 && (
+                          <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
+                            {counts.unreadQuestions}
+                          </span>
+                        )}
+                      </Link>
+
+                      {role === "partner" && (
+                        <Link
+                          href={`/${locale}/partner/dashboard`}
+                          onClick={() => setOpenMenu(false)}
+                          className="block px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 font-semibold text-blue-600"
+                        >
+                          {t("partnerDashboard")}
+                        </Link>
+                      )}
+                    </>
                   )}
 
                   <button

@@ -8,6 +8,7 @@ import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
+import { useAdminQuickAction } from "@/lib/adminQuickAction";
 import Container from "@/components/Container";
 import SectionTitle from "@/components/SectionTitle";
 
@@ -46,6 +47,7 @@ export default function HomePageClient({
   const params = useParams();
   const locale = String(params?.locale || "fr");
   const partnerQuickAction = usePartnerQuickAction(locale);
+  const adminQuickAction = useAdminQuickAction(locale);
 
   const [isPaused, setIsPaused] = useState(false);
 
@@ -666,6 +668,13 @@ export default function HomePageClient({
                 className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
               >
                 {partnerQuickAction.label}
+              </Link>
+            ) : partnerRole === "admin" ? (
+              <Link
+                href={adminQuickAction.path}
+                className="px-6 py-3 rounded-full border border-white/30 text-white text-sm font-medium hover:bg-white/10 transition"
+              >
+                {adminQuickAction.label}
               </Link>
             ) : (
               <Link
