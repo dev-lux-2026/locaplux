@@ -42,6 +42,7 @@ export default function HomePageClient({
 }) {
   const { data: session, status } = useSession();
   const partnerRole = (session?.user as { role?: string } | undefined)?.role;
+  const partnerQuickAction = usePartnerQuickAction(String(locale || "fr"));
   const t = useTranslations("Home");
   const params = useParams();
   const locale = String(params?.locale || "fr");
