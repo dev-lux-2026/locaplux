@@ -217,7 +217,13 @@ export default function AdminDashboard() {
             href={`${locale}/admin/partners`}
             className="px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition"
           >
-            Partenaires &amp; DAC7
+            Partenaires, Offres &amp; Gratuités
+          </Link>
+          <Link
+            href={`${locale}/admin/accounting`}
+            className="px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition"
+          >
+            Fin de mois &amp; TVA/DAC7
           </Link>
           <Link
             href={`${locale}/admin/orders`}
@@ -231,6 +237,12 @@ export default function AdminDashboard() {
           >
             Analytics
           </Link>
+          <Link
+            href={`${locale}/admin/settings`}
+            className="px-4 py-2 text-sm font-medium rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition"
+          >
+            Paramètres
+          </Link>
         </nav>
       </header>
 
@@ -243,6 +255,57 @@ export default function AdminDashboard() {
         <KpiCard label="Revenu total" value={`${stats.revenue} €`} />
       </section>
 
+            {/* OFFRES (BRONZE / ARGENT / GOLD) & GRATUITÉS PARTENAIRES */}
+      <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-gray-100 pb-4">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+              Offres &amp; Avantages partenaires
+            </p>
+            <h2 className="text-xl font-semibold text-gray-900 mt-1">
+              Pilotage Bronze / Argent / Gold &amp; Gratuités
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Bronze et Argent suivent le cadre de l&apos;offre (ajustable globalement). Gold est entièrement adaptable (commission négociée selon volume &amp; taux de réussite, mises en avant incluses, support niveau 2, accompagnement dédié). La gratuité (produits, durée, boosts) reste modulable sur chaque fiche partenaire.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`${locale}/admin/partners`}
+              className="px-4 py-2 text-sm font-medium rounded-xl bg-gray-900 text-white hover:bg-gray-800 transition"
+            >
+              Gérer un partenaire
+            </Link>
+            <Link
+              href={`${locale}/admin/settings`}
+              className="px-4 py-2 text-sm font-medium rounded-xl border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 transition"
+            >
+              Paramètres globaux
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div className="p-4 rounded-xl bg-gray-50 border border-gray-100 space-y-1">
+            <p className="font-semibold text-gray-900">Bronze &amp; Argent (Standard)</p>
+            <p className="text-xs text-gray-600">
+              Commission calculée d&apos;office selon l&apos;offre (12 % Bronze / 10 % Argent), modifiable globalement si les conditions de l&apos;offre évoluent.
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-amber-50/60 border border-amber-200/80 space-y-1">
+            <p className="font-semibold text-amber-950">Gold (Négocié &amp; Adaptable)</p>
+            <p className="text-xs text-amber-900/80">
+              Commission adaptable selon volume &amp; taux de réussite, mises en avant incluses, support prioritaire niveau 2 et accompagnement dédié.
+            </p>
+          </div>
+          <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200/70 space-y-1">
+            <p className="font-semibold text-blue-950">Gratuités (Tous forfaits)</p>
+            <p className="text-xs text-blue-900/80">
+              Nombre de produits gratuits, période / durée gratuite et crédits boost gratuits attribuables librement sur la fiche du partenaire.
+            </p>
+          </div>
+        </div>
+      </section>
       {/* FACTURATION B2B MENSUELLE, eTVA & DAC7 */}
       <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-gray-100 pb-5">

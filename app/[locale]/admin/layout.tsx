@@ -16,6 +16,11 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
     { href: "/admin/products", label: "Produits" },
     { href: "/admin/orders", label: "Commandes" },
     { href: "/admin/categories", label: "Catégories" },
+    { href: "/admin/accounting", label: "Fin de mois & TVA/DAC7" },
+    { href: "/admin/analytics", label: "Analytics" },
+    { href: "/admin/support", label: "Support" },
+    { href: "/admin/logs", label: "Logs" },
+    { href: "/admin/settings", label: "Paramètres" },
   ];
 
   return (

@@ -47,6 +47,7 @@ interface Partner {
   freeItemsLimit?: number | null;
   freeItemsUsed?: number | null;
   freeProductLimit?: number | null;
+  freeBoostCredits?: number | null;
 
   vatCheckFailed?: boolean;
   products?: Product[];
@@ -279,6 +280,45 @@ export default function AdminPartnerDetail() {
     );
   }
 
+  const [freeBoostCreditsInput, setFreeBoostCreditsInput] = useState("0");
+  const [boostSaving, setBoostSaving] = useState(false);
+
+  async function handleSaveBoostCredits() {
+    if (!id) return;
+    const credits = Number(freeBoostCreditsInput);
+    if (!Number.isInteger(credits) || credits < 0) {
+      setToast({
+        message: "Indique un nombre entier de crédits boost (>= 0)",
+        type: "error",
+      });
+      return;
+    }
+
+    setBoostSaving(true);
+    try {
+      const res = await fetch(`/api/admin/partners/${id}/boost-credits`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ freeBoostCredits: credits }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setToast({
+          message: data?.error || "Erreur lors de la mise à jour des boosts gratuits",
+          type: "error",
+        });
+      } else {
+        setToast({
+          message: `${credits} crédit(s) boost gratuit(s) enregistré(s)`,
+          type: "success",
+        });
+        await refreshPartner();
+      }
+    } finally {
+      setBoostSaving(false);
+    }
+  }
+
   function openModal(type: string) {
     setActionType(type);
     setModalOpen(true);
@@ -489,6 +529,13 @@ export default function AdminPartnerDetail() {
         </div>
       </div>
 
+              {selectedOfferId === "gold" && (
+          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1">
+            <p className="font-semibold">Avantages Gold (négociés / grands comptes) :</p>
+            <p>Mises en avant incluses • Support prioritaire niveau 2 • Accompagnement dédié • Commission négociée selon volume &amp; taux de réussite.</p>
+          </div>
+        )}
+
       {/* Gratuité des commissions de vente (au coup par coup) */}
       <div className="space-y-4 bg-white p-6 shadow rounded">
         <div className="flex items-center justify-between gap-4">
@@ -598,6 +645,39 @@ export default function AdminPartnerDetail() {
               className="px-3.5 py-1.5 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm disabled:opacity-50"
             >
               Définir le quota d&apos;articles
+            </button>
+          </div>
+        </div>
+
+                {/* Boosts gratuits */}
+        <div className="border-t pt-4 space-y-2">
+          <label className="block text-sm font-medium">
+            Option 3 — Offrir des crédits boost gratuits (toutes offres confondues)
+          </label>
+          <p className="text-xs text-gray-500">
+            Crédits actuellement disponibles : <strong>{Number(partner.freeBoostCredits ?? 0)}</strong>
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <span className="block text-xs text-gray-500 mb-1">
+                Nombre de crédits boost gratuits
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={freeBoostCreditsInput}
+                onChange={(e) => setFreeBoostCreditsInput(e.target.value)}
+                className="w-32 border rounded px-2.5 py-1.5 text-sm"
+              />
+            </div>
+            <button
+              type="button"
+              disabled={boostSaving}
+              onClick={handleSaveBoostCredits}
+              className="px-3.5 py-1.5 bg-purple-700 text-white rounded hover:bg-purple-800 text-sm disabled:opacity-50"
+            >
+              {boostSaving ? "Enregistrement..." : "Enregistrer les boosts gratuits"}
             </button>
           </div>
         </div>

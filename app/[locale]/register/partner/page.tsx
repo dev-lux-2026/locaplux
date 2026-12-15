@@ -79,7 +79,23 @@ export default function RegisterPartner() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [partnerSignupOpen, setPartnerSignupOpen] = useState(true);
+  const [partnerSignupDisabledMessage, setPartnerSignupDisabledMessage] = useState('Les inscriptions partenaires sont temporairement fermées.');
   const restoring = useRef(true);
+  useEffect(() => {
+    fetch("/api/public/partner-signup")
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data?.enabled === "boolean") {
+          setPartnerSignupOpen(data.enabled);
+        }
+        if (typeof data?.message === "string" && data.message.trim()) {
+          setPartnerSignupDisabledMessage(data.message.trim());
+        }
+      })
+      .catch(() => {});
+  }, []);
+
 
   useEffect(() => {
     const saved = localStorage.getItem("register-partner-form");
@@ -196,7 +212,13 @@ export default function RegisterPartner() {
     <div className="max-w-xl mx-auto py-12 px-4">
       <h1 className="text-3xl font-bold mb-8">Devenir partenaire</h1>
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-10">
+            {!partnerSignupOpen && (
+        <div className="mb-6 p-5 rounded-2xl border border-amber-300 bg-amber-50 text-amber-950 space-y-2">
+          <p className="font-semibold text-base">Inscriptions partenaires fermées</p>
+          <p className="text-sm leading-relaxed">{partnerSignupDisabledMessage}</p>
+        </div>
+      )}
+<form onSubmit={handleSubmit} className="flex flex-col gap-10">
 
         {/* INFORMATIONS PERSONNELLES */}
         <div>
@@ -503,7 +525,7 @@ export default function RegisterPartner() {
         {/* SUBMIT */}
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !partnerSignupOpen}
           className="px-4 py-3 bg-black text-white rounded text-sm"
         >
           {loading ? "Envoi..." : "Envoyer la demande"}

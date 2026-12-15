@@ -27,6 +27,57 @@ export default function AdminSettingsPage() {
     setSettings((prev: any) => ({ ...prev, [key]: value }));
   };
 
+    const [offers, setOffers] = useState<any[]>([]);
+  const [savingOfferId, setSavingOfferId] = useState<string | null>(null);
+  const [offerFeedback, setOfferFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/admin/offers")
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data?.offers)) {
+          setOffers(data.offers);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const updateOfferField = (offerId: string, field: string, value: any) => {
+    setOffers((prev) =>
+      prev.map((o) => (o.id === offerId ? { ...o, [field]: value } : o))
+    );
+  };
+
+  const saveOffer = async (offer: any) => {
+    setSavingOfferId(offer.id);
+    setOfferFeedback(null);
+    try {
+      const res = await fetch("/api/admin/offers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: offer.id,
+          name: offer.name,
+          commissionRate: Number(offer.commissionRate),
+          subscriptionPrice: Number(offer.subscriptionPrice),
+          boostDiscount: Number(offer.boostDiscount),
+          features: offer.features,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.offer) {
+        setOffers((prev) =>
+          prev.map((o) => (o.id === offer.id ? data.offer : o))
+        );
+        setOfferFeedback(`${data.offer.name} enregistrée.`);
+      } else {
+        setOfferFeedback(data?.error || "Erreur lors de l'enregistrement de l'offre.");
+      }
+    } finally {
+      setSavingOfferId(null);
+    }
+  };
+
   const save = async () => {
     await fetch("/api/admin/settings", {
       method: "POST",
@@ -110,7 +161,110 @@ export default function AdminSettingsPage() {
           </div>
         </div>
       </section>
-      {/* BUSINESS */}
+            {/* OFFRES BRONZE / ARGENT / GOLD */}
+      <section className="p-6 rounded-2xl border border-gray-200 bg-white shadow-sm space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-4">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900">
+              Offres Bronze / Argent / Gold (Cadre global &amp; Grands comptes)
+            </h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Bronze et Argent suivent le cadre de l&apos;offre (modifiable globalement). Gold est entièrement adaptable selon le volume, le taux de réussite, les mises en avant incluses, le support niveau 2 et l&apos;accompagnement dédié.
+            </p>
+          </div>
+          {offerFeedback && (
+            <span className="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+              {offerFeedback}
+            </span>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          {offers.map((offer) => {
+            const isGold = offer.id === "gold";
+            return (
+              <div
+                key={offer.id}
+                className={`p-4 rounded-xl border space-y-3 ${
+                  isGold
+                    ? "bg-amber-50/60 border-amber-200"
+                    : "bg-gray-50/70 border-gray-200"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="font-semibold text-gray-900">{offer.name}</p>
+                    <p className="text-xs text-gray-600">
+                      {isGold
+                        ? "Formule grand compte : commission négociée (volume & taux de réussite), mises en avant incluses, support niveau 2, accompagnement dédié."
+                        : "Offre standard : paramètres ajustables globalement pour les partenaires rattachés à cette offre."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={savingOfferId === offer.id}
+                    onClick={() => saveOffer(offer)}
+                    className="px-4 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-medium hover:bg-gray-800 disabled:opacity-50"
+                  >
+                    {savingOfferId === offer.id ? "Enregistrement..." : "Enregistrer l'offre"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Commission (décimal, ex. 0.12 = 12 %)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="1"
+                      className="border border-gray-300 rounded-lg px-2.5 py-1.5 w-full bg-white"
+                      value={offer.commissionRate ?? 0}
+                      onChange={(e) =>
+                        updateOfferField(offer.id, "commissionRate", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Abonnement mensuel (€)
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      className="border border-gray-300 rounded-lg px-2.5 py-1.5 w-full bg-white"
+                      value={offer.subscriptionPrice ?? 0}
+                      onChange={(e) =>
+                        updateOfferField(offer.id, "subscriptionPrice", e.target.value)
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-gray-600 mb-1">
+                      Remise boost (%)
+                    </label>
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="100"
+                      className="border border-gray-300 rounded-lg px-2.5 py-1.5 w-full bg-white"
+                      value={offer.boostDiscount ?? 0}
+                      onChange={(e) =>
+                        updateOfferField(offer.id, "boostDiscount", e.target.value)
+                      }
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+{/* BUSINESS */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Business</h2>
 
@@ -155,6 +309,18 @@ export default function AdminSettingsPage() {
             onChange={(e) => update("enablePartnerSignup", e.target.checked)}
           />
           <label>Activer inscriptions partenaires</label>
+        </div>
+        <div className="space-y-2 pl-6">
+          <label className="block text-sm text-gray-600">
+            Message affiché lorsque les inscriptions partenaires sont désactivées
+          </label>
+          <textarea
+            rows={3}
+            className="border border-gray-300 p-2.5 rounded-xl w-full text-sm bg-white"
+            placeholder="Ex. : Les inscriptions partenaires sont momentanément suspendues pendant la mise à jour de nos offres."
+            value={settings.partnerSignupDisabledMessage || ""}
+            onChange={(e) => update("partnerSignupDisabledMessage", e.target.value)}
+          />
         </div>
       </section>
 

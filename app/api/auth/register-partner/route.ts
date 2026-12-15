@@ -26,7 +26,34 @@ export async function POST(req: Request) {
       acceptPartnerTerms,
     } = body;
 
-    // Vérification CGV Partenaires
+    
+    const signupSettings = await prisma.setting.findMany({
+      where: {
+        key: { in: ["enablePartnerSignup", "partnerSignupDisabledMessage"] },
+      },
+    });
+    const settingsMap: Record<string, any> = {};
+    for (const s of signupSettings) {
+      try {
+        settingsMap[s.key] = s.value ? JSON.parse(s.value) : null;
+      } catch {
+        settingsMap[s.key] = s.value;
+      }
+    }
+    const signupEnabled =
+      settingsMap.enablePartnerSignup === undefined ||
+      settingsMap.enablePartnerSignup === null
+        ? true
+        : Boolean(settingsMap.enablePartnerSignup);
+    if (!signupEnabled) {
+      const disabledMsg =
+        typeof settingsMap.partnerSignupDisabledMessage === "string" &&
+        settingsMap.partnerSignupDisabledMessage.trim().length > 0
+          ? settingsMap.partnerSignupDisabledMessage.trim()
+          : "Les inscriptions partenaires sont temporairement fermées.";
+      return NextResponse.json({ error: disabledMsg }, { status: 403 });
+    }
+// Vérification CGV Partenaires
     if (!acceptPartnerTerms) {
       return NextResponse.json(
         { error: "Vous devez accepter les CGV Partenaires." },
