@@ -63,7 +63,10 @@ export async function POST(req: Request) {
     const partnerId = session.user!.id;
     const body = await req.json();
     const productId = typeof body?.productId === "string" ? body.productId.trim() : "";
-    const durationDays = Number(body?.durationDays) > 0 ? Math.min(Number(body.durationDays), 30) : DEFAULT_BOOST_DURATION_DAYS;
+    const durationDays =
+      Number(body?.durationDays) > 0
+        ? Math.min(Number(body.durationDays), 30)
+        : DEFAULT_BOOST_DURATION_DAYS;
 
     if (!productId) {
       return NextResponse.json({ error: "Identifiant produit requis." }, { status: 400 });
@@ -78,6 +81,8 @@ export async function POST(req: Request) {
         id: true,
         name: true,
         status: true,
+        stock: true,
+        active: true,
       },
     });
 
@@ -88,6 +93,20 @@ export async function POST(req: Request) {
     if (product.status !== "approved") {
       return NextResponse.json(
         { error: "Seul un produit en ligne peut être mis en avant." },
+        { status: 400 }
+      );
+    }
+
+    if (product.active === false) {
+      return NextResponse.json(
+        { error: "Impossible de mettre en avant un produit inactif." },
+        { status: 400 }
+      );
+    }
+
+    if (Number(product.stock ?? 0) <= 0) {
+      return NextResponse.json(
+        { error: "Impossible de mettre en avant un produit en rupture de stock (stock à 0)." },
         { status: 400 }
       );
     }
@@ -121,37 +140,54 @@ export async function POST(req: Request) {
     });
 
     const availableCredits = Number(partner?.freeBoostCredits ?? 0);
-    const usedFreeCredit = availableCredits > 0;
-    const unitPrice = usedFreeCredit ? 0 : DEFAULT_BOOST_BASE_PRICE;
     const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
 
-    const createdBoost = await prisma.$transaction(async (tx) => {
-      if (usedFreeCredit) {
-        await tx.user.update({
-          where: { id: partnerId },
+    const { createdBoost, usedFreeCredit, remainingFreeCredits } = await prisma.$transaction(
+      async (tx) => {
+        let consumedFree = false;
+        let remaining = availableCredits;
+
+        if (availableCredits > 0) {
+          const decremented = await tx.user.updateMany({
+            where: {
+              id: partnerId,
+              freeBoostCredits: { gte: 1 },
+            },
+            data: {
+              freeBoostCredits: { decrement: 1 },
+            },
+          });
+
+          if (decremented.count > 0) {
+            consumedFree = true;
+            remaining = Math.max(0, availableCredits - 1);
+          }
+        }
+
+        const boost = await tx.boost.create({
           data: {
-            freeBoostCredits: { decrement: 1 },
+            title: `Mise en avant ${durationDays}j — ${product.name}`,
+            price: consumedFree ? 0 : DEFAULT_BOOST_BASE_PRICE,
+            duration: durationDays,
+            partnerId,
+            productId: product.id,
+            expiresAt,
           },
         });
-      }
 
-      return tx.boost.create({
-        data: {
-          title: `Mise en avant ${durationDays}j — ${product.name}`,
-          price: unitPrice,
-          duration: durationDays,
-          partnerId,
-          productId: product.id,
-          expiresAt,
-        },
-      });
-    });
+        return {
+          createdBoost: boost,
+          usedFreeCredit: consumedFree,
+          remainingFreeCredits: remaining,
+        };
+      }
+    );
 
     return NextResponse.json({
       ok: true,
       boost: createdBoost,
       usedFreeCredit,
-      remainingFreeCredits: usedFreeCredit ? availableCredits - 1 : 0,
+      remainingFreeCredits,
       discountRate: partner?.offer?.boostDiscount ?? 0,
     });
   } catch (error) {
