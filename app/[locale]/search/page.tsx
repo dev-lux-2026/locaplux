@@ -7,6 +7,7 @@ import Link from "next/link";
 type Category = {
   id: string;
   name: string;
+  image?: string | null;
 };
 
 type SearchResultItem = {
@@ -14,14 +15,21 @@ type SearchResultItem = {
   name: string;
   description?: string | null;
   prix_locaplux?: number | null;
+  prix_normal?: number | null;
+  condition?: string | null;
+  stock?: number | null;
+  createdAt?: string | null;
   images?: string[] | null;
   imageUrl?: string | null;
   image?: string | null;
+  isBoosted?: boolean;
   category?: {
     id: string;
     name: string;
   } | null;
 };
+
+type SortMode = "relevance" | "price_asc" | "price_desc" | "newest";
 
 function getResultImage(item: SearchResultItem): string {
   if (Array.isArray(item.images) && typeof item.images[0] === "string" && item.images[0].trim()) {
@@ -46,9 +54,10 @@ function SearchContent() {
 
   const [query, setQuery] = useState(queryParam);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
+  const [sortMode, setSortMode] = useState<SortMode>("relevance");
   const [categories, setCategories] = useState<Category[]>([]);
   const [allResults, setAllResults] = useState<SearchResultItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadCategories() {
@@ -66,27 +75,37 @@ function SearchContent() {
   useEffect(() => {
     setQuery(queryParam);
     setSelectedCategory(categoryParam);
-    if (queryParam.trim().length >= 2) {
-      executeSearch(queryParam.trim());
-    } else {
-      setAllResults([]);
-    }
   }, [queryParam, categoryParam]);
 
-  async function executeSearch(searchQuery: string) {
+  // Recherche réactive (debounce léger pour éviter les appels inutiles à chaque frappe)
+  useEffect(() => {
+    const trimmed = query.trim();
+    const timer = setTimeout(() => {
+      executeSearch(trimmed, selectedCategory);
+    }, 240);
+
+    return () => clearTimeout(timer);
+  }, [query, selectedCategory]);
+
+  async function executeSearch(searchQuery: string, catId: string) {
     setLoading(true);
     try {
-      const res = await fetch(
-        `/api/search?query=${encodeURIComponent(searchQuery)}`,
-        { cache: "no-store" }
-      );
+      const params = new URLSearchParams();
+      if (searchQuery.length >= 2) params.set("query", searchQuery);
+      // Si un mot-clé est saisi, on charge tous les résultats correspondants pour calculer
+      // les facettes par catégorie et permettre un filtrage instantané sans cul-de-sac
+      if (searchQuery.length < 2 && catId) params.set("category", catId);
+
+      const url = params.toString() ? `/api/search?${params.toString()}` : `/api/search`;
+      const res = await fetch(url, { cache: "no-store" });
       const data = await res.json();
       setAllResults(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Erreur recherche :", err);
       setAllResults([]);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   function syncUrl(nextQuery: string, nextCategory: string) {
@@ -101,17 +120,22 @@ function SearchContent() {
     e.preventDefault();
     const trimmed = query.trim();
     syncUrl(trimmed, selectedCategory);
-    if (trimmed.length >= 2) {
-      executeSearch(trimmed);
-    } else {
-      setAllResults([]);
-    }
+    executeSearch(trimmed, selectedCategory);
   }
 
   function handleSelectCategory(catId: string) {
     setSelectedCategory(catId);
     syncUrl(query, catId);
   }
+
+  function handleClearAll() {
+    setQuery("");
+    setSelectedCategory("");
+    setSortMode("relevance");
+    router.replace(`/${locale}/search`);
+  }
+
+  const hasKeyword = query.trim().length >= 2;
 
   const categoryFacets = useMemo(() => {
     const counts = new Map<string, { id: string; name: string; count: number }>();
@@ -132,10 +156,25 @@ function SearchContent() {
     return Array.from(counts.values());
   }, [allResults]);
 
-  const filteredResults = useMemo(() => {
-    if (!selectedCategory) return allResults;
-    return allResults.filter((item) => item.category?.id === selectedCategory);
-  }, [allResults, selectedCategory]);
+  const filteredAndSortedResults = useMemo(() => {
+    const base =
+      hasKeyword && selectedCategory
+        ? allResults.filter((item) => item.category?.id === selectedCategory)
+        : allResults;
+
+    const list = [...base];
+    if (sortMode === "price_asc") {
+      list.sort((a, b) => Number(a.prix_locaplux ?? 0) - Number(b.prix_locaplux ?? 0));
+    } else if (sortMode === "price_desc") {
+      list.sort((a, b) => Number(b.prix_locaplux ?? 0) - Number(a.prix_locaplux ?? 0));
+    } else if (sortMode === "newest") {
+      list.sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+      );
+    }
+    return list;
+  }, [allResults, hasKeyword, selectedCategory, sortMode]);
 
   const selectedCategoryName =
     categoryFacets.find((c) => c.id === selectedCategory)?.name ||
@@ -143,163 +182,320 @@ function SearchContent() {
     "";
 
   return (
-    <div className="max-w-3xl mx-auto py-12 px-4">
-      <h1 className="text-3xl font-bold mb-6">Recherche</h1>
-
-      <form onSubmit={handleFormSubmit} className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <label htmlFor="search-q" className="sr-only">
-            Mot-clé
-          </label>
-          <input
-            id="search-q"
-            className="w-full border rounded-xl px-4 py-3 bg-white dark:bg-[#1A1A1D] border-gray-300 dark:border-white/10 text-sm"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Que recherchez-vous ? (ex. chaise, table, canapé...)"
-          />
+    <div className="max-w-5xl mx-auto py-10 px-4 space-y-8">
+      {/* EN-TÊTE + BARRE DE RECHERCHE */}
+      <div className="space-y-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-500 dark:text-gray-400">
+            Catalogue Locaplux
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mt-1">
+            Rechercher ou explorer par catégorie
+          </h1>
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-6 py-3 bg-black text-white dark:bg-white dark:text-black font-medium rounded-xl text-sm transition hover:opacity-90 shrink-0"
-        >
-          {loading ? "Recherche..." : "Rechercher"}
-        </button>
-      </form>
-
-      <div className="mt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 className="text-xl font-semibold">
-            Résultats
-            {!loading && query.trim().length >= 2 && (
-              <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
-                ({filteredResults.length})
-              </span>
+        <form onSubmit={handleFormSubmit} className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <input
+              id="search-q"
+              type="text"
+              value={query}
+              onChange={(e) => {
+                const next = e.target.value;
+                setQuery(next);
+                syncUrl(next, selectedCategory);
+              }}
+              placeholder="Un produit, une marque, une matière... (ex. chaise, table, luminaire)"
+              className="w-full border rounded-2xl pl-4 pr-10 py-3.5 bg-white dark:bg-[#161619] border-gray-300 dark:border-white/15 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
+            />
+            {query.length > 0 && (
+              <button
+                type="button"
+                aria-label="Effacer la recherche"
+                onClick={() => {
+                  setQuery("");
+                  syncUrl("", selectedCategory);
+                }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 dark:bg-white/15 text-gray-700 dark:text-gray-200 text-xs flex items-center justify-center hover:opacity-80"
+              >
+                ×
+              </button>
             )}
-          </h2>
+          </div>
 
-          {selectedCategory && (
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-7 py-3.5 bg-black text-white dark:bg-white dark:text-black font-semibold rounded-2xl text-sm transition hover:opacity-90 shrink-0 shadow-sm"
+          >
+            {loading ? "Recherche..." : "Rechercher"}
+          </button>
+        </form>
+      </div>
+
+      {/* EXPLORATION PAR CATÉGORIE (TOUJOURS ACCESSIBLE) */}
+      {categories.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Explorer par catégorie
+            </h2>
+            {(selectedCategory || hasKeyword) && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+              >
+                Tout afficher
+              </button>
+            )}
+          </div>
+
+          <div className="flex gap-2.5 overflow-x-auto pb-2">
             <button
               type="button"
               onClick={() => handleSelectCategory("")}
-              className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
-            >
-              Réinitialiser le filtre catégorie
-            </button>
-          )}
-        </div>
-
-        {allResults.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            <button
-              type="button"
-              onClick={() => handleSelectCategory("")}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+              className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition ${
                 selectedCategory === ""
-                  ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
-                  : "bg-white dark:bg-[#18181A] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5"
+                  ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white shadow-sm"
+                  : "bg-white dark:bg-[#161619] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5"
               }`}
             >
-              Toutes ({allResults.length})
+              Toutes les catégories
             </button>
 
-            {categoryFacets.map((facet) => {
-              const active = selectedCategory === facet.id;
+            {categories.map((cat) => {
+              const active = selectedCategory === cat.id;
               return (
                 <button
-                  key={facet.id}
+                  key={cat.id}
                   type="button"
-                  onClick={() => handleSelectCategory(active ? "" : facet.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
+                  onClick={() => handleSelectCategory(active ? "" : cat.id)}
+                  className={`shrink-0 flex items-center gap-2 pl-2 pr-3.5 py-1.5 rounded-full text-xs font-medium border transition ${
                     active
-                      ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white"
-                      : "bg-white dark:bg-[#18181A] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5"
+                      ? "bg-black text-white dark:bg-white dark:text-black border-black dark:border-white shadow-sm"
+                      : "bg-white dark:bg-[#161619] text-gray-700 dark:text-gray-300 border-gray-200 dark:border-white/10 hover:bg-gray-50 dark:hover:bg-white/5"
                   }`}
                 >
-                  {facet.name} ({facet.count})
+                  <img
+                    src={cat.image || "/placeholder.jpg"}
+                    alt={cat.name}
+                    className="w-6 h-6 rounded-full object-cover bg-gray-100"
+                  />
+                  <span>{cat.name}</span>
                 </button>
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* FACETTES DYNAMIQUES QUAND UN MOT-CLÉ EST SAISI */}
+      {hasKeyword && categoryFacets.length > 1 && (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-xs text-gray-500 dark:text-gray-400 mr-1">
+            Affiner dans :
+          </span>
+          <button
+            type="button"
+            onClick={() => handleSelectCategory("")}
+            className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
+              selectedCategory === ""
+                ? "bg-indigo-600 text-white border-indigo-600"
+                : "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border-transparent"
+            }`}
+          >
+            Toutes ({allResults.length})
+          </button>
+          {categoryFacets.map((facet) => {
+            const active = selectedCategory === facet.id;
+            return (
+              <button
+                key={facet.id}
+                type="button"
+                onClick={() => handleSelectCategory(active ? "" : facet.id)}
+                className={`px-3 py-1 rounded-full text-xs font-medium border transition ${
+                  active
+                    ? "bg-indigo-600 text-white border-indigo-600"
+                    : "bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border-transparent"
+                }`}
+              >
+                {facet.name} ({facet.count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* EN-TÊTE DES RÉSULTATS + TRI */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-white/10 pb-3">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              {hasKeyword
+                ? `Résultats pour « ${query.trim()} »`
+                : selectedCategoryName
+                  ? `Catégorie : ${selectedCategoryName}`
+                  : "Découvrir les produits disponibles"}
+              {!loading && (
+                <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+                  ({filteredAndSortedResults.length})
+                </span>
+              )}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="sort-select" className="text-xs text-gray-500 dark:text-gray-400">
+              Trier par :
+            </label>
+            <select
+              id="sort-select"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as SortMode)}
+              className="text-xs rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#161619] px-3 py-2 text-gray-800 dark:text-gray-200"
+            >
+              <option value="relevance">Pertinence</option>
+              <option value="price_asc">Prix croissant</option>
+              <option value="price_desc">Prix décroissant</option>
+              <option value="newest">Plus récents</option>
+            </select>
+          </div>
+        </div>
+
+        {/* CHARGEMENT SQUELETTE */}
+        {loading && (
+          <div className="space-y-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-28 rounded-2xl bg-gray-100 dark:bg-white/5 animate-pulse"
+              />
+            ))}
+          </div>
         )}
 
-        {loading && <p className="text-gray-500">Recherche en cours...</p>}
-
-        {!loading && filteredResults.length === 0 && allResults.length > 0 && (
-          <div className="rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/20 p-5">
+        {/* REPLI SANS CUL-DE-SAC SI MOT-CLÉ TROUVÉ DANS UNE AUTRE CATÉGORIE */}
+        {!loading && hasKeyword && filteredAndSortedResults.length === 0 && allResults.length > 0 && (
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/80 dark:bg-amber-950/20 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-sm text-gray-800 dark:text-gray-200">
-              Aucun résultat pour <strong>{query}</strong> dans la catégorie{" "}
-              <strong>{selectedCategoryName || "sélectionnée"}</strong>, mais{" "}
-              <strong>{allResults.length}</strong> résultat(s) existent dans d&apos;autres catégories.
+              Aucun résultat pour <strong>{query.trim()}</strong> dans{" "}
+              <strong>{selectedCategoryName || "cette catégorie"}</strong>, mais{" "}
+              <strong>{allResults.length}</strong> article(s) correspondent dans d&apos;autres catégories.
             </p>
             <button
               type="button"
               onClick={() => handleSelectCategory("")}
-              className="mt-3 px-4 py-2 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 transition"
+              className="px-4 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition shrink-0"
             >
-              Voir tous les résultats ({allResults.length})
+              Voir les {allResults.length} résultat(s)
             </button>
           </div>
         )}
 
+        {/* AUCUN RÉSULTAT */}
         {!loading && allResults.length === 0 && (
-          <p className="text-gray-500">Aucun résultat trouvé.</p>
+          <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#161619] p-8 text-center space-y-3">
+            <p className="text-base font-medium text-gray-900 dark:text-white">
+              Aucun produit trouvé pour cette recherche.
+            </p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Essayez un mot plus général ou parcourez directement nos catégories ci-dessus.
+            </p>
+            {(hasKeyword || selectedCategory) && (
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="mt-2 px-5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition"
+              >
+                Réinitialiser la recherche
+              </button>
+            )}
+          </div>
         )}
 
-        <ul className="space-y-4">
-          {filteredResults.map((item) => (
-            <li
-              key={item.id}
-              className="border border-gray-200 dark:border-white/10 rounded-xl p-4 bg-white dark:bg-[#18181A] hover:shadow-sm transition"
-            >
-              <Link
-                href={`/${locale}/product/${item.id}`}
-                className="flex items-center gap-4 group"
-              >
-                <div className="w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-lg overflow-hidden bg-gray-100 dark:bg-[#222226] border border-gray-200/70 dark:border-white/10">
-                  <img
-                    src={getResultImage(item)}
-                    alt={item.name}
-                    onError={(e) => {
-                      if (e.currentTarget.src !== `${window.location.origin}/placeholder.jpg`) {
-                        e.currentTarget.src = "/placeholder.jpg";
-                      }
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                  />
-                </div>
+        {/* LISTE DES RÉSULTATS */}
+        {!loading && filteredAndSortedResults.length > 0 && (
+          <ul className="space-y-3.5">
+            {filteredAndSortedResults.map((item) => {
+              const isOutOfStock = typeof item.stock === "number" && item.stock <= 0;
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-base sm:text-lg group-hover:underline text-black dark:text-white truncate">
-                      {item.name}
-                    </h3>
-                    {item.category?.name && (
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300">
-                        {item.category.name}
-                      </span>
-                    )}
-                  </div>
+              return (
+                <li
+                  key={item.id}
+                  className="border border-gray-200 dark:border-white/10 rounded-2xl p-4 bg-white dark:bg-[#161619] hover:shadow-md hover:border-gray-300 dark:hover:border-white/20 transition"
+                >
+                  <Link
+                    href={`/${locale}/product/${item.id}`}
+                    className="flex items-center gap-4 group"
+                  >
+                    <div className="relative w-22 h-22 sm:w-28 sm:h-28 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-[#222226] border border-gray-200/70 dark:border-white/10">
+                      <img
+                        src={getResultImage(item)}
+                        alt={item.name}
+                        onError={(e) => {
+                          if (e.currentTarget.src !== `${window.location.origin}/placeholder.jpg`) {
+                            e.currentTarget.src = "/placeholder.jpg";
+                          }
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      />
+                      {item.isBoosted && (
+                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
+                          Boosté
+                        </span>
+                      )}
+                    </div>
 
-                  {item.description && (
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mt-1 line-clamp-2">
-                      {item.description}
-                    </p>
-                  )}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold text-base sm:text-lg group-hover:underline text-gray-900 dark:text-white truncate">
+                          {item.name}
+                        </h3>
+                        {item.category?.name && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300">
+                            {item.category.name}
+                          </span>
+                        )}
+                        {isOutOfStock && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
+                            Rupture de stock
+                          </span>
+                        )}
+                      </div>
 
-                  {typeof item.prix_locaplux === "number" && (
-                    <p className="text-sm font-semibold mt-2 text-[#1A3A5F] dark:text-[#D4AF37]">
-                      {item.prix_locaplux} €
-                    </p>
-                  )}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+                      {item.description && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
+                          {item.description}
+                        </p>
+                      )}
+
+                      <div className="flex items-baseline gap-2.5 pt-1">
+                        {typeof item.prix_locaplux === "number" && (
+                          <span className="text-base font-bold text-[#1A3A5F] dark:text-[#D4AF37]">
+                            {item.prix_locaplux} €
+                          </span>
+                        )}
+                        {typeof item.prix_normal === "number" &&
+                          typeof item.prix_locaplux === "number" &&
+                          item.prix_normal > item.prix_locaplux && (
+                            <span className="text-xs text-gray-400 line-through">
+                              {item.prix_normal} €
+                            </span>
+                          )}
+                      </div>
+                    </div>
+
+                    <span className="hidden sm:inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-medium bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-gray-200 group-hover:bg-black group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black transition shrink-0">
+                      Voir →
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

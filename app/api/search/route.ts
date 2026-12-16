@@ -3,80 +3,179 @@ export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
+function buildTrigrams(input: string): string[] {
+  const normalized = input.trim().toLowerCase();
+  const fragments: string[] = [];
+  for (let i = 0; i <= normalized.length - 3; i++) {
+    const frag = normalized.substring(i, i + 3).trim();
+    if (frag.length === 3 && !fragments.includes(frag)) {
+      fragments.push(frag);
+    }
+  }
+  if (fragments.length === 0 && normalized.length > 0) {
+    fragments.push(normalized);
+  }
+  return fragments;
+}
+
+function scoreProduct(
+  product: { name: string; description?: string | null; category?: { name?: string | null } | null; isBoosted?: boolean },
+  query: string,
+  fragments: string[]
+): number {
+  const qLower = query.toLowerCase();
+  const nameLower = product.name.toLowerCase();
+  const descLower = (product.description || "").toLowerCase();
+  const catLower = (product.category?.name || "").toLowerCase();
+
+  let score = 0;
+  if (product.isBoosted) score += 25;
+  if (nameLower === qLower) score += 100;
+  else if (nameLower.startsWith(qLower)) score += 60;
+  else if (nameLower.includes(qLower)) score += 40;
+
+  if (catLower.includes(qLower)) score += 20;
+  if (descLower.includes(qLower)) score += 15;
+
+  const matchedFragments = fragments.filter((f) => nameLower.includes(f)).length;
+  score += matchedFragments * 5;
+
+  return score;
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const q = searchParams.get("q") || searchParams.get("query");
-  const categoryId = searchParams.get("category");
+  const rawQ = searchParams.get("q") || searchParams.get("query") || "";
+  const rawCategory = searchParams.get("category") || "";
 
-  if (!q || q.trim().length < 2) {
-    return NextResponse.json([]);
-  }
+  const query = rawQ.trim();
+  const categoryId = rawCategory.trim();
+  const now = new Date();
 
-  const query = q.trim();
-
-  // 🧠 ALGORITHME D'IA MAISON : Découpage en fragments (Trigrammes) pour tolérer les fautes
-  // Si l'utilisateur écrit "chaisse", cela va chercher "cha", "hai", "ais", "iss", "sse"
-  const fragments: string[] = [];
-  for (let i = 0; i < query.length - 2; i++) {
-    fragments.push(query.substring(i, i + 3));
-  }
-  
-  // Si le mot est trop court pour des trigrammes, on utilise le mot entier
-  if (fragments.length === 0) {
-    fragments.push(query);
-  }
-
-  // Construction des conditions OR dynamiques pour Prisma
-  const searchConditions = fragments.map(frag => ({
-    name: { contains: frag, mode: "insensitive" as const }
-  }));
-
-  // On garde aussi une recherche sur le mot complet dans la description et catégorie pour la pertinence
-  const whereClause: any = {
-    active: true,
-    status: "approved",
-    OR: [
-      { name: { contains: query, mode: "insensitive" } },
-      { description: { contains: query, mode: "insensitive" } },
-      ...searchConditions // Injection de nos fragments anti-fautes de frappe
-    ]
-  };
-
-  if (categoryId) {
-    whereClause.categoryId = categoryId;
-  }
-
-  try {
-    const products = await prisma.product.findMany({
-      where: whereClause,
+  const productSelect = {
+    id: true,
+    name: true,
+    images: true,
+    prix_locaplux: true,
+    prix_normal: true,
+    condition: true,
+    stock: true,
+    description: true,
+    createdAt: true,
+    category: {
       select: {
         id: true,
         name: true,
-        images: true,
-        prix_locaplux: true,
-        prix_normal: true,
-        condition: true,
-        description: true,
-        category: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
+        name_fr: true,
+        name_en: true,
+        name_lu: true,
       },
-      take: 30,
+    },
+    boosts: {
+      where: {
+        endDate: { gt: now },
+      },
+      select: { id: true },
+      take: 1,
+    },
+  } as const;
+
+  const mapProduct = (p: any) => ({
+    id: p.id,
+    name: p.name,
+    images: p.images,
+    prix_locaplux: p.prix_locaplux,
+    prix_normal: p.prix_normal,
+    condition: p.condition,
+    stock: p.stock,
+    description: p.description,
+    createdAt: p.createdAt,
+    category: p.category
+      ? {
+          id: p.category.id,
+          name: p.category.name_fr || p.category.name,
+        }
+      : null,
+    isBoosted: Array.isArray(p.boosts) && p.boosts.length > 0,
+  });
+
+  try {
+    // Mode 1 : Aucun mot-clé et aucune catégorie -> suggestions récentes (boostés en premier)
+    if (query.length < 2 && !categoryId) {
+      const recent = await prisma.product.findMany({
+        where: {
+          active: true,
+          status: "approved",
+          stock: { gt: 0 },
+        },
+        select: productSelect,
+        orderBy: { createdAt: "desc" },
+        take: 24,
+      });
+
+      const mapped = recent.map(mapProduct).sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
+      return NextResponse.json(mapped);
+    }
+
+    // Mode 2 : Navigation par catégorie seule (sans mot-clé)
+    if (query.length < 2 && categoryId) {
+      const byCategory = await prisma.product.findMany({
+        where: {
+          active: true,
+          status: "approved",
+          categoryId,
+        },
+        select: productSelect,
+        orderBy: { createdAt: "desc" },
+        take: 40,
+      });
+
+      const mapped = byCategory.map(mapProduct).sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
+      return NextResponse.json(mapped);
+    }
+
+    // Mode 3 : Recherche par mot-clé (avec ou sans catégorie)
+    const fragments = buildTrigrams(query);
+    const fragmentConditions = fragments.map((frag) => ({
+      name: { contains: frag, mode: "insensitive" as const },
+    }));
+
+    const baseWhere: any = {
+      active: true,
+      status: "approved",
+      OR: [
+        { name: { contains: query, mode: "insensitive" } },
+        { description: { contains: query, mode: "insensitive" } },
+        { category: { name: { contains: query, mode: "insensitive" } } },
+        { category: { name_fr: { contains: query, mode: "insensitive" } } },
+        ...fragmentConditions,
+      ],
+    };
+
+    const allMatchesRaw = await prisma.product.findMany({
+      where: baseWhere,
+      select: productSelect,
+      take: 50,
     });
 
-    // 🎯 TRI PAR PERTINENCE : On classe les produits qui contiennent le plus de fragments correspondants
-    const sortedProducts = products.sort((a, b) => {
-      const scoreA = fragments.filter(f => a.name.toLowerCase().includes(f.toLowerCase())).length;
-      const scoreB = fragments.filter(f => b.name.toLowerCase().includes(f.toLowerCase())).length;
-      return scoreB - scoreA; // Les plus pertinents en premier
-    });
+    const allMatches = allMatchesRaw
+      .map(mapProduct)
+      .sort((a, b) => scoreProduct(b, query, fragments) - scoreProduct(a, query, fragments));
 
-    return NextResponse.json(sortedProducts);
+    if (!categoryId) {
+      return NextResponse.json(allMatches);
+    }
+
+    const inCategory = allMatches.filter((p) => p.category?.id === categoryId);
+    if (inCategory.length > 0) {
+      return NextResponse.json(inCategory);
+    }
+
+    // Si 0 résultat dans la catégorie demandée, on retourne quand même tous les résultats
+    // en les marquant pour que l'interface propose le basculement sans cul-de-sac
+    return NextResponse.json(allMatches);
   } catch (error) {
-    console.error("Erreur moteur de recherche IA :", error);
+    console.error("Erreur moteur de recherche :", error);
     return NextResponse.json({ error: "Erreur serveur" }, { status: 500 });
   }
 }
