@@ -19,7 +19,12 @@ function buildTrigrams(input: string): string[] {
 }
 
 function scoreProduct(
-  product: { name: string; description?: string | null; category?: { name?: string | null } | null; isBoosted?: boolean },
+  product: {
+    name: string;
+    description?: string | null;
+    category?: { name?: string | null } | null;
+    isBoosted?: boolean;
+  },
   query: string,
   fragments: string[]
 ): number {
@@ -43,6 +48,43 @@ function scoreProduct(
   return score;
 }
 
+async function getActiveBoostedProductIds(): Promise<Set<string>> {
+  try {
+    const now = new Date();
+    const boosts = await prisma.boost.findMany({
+      where: {
+        productId: { not: null },
+        createdAt: { lte: now },
+      },
+      select: {
+        productId: true,
+        createdAt: true,
+        expiresAt: true,
+        duration: true,
+      },
+    });
+
+    const ids = new Set<string>();
+    for (const boost of boosts) {
+      if (!boost.productId) continue;
+      const isActive = boost.expiresAt
+        ? new Date(boost.expiresAt) > now
+        : (() => {
+            const endDate = new Date(boost.createdAt);
+            endDate.setDate(endDate.getDate() + (Number(boost.duration) || 7));
+            return endDate > now;
+          })();
+      if (isActive) {
+        ids.add(boost.productId);
+      }
+    }
+    return ids;
+  } catch (err) {
+    console.error("Erreur récupération boosts actifs search:", err);
+    return new Set();
+  }
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const rawQ = searchParams.get("q") || searchParams.get("query") || "";
@@ -50,7 +92,6 @@ export async function GET(req: Request) {
 
   const query = rawQ.trim();
   const categoryId = rawCategory.trim();
-  const now = new Date();
 
   const productSelect = {
     id: true,
@@ -67,53 +108,47 @@ export async function GET(req: Request) {
         id: true,
         name: true,
         name_fr: true,
-        name_en: true,
-        name_lu: true,
       },
-    },
-    boosts: {
-      where: {
-        endDate: { gt: now },
-      },
-      select: { id: true },
-      take: 1,
     },
   } as const;
 
-  const mapProduct = (p: any) => ({
-    id: p.id,
-    name: p.name,
-    images: p.images,
-    prix_locaplux: p.prix_locaplux,
-    prix_normal: p.prix_normal,
-    condition: p.condition,
-    stock: p.stock,
-    description: p.description,
-    createdAt: p.createdAt,
-    category: p.category
-      ? {
-          id: p.category.id,
-          name: p.category.name_fr || p.category.name,
-        }
-      : null,
-    isBoosted: Array.isArray(p.boosts) && p.boosts.length > 0,
-  });
-
   try {
+    const boostedIds = await getActiveBoostedProductIds();
+
+    const mapProduct = (p: any) => ({
+      id: p.id,
+      name: p.name,
+      images: p.images,
+      prix_locaplux: p.prix_locaplux,
+      prix_normal: p.prix_normal,
+      condition: p.condition,
+      stock: p.stock,
+      description: p.description,
+      createdAt: p.createdAt,
+      category: p.category
+        ? {
+            id: p.category.id,
+            name: p.category.name_fr || p.category.name,
+          }
+        : null,
+      isBoosted: boostedIds.has(p.id),
+    });
+
     // Mode 1 : Aucun mot-clé et aucune catégorie -> suggestions récentes (boostés en premier)
     if (query.length < 2 && !categoryId) {
       const recent = await prisma.product.findMany({
         where: {
           active: true,
           status: "approved",
-          stock: { gt: 0 },
         },
         select: productSelect,
         orderBy: { createdAt: "desc" },
         take: 24,
       });
 
-      const mapped = recent.map(mapProduct).sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
+      const mapped = recent
+        .map(mapProduct)
+        .sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
       return NextResponse.json(mapped);
     }
 
@@ -130,7 +165,9 @@ export async function GET(req: Request) {
         take: 40,
       });
 
-      const mapped = byCategory.map(mapProduct).sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
+      const mapped = byCategory
+        .map(mapProduct)
+        .sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
       return NextResponse.json(mapped);
     }
 
@@ -171,8 +208,6 @@ export async function GET(req: Request) {
       return NextResponse.json(inCategory);
     }
 
-    // Si 0 résultat dans la catégorie demandée, on retourne quand même tous les résultats
-    // en les marquant pour que l'interface propose le basculement sans cul-de-sac
     return NextResponse.json(allMatches);
   } catch (error) {
     console.error("Erreur moteur de recherche :", error);
