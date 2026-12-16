@@ -26,6 +26,7 @@ interface Product {
   images?: string[];
   prix_locaplux?: number;
   stock?: number;
+  isDemoFallback?: boolean;
 }
 
 interface Partner {
@@ -40,6 +41,33 @@ const FALLBACK_SLIDE_IMAGES = [
   "/images/slide1.JPG",
   "/images/slide2.JPG",
   "/images/slide3.JPG",
+];
+
+const DEMO_FALLBACK_SLIDES: Product[] = [
+  {
+    id: "demo-1",
+    slug: "demo-1",
+    name: "Produit Démo 1",
+    description: "Description de test pour vérifier le carrousel.",
+    images: ["/images/slide1.JPG"],
+    isDemoFallback: true,
+  },
+  {
+    id: "demo-2",
+    slug: "demo-2",
+    name: "Produit Démo 2",
+    description: "Encore un produit de test.",
+    images: ["/images/slide2.JPG"],
+    isDemoFallback: true,
+  },
+  {
+    id: "demo-3",
+    slug: "demo-3",
+    name: "Produit Démo 3",
+    description: "Troisième produit pour tester le défilement.",
+    images: ["/images/slide3.JPG"],
+    isDemoFallback: true,
+  },
 ];
 
 function getProductImage(
@@ -73,32 +101,9 @@ export default function HomePageClient({
   const [popularProducts, setPopularProducts] = useState<Product[]>([]);
   const [latestProducts, setLatestProducts] = useState<Product[]>([]);
   const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
   const [featuredPartners, setFeaturedPartners] = useState<Partner[]>([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
-
-  const demoFeaturedProducts: Product[] = [
-    {
-      id: "demo-1",
-      slug: "demo-1",
-      name: "Produit Démo 1",
-      description: "Description de test pour vérifier le carrousel.",
-      images: ["/images/slide1.JPG"],
-    },
-    {
-      id: "demo-2",
-      slug: "demo-2",
-      name: "Produit Démo 2",
-      description: "Encore un produit de test.",
-      images: ["/images/slide2.JPG"],
-    },
-    {
-      id: "demo-3",
-      slug: "demo-3",
-      name: "Produit Démo 3",
-      description: "Troisième produit pour tester le défilement.",
-      images: ["/images/slide3.JPG"],
-    },
-  ];
 
   const demoFeaturedPartners: Partner[] = [
     {
@@ -140,7 +145,8 @@ export default function HomePageClient({
     fetch("/api/products/featured", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => setFeaturedProducts(Array.isArray(data) ? data : []))
-      .catch(() => setFeaturedProducts([]));
+      .catch(() => setFeaturedProducts([]))
+      .finally(() => setFeaturedLoading(false));
 
     fetch("/api/partner/featured", { cache: "no-store" })
       .then((res) => res.json())
@@ -153,8 +159,19 @@ export default function HomePageClient({
     [featuredProducts]
   );
 
-  const productsToShow =
-    featuredProducts.length > 0 ? featuredProducts : demoFeaturedProducts;
+  // 0 boost -> 3 secours | 1 boost -> 1 boost + 2 secours | 2 boosts -> 2 boosts + 1 secours | 3+ boosts -> tous les boosts
+  const productsToShow = useMemo(() => {
+    if (featuredLoading) return [];
+    if (featuredProducts.length >= 3) {
+      return featuredProducts;
+    }
+    const neededFallbackCount = Math.max(0, 3 - featuredProducts.length);
+    return [
+      ...featuredProducts,
+      ...DEMO_FALLBACK_SLIDES.slice(0, neededFallbackCount),
+    ];
+  }, [featuredLoading, featuredProducts]);
+
   const partnersToShow =
     featuredPartners.length > 0 ? featuredPartners : demoFeaturedPartners;
 
@@ -211,10 +228,12 @@ export default function HomePageClient({
   }, [featuredProducts.length]);
 
   const goToNext = () => {
+    if (productsToShow.length === 0) return;
     setCarouselIndex((prev) => (prev + 1) % productsToShow.length);
   };
 
   const goToPrev = () => {
+    if (productsToShow.length === 0) return;
     setCarouselIndex((prev) =>
       prev === 0 ? productsToShow.length - 1 : prev - 1
     );
@@ -273,6 +292,9 @@ export default function HomePageClient({
 
   const currentSlide = productsToShow[carouselIndex] || productsToShow[0];
   const currentSlideIsBoosted = currentSlide ? boostedIds.has(currentSlide.id) : false;
+  const currentSlideHref = currentSlide?.isDemoFallback
+    ? `/${locale}/search`
+    : `/${locale}/product/${currentSlide?.id}`;
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors scroll-smooth">
@@ -297,118 +319,124 @@ export default function HomePageClient({
 
       {/* 2. GRANDE VITRINE PHOTO IMMÉDIATE */}
       <Container>
-        {currentSlide && (
-          <section
-            className="relative w-full mt-2 mb-12"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => {
-              if (!isDraggingRef.current) setIsPaused(false);
-            }}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-          >
-            <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-950 cursor-grab active:cursor-grabbing border border-gray-200/80 dark:border-white/10">
-              <Link
-                href={`/${locale}/product/${currentSlide.id}`}
-                className="block w-full h-full"
-              >
-                <img
-                  src={getProductImage(
-                    currentSlide,
-                    carouselIndex,
-                    FALLBACK_SLIDE_IMAGES[carouselIndex % FALLBACK_SLIDE_IMAGES.length]
-                  )}
-                  alt={currentSlide.name}
-                  className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.01]"
-                />
-
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-
-                <div className="absolute top-4 left-4 flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
-                    Sélection à la une
-                  </span>
-                  {currentSlideIsBoosted && (
-                    <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
-                      Boosté
-                    </span>
-                  )}
-                </div>
-
-                <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
-                  <div>
-                    <h2 className="text-xl sm:text-3xl font-semibold drop-shadow">
-                      {currentSlide.name}
-                    </h2>
-                    {currentSlide.description && (
-                      <p className="text-xs sm:text-sm text-neutral-200 mt-1 max-w-xl line-clamp-1">
-                        {currentSlide.description}
-                      </p>
+        {featuredLoading ? (
+          <section className="relative w-full mt-2 mb-12">
+            <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-900 animate-pulse border border-gray-200/80 dark:border-white/10" />
+          </section>
+        ) : (
+          currentSlide && (
+            <section
+              className="relative w-full mt-2 mb-12"
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => {
+                if (!isDraggingRef.current) setIsPaused(false);
+              }}
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+            >
+              <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-950 cursor-grab active:cursor-grabbing border border-gray-200/80 dark:border-white/10">
+                <Link
+                  href={currentSlideHref}
+                  className="block w-full h-full"
+                >
+                  <img
+                    src={getProductImage(
+                      currentSlide,
+                      carouselIndex,
+                      FALLBACK_SLIDE_IMAGES[carouselIndex % FALLBACK_SLIDE_IMAGES.length]
                     )}
-                  </div>
+                    alt={currentSlide.name}
+                    className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.01]"
+                  />
 
-                  <div className="flex items-center gap-3 self-start sm:self-auto">
-                    {typeof currentSlide.prix_locaplux === "number" && (
-                      <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-sm shadow">
-                        {currentSlide.prix_locaplux} €
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+                  <div className="absolute top-4 left-4 flex items-center gap-2">
+                    <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
+                      Sélection à la une
+                    </span>
+                    {currentSlideIsBoosted && (
+                      <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
+                        Boosté
                       </span>
                     )}
-                    <span className="px-4 py-1.5 rounded-full bg-black/65 text-white text-xs sm:text-sm font-medium border border-white/20 backdrop-blur-md">
-                      Découvrir →
-                    </span>
                   </div>
-                </div>
-              </Link>
-            </div>
 
-            <div className="flex justify-center mt-3.5 space-x-2.5">
-              {productsToShow.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-label={`Slide ${i + 1}`}
-                  onClick={() => setCarouselIndex(i)}
-                  className={`relative h-2 rounded-full overflow-hidden transition-all ${
-                    i === carouselIndex
-                      ? "w-8 bg-black dark:bg-white"
-                      : "w-2 bg-gray-300 dark:bg-gray-700"
-                  }`}
-                >
-                  {i === carouselIndex && (
-                    <span
-                      className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
-                      style={{
-                        width: "100%",
-                        animation: isPaused ? "none" : "progressFill 4.5s linear",
-                      }}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
+                  <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
+                    <div>
+                      <h2 className="text-xl sm:text-3xl font-semibold drop-shadow">
+                        {currentSlide.name}
+                      </h2>
+                      {currentSlide.description && (
+                        <p className="text-xs sm:text-sm text-neutral-200 mt-1 max-w-xl line-clamp-1">
+                          {currentSlide.description}
+                        </p>
+                      )}
+                    </div>
 
-            <button
-              type="button"
-              onClick={goToPrev}
-              aria-label="Slide précédent"
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 left-4 z-20"
-            >
-              ‹
-            </button>
+                    <div className="flex items-center gap-3 self-start sm:self-auto">
+                      {typeof currentSlide.prix_locaplux === "number" && (
+                        <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-sm shadow">
+                          {currentSlide.prix_locaplux} €
+                        </span>
+                      )}
+                      <span className="px-4 py-1.5 rounded-full bg-black/65 text-white text-xs sm:text-sm font-medium border border-white/20 backdrop-blur-md">
+                        Découvrir →
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </div>
 
-            <button
-              type="button"
-              onClick={goToNext}
-              aria-label="Slide suivant"
-              className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 right-4 z-20"
-            >
-              ›
-            </button>
-          </section>
+              <div className="flex justify-center mt-3.5 space-x-2.5">
+                {productsToShow.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-label={`Slide ${i + 1}`}
+                    onClick={() => setCarouselIndex(i)}
+                    className={`relative h-2 rounded-full overflow-hidden transition-all ${
+                      i === carouselIndex
+                        ? "w-8 bg-black dark:bg-white"
+                        : "w-2 bg-gray-300 dark:bg-gray-700"
+                    }`}
+                  >
+                    {i === carouselIndex && (
+                      <span
+                        className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
+                        style={{
+                          width: "100%",
+                          animation: isPaused ? "none" : "progressFill 4.5s linear",
+                        }}
+                      />
+                    )}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={goToPrev}
+                aria-label="Slide précédent"
+                className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 left-4 z-20"
+              >
+                ‹
+              </button>
+
+              <button
+                type="button"
+                onClick={goToNext}
+                aria-label="Slide suivant"
+                className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 right-4 z-20"
+              >
+                ›
+              </button>
+            </section>
+          )
         )}
 
         {/* 3. MAISONS & COMMERÇANTS PARTENAIRES (STATIQUE SI PEU NOMBREUX, RUBAN INFINI DÈS 7+) */}
