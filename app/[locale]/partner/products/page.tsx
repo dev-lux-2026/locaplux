@@ -280,7 +280,7 @@ export default function PartnerProducts() {
         <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div>
             <p className="text-xs font-medium tracking-[0.2em] text-gray-500 dark:text-gray-400 uppercase">
-              Locaplux â€¢ Produits
+              Locaplux • Produits
             </p>
 
             <h1 className="mt-2 text-3xl lg:text-4xl font-semibold text-gray-900 dark:text-white">
