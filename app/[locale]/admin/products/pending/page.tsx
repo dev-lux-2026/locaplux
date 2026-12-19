@@ -9,6 +9,7 @@ interface PendingProduct {
   id: string;
   name: string;
   images?: string[];
+  partnerCompany?: string | null;
   prix_locaplux?: number | null;
   prix_normal?: number | null;
   prix_achat?: number | null;
@@ -90,17 +91,22 @@ export default function PendingProductsPage() {
   if (loading) return <p className="p-6">Chargement...</p>;
 
   if (products.length === 0)
-    return <p className="p-6">Aucun produit en attente.</p>;
+    return <p className="p-6">Aucun produit à valider.</p>;
 
   return (
     <div className="p-6 space-y-6">
-      <h1 className="text-2xl font-bold">Produits en attente</h1>
+      <h1 className="text-2xl font-bold">Produits à valider</h1>
 
       <div className="space-y-4">
         {products.map((p) => {
           const price = p.prix_locaplux ?? p.prix_normal ?? p.prix_achat;
           const categoryLabel = p.category?.name_fr || p.category?.name || "—";
           const imageUrl = p.images?.[0];
+          const partnerLabel =
+            p.partnerCompany ||
+            p.partner?.name ||
+            p.partner?.email ||
+            "Inconnu";
 
           return (
             <div
@@ -123,7 +129,7 @@ export default function PendingProductsPage() {
                 <div>
                   <h2 className="font-semibold">{p.name}</h2>
                   <p className="text-sm text-gray-600">
-                    Partenaire : {p.partner?.name || "Inconnu"}
+                    Partenaire : {partnerLabel}
                   </p>
                   <p className="text-sm text-gray-600">
                     Prix : {price !== null && price !== undefined ? `${price} €` : "—"}
