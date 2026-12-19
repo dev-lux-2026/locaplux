@@ -8,7 +8,7 @@ import { useParams } from "next/navigation";
 
 const damageLabels: Record<string, string> = {
   no_damage: "Aucun dommage",
-  exhibition_damage: "Dommage dâ€™exposition",
+  exhibition_damage: "Dommage d’exposition",
   transport_damage: "Dommage transport",
   stock_damage: "Dommage stockage",
   missing_part: "Pièce manquante",
@@ -246,7 +246,7 @@ export default function PartnerProducts() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600 dark:text-gray-300">
-        Chargement des produitsâ€¦
+        Chargement des produits…
       </div>
     );
   }
@@ -400,7 +400,7 @@ export default function PartnerProducts() {
 
                         {p.prix_achat && (
                           <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Prix dâ€™achat : {p.prix_achat} €
+                            Prix d’achat : {p.prix_achat} €
                           </p>
                         )}
 
