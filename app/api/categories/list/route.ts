@@ -3,6 +3,10 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getLocale } from "next-intl/server";
 
+const approvedProductWhere = {
+  status: "approved" as const,
+};
+
 export async function GET(req: Request) {
   try {
     const locale = await getLocale();
@@ -10,7 +14,7 @@ export async function GET(req: Request) {
     const categories = await prisma.category.findMany({
       where: {
         products: {
-          some: {},
+          some: approvedProductWhere,
         },
       },
       orderBy: { id: "asc" },
@@ -21,6 +25,7 @@ export async function GET(req: Request) {
         name_en: true,
         name_lu: true,
         products: {
+          where: approvedProductWhere,
           select: {
             images: true,
           },
