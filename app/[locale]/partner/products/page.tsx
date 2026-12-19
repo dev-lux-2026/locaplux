@@ -11,16 +11,16 @@ const damageLabels: Record<string, string> = {
   exhibition_damage: "Dommage dâ€™exposition",
   transport_damage: "Dommage transport",
   stock_damage: "Dommage stockage",
-  missing_part: "PiÃ¨ce manquante",
-  packaging_damage: "Emballage abÃ®mÃ©",
+  missing_part: "Pièce manquante",
+  packaging_damage: "Emballage abîmé",
   other: "Autre dommage",
 };
 
 const statusLabels: Record<string, string> = {
   pending: "En attente",
   approved: "En ligne",
-  rejected: "RefusÃ©",
-  disabled: "DÃ©sactivÃ©",
+  rejected: "Refusé",
+  disabled: "Désactivé",
 };
 
 const statusStyles: Record<string, string> = {
@@ -81,7 +81,7 @@ export default function PartnerProducts() {
         setBoostDiscount(Number(data?.boostDiscount ?? 0));
       }
     } catch {
-      // ignorer erreur rÃ©seau secondaire
+      // ignorer erreur réseau secondaire
     }
   }
 
@@ -101,7 +101,7 @@ export default function PartnerProducts() {
 
         const text = await res.text();
         if (!text) {
-          setError("RÃ©ponse vide du serveur.");
+          setError("Réponse vide du serveur.");
           setLoading(false);
           return;
         }
@@ -110,7 +110,7 @@ export default function PartnerProducts() {
         setProducts(data);
         await loadBoostData();
       } catch {
-        setError("Erreur rÃ©seau lors du chargement.");
+        setError("Erreur réseau lors du chargement.");
       }
 
       setLoading(false);
@@ -167,13 +167,13 @@ export default function PartnerProducts() {
 
       setToast({
         message: data?.usedFreeCredit
-          ? "Produit boostÃ© 7 jours (1 crÃ©dit offert utilisÃ©)."
-          : "Produit boostÃ© 7 jours (facturÃ© en fin de mois selon votre offre).",
+          ? "Produit boosté 7 jours (1 crédit offert utilisé)."
+          : "Produit boosté 7 jours (facturé en fin de mois selon votre offre).",
         type: "success",
       });
     } catch {
       setToast({
-        message: "Erreur rÃ©seau lors de l'activation du boost.",
+        message: "Erreur réseau lors de l'activation du boost.",
         type: "error",
       });
     } finally {
@@ -205,8 +205,8 @@ export default function PartnerProducts() {
       setToast({
         message:
           newStatus === "approved"
-            ? "Produit rÃ©activÃ©"
-            : "Produit dÃ©sactivÃ©",
+            ? "Produit réactivé"
+            : "Produit désactivé",
         type: "success",
       });
     } else {
@@ -235,7 +235,7 @@ export default function PartnerProducts() {
 
     if (res.ok) {
       setProducts((prev) => prev.filter((p) => p.id !== id));
-      setToast({ message: "Produit supprimÃ©", type: "success" });
+      setToast({ message: "Produit supprimé", type: "success" });
     } else {
       setToast({ message: "Erreur lors de la suppression", type: "error" });
     }
@@ -259,7 +259,7 @@ export default function PartnerProducts() {
           href={`/${locale}/partner/products`}
           className="px-6 py-3 bg-black dark:bg-white text-white dark:text-black rounded-xl shadow hover:bg-gray-900 dark:hover:bg-gray-200 transition text-sm font-medium"
         >
-          RÃ©essayer
+          Réessayer
         </Link>
       </div>
     );
@@ -288,12 +288,12 @@ export default function PartnerProducts() {
             </h1>
 
             <p className="mt-3 text-sm text-gray-600 dark:text-gray-400 max-w-2xl">
-              GÃ©rez vos produits, leur visibilitÃ© et leur mise en avant.
+              Gérez vos produits, leur visibilité et leur mise en avant.
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2 text-xs">
               <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-medium">
-                CrÃ©dits boost offerts : {freeBoostCredits}
+                Crédits boost offerts : {freeBoostCredits}
               </span>
               {boostDiscount > 0 && (
                 <span className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-medium">
@@ -375,23 +375,23 @@ export default function PartnerProducts() {
                         <p className="inline-block mt-1 px-2 py-1 text-xs rounded-lg
                           bg-blue-100 text-blue-700 border border-blue-300
                           dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700">
-                          {p.categoryName || "Sans catÃ©gorie"}
+                          {p.categoryName || "Sans catégorie"}
                         </p>
 
                         <div className="mt-2">
                           <p className="text-gray-900 dark:text-white font-bold text-lg">
-                            {p.prix_locaplux} â‚¬
+                            {p.prix_locaplux} €
                           </p>
 
                           {p.prix_normal && (
                             <p className="text-sm text-gray-500 line-through">
-                              {p.prix_normal} â‚¬
+                              {p.prix_normal} €
                             </p>
                           )}
                         </div>
 
                         <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                          {damageLabels[p.damage_type] || "Ã‰tat inconnu"}
+                          {damageLabels[p.damage_type] || "État inconnu"}
                         </p>
 
                         <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -400,7 +400,7 @@ export default function PartnerProducts() {
 
                         {p.prix_achat && (
                           <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Prix dâ€™achat : {p.prix_achat} â‚¬
+                            Prix dâ€™achat : {p.prix_achat} €
                           </p>
                         )}
 
@@ -428,7 +428,7 @@ export default function PartnerProducts() {
 
                         {isBoosted && (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium border bg-indigo-100 dark:bg-indigo-900/40 text-indigo-800 dark:text-indigo-200 border-indigo-300 dark:border-indigo-700">
-                            BoostÃ©{boostInfo?.expiresAt ? ` jusqu'au ${new Date(boostInfo.expiresAt).toLocaleDateString("fr-FR")}` : ""}
+                            Boosté{boostInfo?.expiresAt ? ` jusqu'au ${new Date(boostInfo.expiresAt).toLocaleDateString("fr-FR")}` : ""}
                           </span>
                         )}
 
@@ -441,7 +441,7 @@ export default function PartnerProducts() {
                     </div>
 
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      CrÃ©Ã© le {new Date(p.createdAt).toLocaleDateString()}
+                      Créé le {new Date(p.createdAt).toLocaleDateString()}
                     </p>
 
                     {/* BOUTON BOOSTER EN UN CLIC */}
@@ -480,7 +480,7 @@ export default function PartnerProducts() {
                             : "text-yellow-600 dark:text-yellow-400 hover:underline"
                         }`}
                       >
-                        {p.status === "disabled" ? "RÃ©activer" : "DÃ©sactiver"}
+                        {p.status === "disabled" ? "Réactiver" : "Désactiver"}
                       </button>
 
                       {!readOnly && (

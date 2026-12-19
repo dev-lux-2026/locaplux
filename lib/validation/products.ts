@@ -14,11 +14,11 @@ const optionalText = (max = 500) =>
   z.string().max(max).nullable().optional().or(z.literal(""));
 
 export const productCreateSchema = z.object({
-  name: z.string().min(3, "Le nom doit contenir au moins 3 caractÃ¨res"),
+  name: z.string().min(3, "Le nom doit contenir au moins 3 caractères"),
 
   description: z
     .string()
-    .min(10, "La description doit contenir au moins 10 caractÃ¨res")
+    .min(10, "La description doit contenir au moins 10 caractères")
     .optional()
     .or(z.literal("")),
 
@@ -48,7 +48,7 @@ export const productCreateSchema = z.object({
     return val;
   }, z.number().finite().positive("Le prix d'achat doit être supérieur à 0").nullable().optional()),
 
-  stock: z.number().int().min(0, "Le stock ne peut pas Ãªtre nÃ©gatif"),
+  stock: z.number().int().min(0, "Le stock ne peut pas être négatif"),
 
   images: z.array(z.string().url("URL d'image invalide")).min(1, "Au moins une image est requise"),
 
