@@ -29,6 +29,7 @@ export async function GET(req: Request) {
       images: true,
       createdAt: true,
       updatedAt: true,
+      partnerId: true,
 
       prix_normal: true,
       prix_locaplux: true,
@@ -52,5 +53,22 @@ export async function GET(req: Request) {
     },
   });
 
-  return NextResponse.json(products);
+  const partnerIds = [...new Set(products.map((p) => p.partnerId).filter(Boolean))];
+  const applications = partnerIds.length
+    ? await prisma.partnerApplication.findMany({
+        where: { userId: { in: partnerIds } },
+        select: { userId: true, company: true },
+      })
+    : [];
+
+  const companyByUserId = new Map(
+    applications.map((app) => [app.userId, app.company])
+  );
+
+  const enriched = products.map((p) => ({
+    ...p,
+    partnerCompany: companyByUserId.get(p.partnerId) || null,
+  }));
+
+  return NextResponse.json(enriched);
 }
