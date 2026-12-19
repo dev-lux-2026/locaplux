@@ -14,19 +14,41 @@ const optionalText = (max = 500) =>
   z.string().max(max).nullable().optional().or(z.literal(""));
 
 export const productCreateSchema = z.object({
-  name: z.string().min(3, "Le nom doit contenir au moins 3 caractères"),
+  name: z.string().min(3, "Le nom doit contenir au moins 3 caractÃ¨res"),
 
   description: z
     .string()
-    .min(10, "La description doit contenir au moins 10 caractères")
+    .min(10, "La description doit contenir au moins 10 caractÃ¨res")
     .optional()
     .or(z.literal("")),
 
-  prix_normal: z.number().int().positive("Le prix normal doit être supérieur à 0"),
-  prix_locaplux: z.number().int().positive("Le prix Locaplux doit être supérieur à 0"),
-  prix_achat: z.number().int().positive("Le prix d'achat doit être supérieur à 0").optional().nullable(),
+  prix_normal: z.preprocess((val) => {
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return undefined;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix doit être supérieur à 0")),
+  prix_locaplux: z.preprocess((val) => {
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return undefined;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix doit être supérieur à 0")),
+  prix_achat: z.preprocess((val) => {
+    if (val === null || val === undefined || val === "") return null;
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return null;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix d'achat doit être supérieur à 0").nullable().optional()),
 
-  stock: z.number().int().min(0, "Le stock ne peut pas être négatif"),
+  stock: z.number().int().min(0, "Le stock ne peut pas Ãªtre nÃ©gatif"),
 
   images: z.array(z.string().url("URL d'image invalide")).min(1, "Au moins une image est requise"),
 
@@ -69,9 +91,31 @@ export const productUpdateSchema = z.object({
   name: z.string().min(3).optional(),
   description: z.string().min(10).optional(),
 
-  prix_normal: z.number().int().positive().optional(),
-  prix_locaplux: z.number().int().positive().optional(),
-  prix_achat: z.number().int().positive().optional().nullable(),
+  prix_normal: z.preprocess((val) => {
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return undefined;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix doit être supérieur à 0")).optional(),
+  prix_locaplux: z.preprocess((val) => {
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return undefined;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix doit être supérieur à 0")).optional(),
+  prix_achat: z.preprocess((val) => {
+    if (val === null || val === undefined || val === "") return null;
+    if (typeof val === "string") {
+      const normalized = val.trim().replace(",", ".");
+      if (normalized === "") return null;
+      return Number(normalized);
+    }
+    return val;
+  }, z.number().finite().positive("Le prix d'achat doit être supérieur à 0").nullable().optional()),
 
   stock: z.number().int().min(0).optional(),
 
