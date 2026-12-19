@@ -1,28 +1,41 @@
 "use client";
 
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 interface PendingProduct {
   id: string;
   name: string;
-  price: number;
-  categoryName?: string;
+  images?: string[];
+  prix_locaplux?: number | null;
+  prix_normal?: number | null;
+  prix_achat?: number | null;
+  category?: {
+    id: string;
+    name?: string | null;
+    name_fr?: string | null;
+  } | null;
   partner?: {
-    name?: string;
-  };
+    id?: string;
+    name?: string | null;
+    email?: string | null;
+  } | null;
 }
 
 export default function PendingProductsPage() {
+  const params = useParams<{ locale?: string }>();
+  const locale = params?.locale || "fr";
+
   const [loading, setLoading] = useState(true);
   const [products, setProducts] = useState<PendingProduct[]>([]);
 
   async function load() {
     setLoading(true);
-    const res = await fetch("/api/admin/products/pending");
+    const res = await fetch("/api/admin/products/pending", { cache: "no-store" });
     const data = await res.json();
 
-    // Toujours un tableau typé
     setProducts(Array.isArray(data) ? data : []);
     setLoading(false);
   }
@@ -84,41 +97,68 @@ export default function PendingProductsPage() {
       <h1 className="text-2xl font-bold">Produits en attente</h1>
 
       <div className="space-y-4">
-        {products.map((p) => (
-          <div
-            key={p.id}
-            className="border p-4 rounded-lg shadow-sm bg-white flex justify-between items-center"
-          >
-            <div>
-              <h2 className="font-semibold">{p.name}</h2>
-              <p className="text-sm text-gray-600">
-                Partenaire : {p.partner?.name || "Inconnu"}
-              </p>
-              <p className="text-sm text-gray-600">
-                Prix : {p.price} €
-              </p>
-              <p className="text-sm text-gray-600">
-                Catégorie : {p.categoryName || "—"}
-              </p>
-            </div>
+        {products.map((p) => {
+          const price = p.prix_locaplux ?? p.prix_normal ?? p.prix_achat;
+          const categoryLabel = p.category?.name_fr || p.category?.name || "—";
+          const imageUrl = p.images?.[0];
 
-            <div className="flex gap-3">
-              <button
-                onClick={() => validate(p.id)}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg"
-              >
-                Valider
-              </button>
+          return (
+            <div
+              key={p.id}
+              className="border p-4 rounded-lg shadow-sm bg-white flex justify-between items-center gap-4"
+            >
+              <div className="flex items-center gap-4">
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt={p.name}
+                    className="w-16 h-16 object-cover rounded border shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded border bg-gray-100 flex items-center justify-center text-xs text-gray-400 shrink-0">
+                    No img
+                  </div>
+                )}
 
-              <button
-                onClick={() => reject(p.id)}
-                className="px-4 py-2 bg-red-600 text-white rounded-lg"
-              >
-                Refuser
-              </button>
+                <div>
+                  <h2 className="font-semibold">{p.name}</h2>
+                  <p className="text-sm text-gray-600">
+                    Partenaire : {p.partner?.name || "Inconnu"}
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    Prix : {price !== null && price !== undefined ? `${price} €` : "—"}
+                  </p>
+                  <p className="text-sm text-gray-600">
+                    Catégorie : {categoryLabel}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 items-center shrink-0">
+                <Link
+                  href={`/${locale}/admin/products/${p.id}`}
+                  className="px-3 py-2 border rounded-lg text-sm hover:bg-gray-50"
+                >
+                  Voir
+                </Link>
+
+                <button
+                  onClick={() => validate(p.id)}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg"
+                >
+                  Valider
+                </button>
+
+                <button
+                  onClick={() => reject(p.id)}
+                  className="px-4 py-2 bg-red-600 text-white rounded-lg"
+                >
+                  Refuser
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

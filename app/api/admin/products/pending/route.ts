@@ -7,7 +7,6 @@ import { authOptions } from "@/lib/auth";
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
 
-  // Vérification admin (sécurisée pour TypeScript strict)
   const role = session?.user?.role;
   if (role !== "admin") {
     return NextResponse.json(
@@ -16,7 +15,6 @@ export async function GET(req: Request) {
     );
   }
 
-  // Produits en attente de validation
   const products = await prisma.product.findMany({
     where: { status: "pending" },
     orderBy: { createdAt: "desc" },
@@ -48,6 +46,7 @@ export async function GET(req: Request) {
         select: {
           id: true,
           name: true,
+          name_fr: true,
         },
       },
     },
