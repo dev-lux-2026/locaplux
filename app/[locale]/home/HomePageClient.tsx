@@ -161,7 +161,6 @@ export default function HomePageClient({
     [featuredProducts]
   );
 
-  // 0 boost -> 3 secours | 1 boost -> 1 boost + 2 secours | 2 boosts -> 2 boosts + 1 secours | 3+ boosts -> tous les boosts
   const productsToShow = useMemo(() => {
     if (featuredLoading) return [];
     if (featuredProducts.length >= 3) {
@@ -335,15 +334,15 @@ export default function HomePageClient({
         <BuyerIntro />
       )}
 
-      {/* 2. VITRINE BOOSTÉE — DÉFILEMENT 1 PAR 1, CADRES HAUT DE GAMME */}
+      {/* 2. VITRINE BOOSTÉE — SANS BOÎTE, GRAND FORMAT AVEC FONDU */}
       <Container>
         {featuredLoading ? (
           <section className="relative w-full mt-2 mb-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[0, 1, 2].map((skeleton) => (
                 <div
                   key={skeleton}
-                  className="aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-200/80 dark:bg-neutral-900 animate-pulse border border-gray-200/80 dark:border-white/10"
+                  className="aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-200/80 dark:bg-neutral-900 animate-pulse"
                 />
               ))}
             </div>
@@ -352,7 +351,7 @@ export default function HomePageClient({
           visibleSlides.length > 0 && (
             <section
               aria-label="Sélection à la une"
-              className="relative w-full mt-2 mb-12 rounded-3xl border border-gray-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0F0F10] p-4 sm:p-6 shadow-sm"
+              className="relative w-full mt-2 mb-12"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={handleMouseLeave}
               onTouchStart={handleTouchStart}
@@ -362,40 +361,19 @@ export default function HomePageClient({
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
             >
-              <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded-full text-xs font-medium bg-neutral-900 text-white dark:bg-white dark:text-black">
                     Sélection à la une
                   </span>
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400 text-black shadow-sm">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400 text-black">
                     Boosté
                   </span>
                 </div>
-
-                {totalSlides > 1 && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={goToPrev}
-                      aria-label="Précédent"
-                      className="h-9 w-9 rounded-full border border-gray-200 dark:border-white/15 flex items-center justify-center text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition"
-                    >
-                      ‹
-                    </button>
-                    <button
-                      type="button"
-                      onClick={goToNext}
-                      aria-label="Suivant"
-                      className="h-9 w-9 rounded-full border border-gray-200 dark:border-white/15 flex items-center justify-center text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition"
-                    >
-                      ›
-                    </button>
-                  </div>
-                )}
               </div>
 
               <div
-                className={`flex md:grid ${gridColsClass} gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 cursor-grab active:cursor-grabbing`}
+                className={`flex md:grid ${gridColsClass} gap-3 sm:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 md:pb-0 cursor-grab active:cursor-grabbing`}
               >
                 {visibleSlides.map(({ product: slide, globalIndex }, idx) => {
                   const slideHref = slide.isDemoFallback
@@ -412,30 +390,33 @@ export default function HomePageClient({
                       key={`${slide.id}-${safeIndex}-${idx}`}
                       href={slideHref}
                       draggable={false}
-                      className="group min-w-[85%] sm:min-w-[62%] md:min-w-0 snap-start rounded-2xl overflow-hidden border border-gray-200/80 dark:border-white/10 bg-neutral-950 flex flex-col shadow-sm hover:shadow-lg transition"
+                      className="group relative min-w-[86%] sm:min-w-[64%] md:min-w-0 snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-950 border border-black/5 dark:border-white/10 shadow-sm hover:shadow-xl transition-all duration-500"
                     >
-                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center p-2 sm:p-3">
-                        <img
-                          src={imgSrc}
-                          alt=""
-                          aria-hidden="true"
-                          draggable={false}
-                          className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-20"
-                        />
-                        <img
-                          src={imgSrc}
-                          alt={slide.name}
-                          draggable={false}
-                          className="relative z-10 max-h-full max-w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                        />
-                      </div>
+                      {/* Fond flouté discret pour épouser les ratios verticaux/carrés */}
+                      <img
+                        src={imgSrc}
+                        alt=""
+                        aria-hidden="true"
+                        draggable={false}
+                        className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35"
+                      />
 
-                      <div className="px-4 py-3 bg-white dark:bg-[#141416] border-t border-gray-100 dark:border-white/5 flex items-baseline justify-between gap-3">
-                        <h2 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white truncate">
+                      {/* Image principale grande taille */}
+                      <img
+                        src={imgSrc}
+                        alt={slide.name}
+                        draggable={false}
+                        className="relative z-10 w-full h-full object-contain p-1 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      />
+
+                      {/* Fondu bas + titre et prix minimalistes */}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                      <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
+                        <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate drop-shadow">
                           {slide.name}
                         </h2>
                         {typeof slide.prix_locaplux === "number" && (
-                          <span className="text-sm font-bold text-gray-900 dark:text-white shrink-0">
+                          <span className="text-sm font-bold shrink-0 drop-shadow">
                             {slide.prix_locaplux} €
                           </span>
                         )}
@@ -446,30 +427,50 @@ export default function HomePageClient({
               </div>
 
               {totalSlides > 1 && (
-                <div className="flex justify-center mt-4 space-x-2">
-                  {productsToShow.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      aria-label={`Slide ${i + 1}`}
-                      onClick={() => setCarouselIndex(i)}
-                      className={`relative h-2 rounded-full overflow-hidden transition-all ${
-                        i === safeIndex
-                          ? "w-7 bg-black dark:bg-white"
-                          : "w-2 bg-gray-300 dark:bg-gray-700"
-                      }`}
-                    >
-                      {i === safeIndex && (
-                        <span
-                          className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
-                          style={{
-                            width: "100%",
-                            animation: isPaused ? "none" : "progressFill 4.5s linear",
-                          }}
-                        />
-                      )}
-                    </button>
-                  ))}
+                <div className="flex items-center justify-center gap-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={goToPrev}
+                    aria-label="Précédent"
+                    className="h-7 w-7 rounded-full border border-neutral-300/80 dark:border-white/15 flex items-center justify-center text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10 transition"
+                  >
+                    ‹
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {productsToShow.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-label={`Slide ${i + 1}`}
+                        onClick={() => setCarouselIndex(i)}
+                        className={`relative h-2 rounded-full overflow-hidden transition-all ${
+                          i === safeIndex
+                            ? "w-7 bg-black dark:bg-white"
+                            : "w-2 bg-gray-300 dark:bg-gray-700"
+                        }`}
+                      >
+                        {i === safeIndex && (
+                          <span
+                            className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
+                            style={{
+                              width: "100%",
+                              animation: isPaused ? "none" : "progressFill 4.5s linear",
+                            }}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={goToNext}
+                    aria-label="Suivant"
+                    className="h-7 w-7 rounded-full border border-neutral-300/80 dark:border-white/15 flex items-center justify-center text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10 transition"
+                  >
+                    ›
+                  </button>
                 </div>
               )}
             </section>
