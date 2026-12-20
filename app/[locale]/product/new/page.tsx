@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react";
 import ImageUploader from "@/components/ImageUploader";
 import { QRCodeCanvas } from "qrcode.react";
 import Toast from "../../../components/Toast";
+import GpsrPresetBar, { type GpsrFormFields } from "@/components/product/GpsrPresetBar";
 
 const BOOST_OFFERS = [
   { duration: 7, price: 29, label: "7 jours" },
@@ -424,6 +425,30 @@ export default function NewProductPage() {
                 Informations d&apos;identification et de sécurité affichées sur la fiche produit selon le règlement européen GPSR.
               </p>
             </div>
+
+            <GpsrPresetBar
+              value={{
+                manufacturerName: product.manufacturerName,
+                manufacturerAddress: product.manufacturerAddress,
+                manufacturerEmail: product.manufacturerEmail,
+                euResponsibleName: product.euResponsibleName,
+                euResponsibleAddress: product.euResponsibleAddress,
+                euResponsibleEmail: product.euResponsibleEmail,
+                safetyWarnings: product.safetyWarnings,
+              }}
+              onChange={(next: GpsrFormFields) =>
+                setProduct((prev) => ({
+                  ...prev,
+                  manufacturerName: next.manufacturerName,
+                  manufacturerAddress: next.manufacturerAddress,
+                  manufacturerEmail: next.manufacturerEmail,
+                  euResponsibleName: next.euResponsibleName,
+                  euResponsibleAddress: next.euResponsibleAddress,
+                  euResponsibleEmail: next.euResponsibleEmail,
+                  safetyWarnings: next.safetyWarnings,
+                }))
+              }
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>

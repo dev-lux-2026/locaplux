@@ -31,6 +31,12 @@ async function generateUniqueSlug(base: string) {
   return slug;
 }
 
+function cleanOptional(val: string | null | undefined): string | null {
+  if (typeof val !== "string") return null;
+  const trimmed = val.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export async function POST(req: Request) {
   const ip = req.headers.get("x-forwarded-for") || "unknown";
 
@@ -114,6 +120,15 @@ export async function POST(req: Request) {
       condition: "new",
       damage_type: data.damage_type,
       damage_description: data.damage_description || null,
+
+      ean: cleanOptional(data.ean),
+      manufacturerName: cleanOptional(data.manufacturerName),
+      manufacturerAddress: cleanOptional(data.manufacturerAddress),
+      manufacturerEmail: cleanOptional(data.manufacturerEmail),
+      euResponsibleName: cleanOptional(data.euResponsibleName),
+      euResponsibleAddress: cleanOptional(data.euResponsibleAddress),
+      euResponsibleEmail: cleanOptional(data.euResponsibleEmail),
+      safetyWarnings: cleanOptional(data.safetyWarnings),
 
       categoryId: finalCategoryId,
 

@@ -109,6 +109,7 @@ model User {
   dac7LastReminderAt         DateTime?                  @db.Timestamptz(6)
   productReports             ProductReport[]            @relation("ProductReportReporter")
   withdrawalRequests         WithdrawalRequest[]        @relation("WithdrawalBuyer")
+  gpsrPresets                PartnerManufacturerPreset[]
 
   @@schema("public")
 }
@@ -1120,6 +1121,27 @@ model WithdrawalRequest {
 
   @@index([orderId])
   @@index([createdAt])
+  @@schema("public")
+}
+
+model PartnerManufacturerPreset {
+  id                   String   @id @default(cuid())
+  partnerId            String
+  label                String
+  manufacturerName     String
+  manufacturerAddress  String   @default("")
+  manufacturerEmail    String   @default("")
+  euResponsibleName    String   @default("")
+  euResponsibleAddress String   @default("")
+  euResponsibleEmail   String?
+  safetyWarnings       String?
+  isDefault            Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  partner User @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+
+  @@index([partnerId])
   @@schema("public")
 }
 

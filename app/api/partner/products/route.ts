@@ -6,6 +6,12 @@ import prisma from "@/lib/prisma";
 
 import { productCreateSchema } from "@/lib/validation/products";
 
+function cleanOptional(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -148,9 +154,9 @@ export async function POST(req: Request) {
           connect: { id: partnerId },
         },
 
-        name,
+        name: name.trim(),
         slug,
-        description: description || null,
+        description: cleanOptional(description),
 
         prix_normal,
         prix_locaplux,
@@ -160,23 +166,23 @@ export async function POST(req: Request) {
         images,
 
         condition: condition ? condition : "new",
-        reason: reason || null,
-        reference: reference || null,
-        dimensions: dimensions || null,
-        materials: materials || null,
-        brand: brand || null,
+        reason: cleanOptional(reason),
+        reference: cleanOptional(reference),
+        dimensions: cleanOptional(dimensions),
+        materials: cleanOptional(materials),
+        brand: cleanOptional(brand),
 
-        ean: ean || null,
-        manufacturerName: manufacturerName || null,
-        manufacturerAddress: manufacturerAddress || null,
-        manufacturerEmail: manufacturerEmail || null,
-        euResponsibleName: euResponsibleName || null,
-        euResponsibleAddress: euResponsibleAddress || null,
-        euResponsibleEmail: euResponsibleEmail || null,
-        safetyWarnings: safetyWarnings || null,
+        ean: cleanOptional(ean),
+        manufacturerName: cleanOptional(manufacturerName),
+        manufacturerAddress: cleanOptional(manufacturerAddress),
+        manufacturerEmail: cleanOptional(manufacturerEmail),
+        euResponsibleName: cleanOptional(euResponsibleName),
+        euResponsibleAddress: cleanOptional(euResponsibleAddress),
+        euResponsibleEmail: cleanOptional(euResponsibleEmail),
+        safetyWarnings: cleanOptional(safetyWarnings),
 
         damage_type,
-        damage_description: damage_description || null,
+        damage_description: cleanOptional(damage_description),
 
         ...(categoryId
           ? { category: { connect: { id: categoryId } } }
