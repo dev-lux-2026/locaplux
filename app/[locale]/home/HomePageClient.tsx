@@ -82,6 +82,8 @@ function getProductImage(
   return fallbackImage || FALLBACK_SLIDE_IMAGES[index % FALLBACK_SLIDE_IMAGES.length];
 }
 
+const CARDS_PER_PAGE = 3;
+
 export default function HomePageClient({
   onboardingIncomplete,
 }: {
@@ -172,6 +174,33 @@ export default function HomePageClient({
     ];
   }, [featuredLoading, featuredProducts]);
 
+  const totalPages = useMemo(
+    () => Math.max(1, Math.ceil(productsToShow.length / CARDS_PER_PAGE)),
+    [productsToShow.length]
+  );
+
+  const safePageIndex = totalPages > 0 ? carouselIndex % totalPages : 0;
+
+  const visibleSlides = useMemo(() => {
+    if (productsToShow.length === 0) return [];
+    const startIndex = safePageIndex * CARDS_PER_PAGE;
+    const chunk = productsToShow.slice(startIndex, startIndex + CARDS_PER_PAGE);
+
+    if (productsToShow.length > CARDS_PER_PAGE && chunk.length < CARDS_PER_PAGE) {
+      const needed = CARDS_PER_PAGE - chunk.length;
+      return [...chunk, ...productsToShow.slice(0, needed)];
+    }
+
+    return chunk;
+  }, [productsToShow, safePageIndex]);
+
+  const gridColsClass =
+    visibleSlides.length === 2
+      ? "md:grid-cols-2"
+      : visibleSlides.length >= 4
+        ? "md:grid-cols-2 lg:grid-cols-4"
+        : "md:grid-cols-3";
+
   const partnersToShow =
     featuredPartners.length > 0 ? featuredPartners : demoFeaturedPartners;
 
@@ -206,20 +235,22 @@ export default function HomePageClient({
   const currentXRef = useRef(0);
 
   useEffect(() => {
-    if (isPaused || isDraggingRef.current || productsToShow.length === 0) return;
+    if (isPaused || isDraggingRef.current || productsToShow.length === 0 || totalPages <= 1) {
+      return;
+    }
 
     const interval = setInterval(() => {
-      setCarouselIndex((prev) => (prev + 1) % productsToShow.length);
+      setCarouselIndex((prev) => (prev + 1) % totalPages);
     }, 4500);
 
     return () => clearInterval(interval);
-  }, [isPaused, productsToShow.length]);
+  }, [isPaused, productsToShow.length, totalPages]);
 
   useEffect(() => {
-    if (carouselIndex >= productsToShow.length) {
+    if (carouselIndex >= totalPages) {
       setCarouselIndex(0);
     }
-  }, [carouselIndex, productsToShow.length]);
+  }, [carouselIndex, totalPages]);
 
   useEffect(() => {
     if (featuredProducts.length > 0) {
@@ -228,15 +259,13 @@ export default function HomePageClient({
   }, [featuredProducts.length]);
 
   const goToNext = () => {
-    if (productsToShow.length === 0) return;
-    setCarouselIndex((prev) => (prev + 1) % productsToShow.length);
+    if (productsToShow.length === 0 || totalPages <= 1) return;
+    setCarouselIndex((prev) => (prev + 1) % totalPages);
   };
 
   const goToPrev = () => {
-    if (productsToShow.length === 0) return;
-    setCarouselIndex((prev) =>
-      prev === 0 ? productsToShow.length - 1 : prev - 1
-    );
+    if (productsToShow.length === 0 || totalPages <= 1) return;
+    setCarouselIndex((prev) => (prev === 0 ? totalPages - 1 : prev - 1));
   };
 
   const handleStart = (clientX: number) => {
@@ -290,12 +319,6 @@ export default function HomePageClient({
 
   if (status === "loading") return null;
 
-  const currentSlide = productsToShow[carouselIndex] || productsToShow[0];
-  const currentSlideIsBoosted = currentSlide ? boostedIds.has(currentSlide.id) : false;
-  const currentSlideHref = currentSlide?.isDemoFallback
-    ? `/${locale}/search`
-    : `/${locale}/product/${currentSlide?.id}`;
-
   return (
     <div className="min-h-screen bg-white dark:bg-[#0B0B0C] text-gray-900 dark:text-[#D1D1D6] transition-colors scroll-smooth">
       {onboardingIncomplete && (
@@ -317,18 +340,27 @@ export default function HomePageClient({
         <BuyerIntro />
       )}
 
-      {/* 2. GRANDE VITRINE PHOTO IMMÉDIATE */}
+      {/* 2. VITRINE BOOSTÉE MULTI-CADRES (3 GRANDS CADRES CÔTE À CÔTE + ROTATION AUTO) */}
       <Container>
         {featuredLoading ? (
           <section className="relative w-full mt-2 mb-12">
-            <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-900 animate-pulse border border-gray-200/80 dark:border-white/10" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {[0, 1, 2].map((skeleton) => (
+                <div
+                  key={skeleton}
+                  className="aspect-[4/5] rounded-2xl overflow-hidden shadow-sm bg-neutral-200/80 dark:bg-neutral-900 animate-pulse border border-gray-200/80 dark:border-white/10"
+                />
+              ))}
+            </div>
           </section>
         ) : (
-          currentSlide && (
+          visibleSlides.length > 0 && (
             <section
-              className="relative w-full mt-2 mb-12"
+              aria-label="Sélection à la une"
+              className="relative w-full mt-2 mb-12 rounded-3xl border border-gray-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0F0F10] p-4 sm:p-6 shadow-sm"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={() => {
+                handleMouseLeave();
                 if (!isDraggingRef.current) setIsPaused(false);
               }}
               onTouchStart={handleTouchStart}
@@ -338,103 +370,138 @@ export default function HomePageClient({
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUp}
             >
-              <div className="relative h-[270px] sm:h-[360px] md:h-[430px] rounded-2xl overflow-hidden shadow-lg bg-neutral-950 cursor-grab active:cursor-grabbing border border-gray-200/80 dark:border-white/10">
-                <Link
-                  href={currentSlideHref}
-                  className="block w-full h-full"
-                >
-                  <img
-                    src={getProductImage(
-                      currentSlide,
-                      carouselIndex,
-                      FALLBACK_SLIDE_IMAGES[carouselIndex % FALLBACK_SLIDE_IMAGES.length]
-                    )}
-                    alt={currentSlide.name}
-                    className="w-full h-full object-cover transition-all duration-700 ease-in-out scale-[1.01]"
-                  />
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2">
+                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-neutral-900 text-white dark:bg-white dark:text-black">
+                    Sélection à la une
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400 text-black shadow-sm">
+                    Boosté
+                  </span>
+                </div>
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-
-                  <div className="absolute top-4 left-4 flex items-center gap-2">
-                    <span className="px-3 py-1 rounded-full text-[11px] font-medium bg-black/60 text-white backdrop-blur-md border border-white/15">
-                      Sélection à la une
-                    </span>
-                    {currentSlideIsBoosted && (
-                      <span className="px-3 py-1 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
-                        Boosté
-                      </span>
-                    )}
+                {totalPages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={goToPrev}
+                      aria-label="Page précédente"
+                      className="h-9 w-9 rounded-full border border-gray-200 dark:border-white/15 flex items-center justify-center text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={goToNext}
+                      aria-label="Page suivante"
+                      className="h-9 w-9 rounded-full border border-gray-200 dark:border-white/15 flex items-center justify-center text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition"
+                    >
+                      ›
+                    </button>
                   </div>
-
-                  <div className="absolute bottom-5 left-5 right-5 sm:bottom-7 sm:left-7 sm:right-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 text-white">
-                    <div>
-                      <h2 className="text-xl sm:text-3xl font-semibold drop-shadow">
-                        {currentSlide.name}
-                      </h2>
-                      {currentSlide.description && (
-                        <p className="text-xs sm:text-sm text-neutral-200 mt-1 max-w-xl line-clamp-1">
-                          {currentSlide.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-3 self-start sm:self-auto">
-                      {typeof currentSlide.prix_locaplux === "number" && (
-                        <span className="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-sm shadow">
-                          {currentSlide.prix_locaplux} €
-                        </span>
-                      )}
-                      <span className="px-4 py-1.5 rounded-full bg-black/65 text-white text-xs sm:text-sm font-medium border border-white/20 backdrop-blur-md">
-                        Découvrir →
-                      </span>
-                    </div>
-                  </div>
-                </Link>
+                )}
               </div>
 
-              <div className="flex justify-center mt-3.5 space-x-2.5">
-                {productsToShow.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    aria-label={`Slide ${i + 1}`}
-                    onClick={() => setCarouselIndex(i)}
-                    className={`relative h-2 rounded-full overflow-hidden transition-all ${
-                      i === carouselIndex
-                        ? "w-8 bg-black dark:bg-white"
-                        : "w-2 bg-gray-300 dark:bg-gray-700"
-                    }`}
-                  >
-                    {i === carouselIndex && (
-                      <span
-                        className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
-                        style={{
-                          width: "100%",
-                          animation: isPaused ? "none" : "progressFill 4.5s linear",
-                        }}
-                      />
-                    )}
-                  </button>
-                ))}
+              <div
+                className={`flex md:grid ${gridColsClass} gap-4 sm:gap-5 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-2 md:pb-0 cursor-grab active:cursor-grabbing`}
+              >
+                {visibleSlides.map((slide, idx) => {
+                  const globalIndex = safePageIndex * CARDS_PER_PAGE + idx;
+                  const slideIsBoosted = boostedIds.has(slide.id);
+                  const slideHref = slide.isDemoFallback
+                    ? `/${locale}/search`
+                    : `/${locale}/product/${slide.id}`;
+                  const imgSrc = getProductImage(
+                    slide,
+                    globalIndex,
+                    FALLBACK_SLIDE_IMAGES[globalIndex % FALLBACK_SLIDE_IMAGES.length]
+                  );
+
+                  return (
+                    <Link
+                      key={`${slide.id}-${safePageIndex}-${idx}`}
+                      href={slideHref}
+                      draggable={false}
+                      className="group min-w-[85%] sm:min-w-[62%] md:min-w-0 snap-start rounded-2xl overflow-hidden border border-gray-200/80 dark:border-white/10 bg-neutral-50 dark:bg-neutral-950 flex flex-col shadow-sm hover:shadow-md transition"
+                    >
+                      <div className="relative aspect-[4/5] w-full overflow-hidden bg-neutral-100 dark:bg-neutral-900 flex items-center justify-center p-4 sm:p-5">
+                        <img
+                          src={imgSrc}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-110 opacity-20"
+                        />
+                        <img
+                          src={imgSrc}
+                          alt={slide.name}
+                          draggable={false}
+                          className="relative z-10 max-h-full max-w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                        {slideIsBoosted && (
+                          <span className="absolute top-3 left-3 z-20 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
+                            Boosté
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-4 bg-white dark:bg-[#141416] border-t border-gray-100 dark:border-white/5 flex flex-col gap-2 flex-1 justify-between">
+                        <div>
+                          <h2 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-white line-clamp-1">
+                            {slide.name}
+                          </h2>
+                          {slide.description && (
+                            <p className="text-xs text-gray-500 dark:text-neutral-400 mt-0.5 line-clamp-1">
+                              {slide.description}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          {typeof slide.prix_locaplux === "number" ? (
+                            <span className="text-sm font-bold text-gray-900 dark:text-white">
+                              {slide.prix_locaplux} €
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          <span className="text-xs font-medium text-gray-700 dark:text-neutral-200 group-hover:translate-x-0.5 transition-transform">
+                            Découvrir →
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
 
-              <button
-                type="button"
-                onClick={goToPrev}
-                aria-label="Slide précédent"
-                className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 left-4 z-20"
-              >
-                ‹
-              </button>
-
-              <button
-                type="button"
-                onClick={goToNext}
-                aria-label="Slide suivant"
-                className="hidden md:flex items-center justify-center w-10 h-10 rounded-full bg-black/45 hover:bg-black/75 text-white backdrop-blur-md transition absolute top-1/2 -translate-y-1/2 right-4 z-20"
-              >
-                ›
-              </button>
+              {totalPages > 1 && (
+                <div className="flex justify-center mt-4 space-x-2.5">
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      aria-label={`Page ${i + 1}`}
+                      onClick={() => setCarouselIndex(i)}
+                      className={`relative h-2 rounded-full overflow-hidden transition-all ${
+                        i === safePageIndex
+                          ? "w-8 bg-black dark:bg-white"
+                          : "w-2 bg-gray-300 dark:bg-gray-700"
+                      }`}
+                    >
+                      {i === safePageIndex && (
+                        <span
+                          className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
+                          style={{
+                            width: "100%",
+                            animation: isPaused ? "none" : "progressFill 4.5s linear",
+                          }}
+                        />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
           )
         )}
