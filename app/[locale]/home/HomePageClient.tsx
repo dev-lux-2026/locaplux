@@ -174,10 +174,10 @@ export default function HomePageClient({
   }, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
-  const shouldScroll = totalSlides > CARDS_PER_PAGE;
+  // Défilement actif dès qu'il y a strictement plus de 3 produits boostés (hors démo)
+  const shouldScroll = featuredProducts.length > CARDS_PER_PAGE;
   const safeIndex = totalSlides > 0 ? carouselIndex % totalSlides : 0;
 
-  // Si <= 3 photos : fixe. Si > 3 photos : fenêtre glissante 1 par 1.
   const visibleSlides = useMemo(() => {
     if (totalSlides === 0) return [];
     if (!shouldScroll) {
@@ -236,11 +236,11 @@ export default function HomePageClient({
   const currentXRef = useRef(0);
 
   useEffect(() => {
-    if (!shouldScroll || isPaused || isDraggingRef.current) return;
+    if (!shouldScroll || isPaused || isDraggingRef.current || totalSlides <= 1) return;
 
     const interval = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % totalSlides);
-    }, 4500);
+    }, 3600);
 
     return () => clearInterval(interval);
   }, [shouldScroll, isPaused, totalSlides]);
@@ -251,19 +251,13 @@ export default function HomePageClient({
     }
   }, [carouselIndex, totalSlides]);
 
-  useEffect(() => {
-    if (featuredProducts.length > 0) {
-      setCarouselIndex(0);
-    }
-  }, [featuredProducts.length]);
-
   const goToNext = () => {
-    if (!shouldScroll) return;
+    if (!shouldScroll || totalSlides <= 1) return;
     setCarouselIndex((prev) => (prev + 1) % totalSlides);
   };
 
   const goToPrev = () => {
-    if (!shouldScroll) return;
+    if (!shouldScroll || totalSlides <= 1) return;
     setCarouselIndex((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
   };
 
@@ -401,7 +395,6 @@ export default function HomePageClient({
                       draggable={false}
                       className="group relative min-w-[86%] sm:min-w-[64%] md:min-w-0 snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141417] border border-neutral-200/70 dark:border-white/10 shadow-sm hover:shadow-xl transition-all duration-700 ease-in-out"
                     >
-                      {/* Fond flouté doux pour épouser les ratios sans bord noir */}
                       <img
                         src={imgSrc}
                         alt=""
@@ -410,15 +403,13 @@ export default function HomePageClient({
                         className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35 transition-opacity duration-700"
                       />
 
-                      {/* Image légèrement agrandie pour éliminer les marges */}
                       <img
                         src={imgSrc}
                         alt={slide.name}
                         draggable={false}
-                        className="relative z-10 w-full h-full object-cover scale-[1.02] transition-all duration-700 ease-in-out group-hover:scale-[1.05]"
+                        className="relative z-10 w-full h-full object-contain p-2 transition-all duration-700 ease-in-out group-hover:scale-[1.04]"
                       />
 
-                      {/* Fondu bas + titre et prix minimalistes */}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate drop-shadow">
@@ -464,7 +455,7 @@ export default function HomePageClient({
                             className="absolute left-0 top-0 h-full bg-white/80 dark:bg-black/70"
                             style={{
                               width: "100%",
-                              animation: isPaused ? "none" : "progressFill 4.5s linear",
+                              animation: isPaused ? "none" : "progressFill 3.6s linear",
                             }}
                           />
                         )}
@@ -486,7 +477,7 @@ export default function HomePageClient({
           )
         )}
 
-        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES (STATIQUE SI PEU NOMBREUX, RUBAN INFINI DÈS 7+) */}
+        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES */}
         <section className="mb-12">
           <div className="flex items-center justify-between mb-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -636,11 +627,11 @@ export default function HomePageClient({
                 "
               >
                 <div>
-                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
+                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-square">
                     <img
                       src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
-                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300"
                     />
                     {isLastPiece ? (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
@@ -709,11 +700,11 @@ export default function HomePageClient({
                 "
               >
                 <div>
-                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-[4/3]">
+                  <div className="relative mb-3 overflow-hidden rounded-xl bg-gray-100 dark:bg-[#1F1F22] aspect-square">
                     <img
                       src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
-                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300"
                     />
                     {isLastPiece ? (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
@@ -785,7 +776,7 @@ export default function HomePageClient({
         </section>
       </Container>
 
-      {/* 8. ENCART PARTENAIRES PROFESSIONNELS (CIBLE DE #espace-partenaire) */}
+      {/* 8. ENCART PARTENAIRES PROFESSIONNELS */}
       <Container>
         <section
           id="espace-partenaire"
