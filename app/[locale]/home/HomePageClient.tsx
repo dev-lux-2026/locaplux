@@ -106,6 +106,7 @@ export default function HomePageClient({
   const [featuredLoading, setFeaturedLoading] = useState(true);
   const [featuredPartners, setFeaturedPartners] = useState<Partner[]>([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
+  const [landscapeMap, setLandscapeMap] = useState<Record<string, boolean>>({});
 
   const demoFeaturedPartners: Partner[] = [
     {
@@ -174,7 +175,7 @@ export default function HomePageClient({
   }, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
-  // Défilement actif dès qu'il y a strictement plus de 3 produits boostés (hors démo)
+  // Défilement actif uniquement si > 3 produits boostés réels
   const shouldScroll = featuredProducts.length > CARDS_PER_PAGE;
   const safeIndex = totalSlides > 0 ? carouselIndex % totalSlides : 0;
 
@@ -231,12 +232,13 @@ export default function HomePageClient({
     });
   }, [popularProducts, featuredProducts, boostedIds]);
 
-  const isDraggingRef = useRef(false);
+  const draggedRef = useRef(false);
   const startXRef = useRef(0);
   const currentXRef = useRef(0);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!shouldScroll || isPaused || isDraggingRef.current || totalSlides <= 1) return;
+    if (!shouldScroll || isPaused || totalSlides <= 1) return;
 
     const interval = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % totalSlides);
@@ -261,55 +263,48 @@ export default function HomePageClient({
     setCarouselIndex((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
   };
 
-  const handleStart = (clientX: number) => {
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!shouldScroll) return;
-    isDraggingRef.current = true;
-    startXRef.current = clientX;
-    currentXRef.current = clientX;
+    draggedRef.current = false;
+    startXRef.current = e.clientX;
+    currentXRef.current = e.clientX;
     setIsPaused(true);
   };
 
-  const handleMove = (clientX: number) => {
-    if (!isDraggingRef.current) return;
-    currentXRef.current = clientX;
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!shouldScroll || startXRef.current === 0) return;
+    currentXRef.current = e.clientX;
+    if (Math.abs(currentXRef.current - startXRef.current) > 8) {
+      draggedRef.current = true;
+    }
   };
 
-  const handleEnd = () => {
-    if (!isDraggingRef.current) return;
+  const handleMouseUp = () => {
+    if (!shouldScroll || startXRef.current === 0) return;
     const delta = currentXRef.current - startXRef.current;
-    const threshold = 50;
-
-    if (delta > threshold) goToPrev();
-    else if (delta < -threshold) goToNext();
-
-    isDraggingRef.current = false;
+    if (delta > 50) goToPrev();
+    else if (delta < -50) goToNext();
+    startXRef.current = 0;
+    currentXRef.current = 0;
     setIsPaused(false);
   };
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    handleStart(e.touches[0].clientX);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    handleMove(e.touches[0].clientX);
-  };
-
-  const handleTouchEnd = () => handleEnd();
-
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    handleStart(e.clientX);
-  };
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!isDraggingRef.current) return;
-    handleMove(e.clientX);
-  };
-
-  const handleMouseUp = () => handleEnd();
 
   const handleMouseLeave = () => {
-    if (isDraggingRef.current) handleEnd();
+    startXRef.current = 0;
+    currentXRef.current = 0;
     setIsPaused(false);
+  };
+
+  const handleImageLoad = (
+    key: string,
+    e: React.SyntheticEvent<HTMLImageElement>
+  ) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const isLandscape = naturalWidth / naturalHeight > 1.25;
+    setLandscapeMap((prev) =>
+      prev[key] === isLandscape ? prev : { ...prev, [key]: isLandscape }
+    );
   };
 
   if (status === "loading") return null;
@@ -335,7 +330,7 @@ export default function HomePageClient({
         <BuyerIntro />
       )}
 
-      {/* 2. VITRINE BOOSTÉE — SANS BORD NOIR, GRAND FORMAT AVEC FONDU */}
+      {/* 2. VITRINE BOOSTÉE — PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
       <Container>
         {featuredLoading ? (
           <section className="relative w-full mt-2 mb-12">
@@ -355,12 +350,8 @@ export default function HomePageClient({
               className="relative w-full mt-2 mb-12"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={handleMouseLeave}
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
+              onTouchStart={() => setIsPaused(true)}
+              onTouchEnd={() => setIsPaused(false)}
             >
               <div className="flex items-center justify-between gap-3 mb-3">
                 <div className="flex items-center gap-2">
@@ -373,46 +364,48 @@ export default function HomePageClient({
                 </div>
               </div>
 
+              {/* Mobile : défilement tactile natif fluide */}
               <div
-                className={`flex md:grid ${gridColsClass} gap-3 sm:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 md:pb-0 ${
-                  shouldScroll ? "cursor-grab active:cursor-grabbing" : ""
-                }`}
+                ref={mobileTrackRef}
+                className="flex md:hidden gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [-webkit-overflow-scrolling:touch]"
               >
-                {visibleSlides.map(({ product: slide, globalIndex }, idx) => {
+                {productsToShow.map((slide, idx) => {
                   const slideHref = slide.isDemoFallback
                     ? `/${locale}/search`
                     : `/${locale}/product/${slide.id}`;
                   const imgSrc = getProductImage(
                     slide,
-                    globalIndex,
-                    FALLBACK_SLIDE_IMAGES[globalIndex % FALLBACK_SLIDE_IMAGES.length]
+                    idx,
+                    FALLBACK_SLIDE_IMAGES[idx % FALLBACK_SLIDE_IMAGES.length]
                   );
+                  const imgKey = `${slide.id}-${idx}`;
+                  const isLandscape = Boolean(landscapeMap[imgKey]);
 
                   return (
                     <Link
-                      key={shouldScroll ? `${slide.id}-${safeIndex}-${idx}` : slide.id}
+                      key={imgKey}
                       href={slideHref}
-                      draggable={false}
-                      className="group relative min-w-[86%] sm:min-w-[64%] md:min-w-0 snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141417] border border-neutral-200/70 dark:border-white/10 shadow-sm hover:shadow-xl transition-all duration-700 ease-in-out"
+                      className="group relative shrink-0 w-[86%] sm:w-[68%] snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141417] shadow-md"
                     >
-                      <img
-                        src={imgSrc}
-                        alt=""
-                        aria-hidden="true"
-                        draggable={false}
-                        className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35 transition-opacity duration-700"
-                      />
-
+                      {isLandscape && (
+                        <img
+                          src={imgSrc}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-45"
+                        />
+                      )}
                       <img
                         src={imgSrc}
                         alt={slide.name}
-                        draggable={false}
-                        className="relative z-10 w-full h-full object-contain p-2 transition-all duration-700 ease-in-out group-hover:scale-[1.04]"
+                        onLoad={(e) => handleImageLoad(imgKey, e)}
+                        className={`relative z-10 w-full h-full ${
+                          isLandscape ? "object-contain" : "object-cover object-center"
+                        }`}
                       />
-
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
-                        <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate drop-shadow">
+                        <h2 className="text-base font-semibold tracking-tight truncate drop-shadow">
                           {slide.name}
                         </h2>
                         {typeof slide.prix_locaplux === "number" && (
@@ -426,8 +419,78 @@ export default function HomePageClient({
                 })}
               </div>
 
+              {/* Desktop : grille 3 cadres sans bordure, transition fluide 1 par 1 */}
+              <div
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                className={`hidden md:grid ${gridColsClass} gap-4 ${
+                  shouldScroll ? "cursor-grab active:cursor-grabbing select-none" : ""
+                }`}
+              >
+                {visibleSlides.map(({ product: slide, globalIndex }, idx) => {
+                  const slideHref = slide.isDemoFallback
+                    ? `/${locale}/search`
+                    : `/${locale}/product/${slide.id}`;
+                  const imgSrc = getProductImage(
+                    slide,
+                    globalIndex,
+                    FALLBACK_SLIDE_IMAGES[globalIndex % FALLBACK_SLIDE_IMAGES.length]
+                  );
+                  const imgKey = `${slide.id}-${globalIndex}`;
+                  const isLandscape = Boolean(landscapeMap[imgKey]);
+
+                  return (
+                    <Link
+                      key={shouldScroll ? `${slide.id}-${safeIndex}-${idx}` : slide.id}
+                      href={slideHref}
+                      draggable={false}
+                      onClick={(e) => {
+                        if (draggedRef.current) {
+                          e.preventDefault();
+                          draggedRef.current = false;
+                        }
+                      }}
+                      className="group relative aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141417] shadow-md hover:shadow-xl transition-all duration-700 ease-out"
+                    >
+                      {isLandscape && (
+                        <img
+                          src={imgSrc}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-45"
+                        />
+                      )}
+
+                      <img
+                        src={imgSrc}
+                        alt={slide.name}
+                        draggable={false}
+                        onLoad={(e) => handleImageLoad(imgKey, e)}
+                        className={`relative z-10 w-full h-full transition-transform duration-700 ease-out group-hover:scale-105 ${
+                          isLandscape ? "object-contain" : "object-cover object-center"
+                        }`}
+                      />
+
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
+                      <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 flex items-baseline justify-between gap-3 text-white">
+                        <h2 className="text-base lg:text-lg font-semibold tracking-tight truncate drop-shadow">
+                          {slide.name}
+                        </h2>
+                        {typeof slide.prix_locaplux === "number" && (
+                          <span className="text-sm lg:text-base font-bold shrink-0 drop-shadow">
+                            {slide.prix_locaplux} €
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+
               {shouldScroll && (
-                <div className="flex items-center justify-center gap-3 mt-4">
+                <div className="hidden md:flex items-center justify-center gap-3 mt-4">
                   <button
                     type="button"
                     onClick={goToPrev}
