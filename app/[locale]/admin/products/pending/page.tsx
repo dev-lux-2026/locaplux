@@ -21,8 +21,32 @@ interface PendingProduct {
   partner?: {
     id?: string;
     name?: string | null;
+    firstName?: string | null;
+    lastName?: string | null;
+    publicName?: string | null;
+    company?: string | null;
     email?: string | null;
   } | null;
+}
+
+function getPartnerDisplayName(p: PendingProduct): string {
+  const partner = p.partner;
+  if (!partner) return p.partnerCompany || "Inconnu";
+
+  const fullName = [partner.firstName, partner.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
+  return (
+    partner.publicName ||
+    partner.company ||
+    p.partnerCompany ||
+    partner.name ||
+    fullName ||
+    partner.email ||
+    "Inconnu"
+  );
 }
 
 export default function PendingProductsPage() {
@@ -102,11 +126,7 @@ export default function PendingProductsPage() {
           const price = p.prix_locaplux ?? p.prix_normal ?? p.prix_achat;
           const categoryLabel = p.category?.name_fr || p.category?.name || "—";
           const imageUrl = p.images?.[0];
-          const partnerLabel =
-            p.partnerCompany ||
-            p.partner?.name ||
-            p.partner?.email ||
-            "Inconnu";
+          const partnerLabel = getPartnerDisplayName(p);
 
           return (
             <div

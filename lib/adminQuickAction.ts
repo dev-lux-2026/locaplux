@@ -29,7 +29,7 @@ export const ADMIN_QUICK_ACTION_OPTIONS: Record<
     path: "/admin",
   },
   pending_products: {
-    label: "Produits en attente",
+    label: "Produits à valider",
     path: "/admin/products/pending",
   },
   accounting: {
