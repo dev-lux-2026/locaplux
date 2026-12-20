@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Container from "@/components/Container";
@@ -88,7 +88,7 @@ export default function PartnerQuestionsPage() {
               <div className="flex items-center gap-4">
                 <img
                   src={q.product.images?.[0] || "/placeholder.jpg"}
-                  className="w-20 h-20 rounded-lg object-cover"
+                  className="w-20 h-20 rounded-lg object-contain"
                 />
                 <div>
                   <p className="font-semibold text-lg">{q.product.name}</p>

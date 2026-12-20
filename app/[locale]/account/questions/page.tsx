@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -116,7 +116,7 @@ export default function AccountQuestionsPage() {
                         <img
                           src={firstImage}
                           alt={q.product.name}
-                          className="w-20 h-20 rounded-xl object-cover shrink-0 border border-gray-200 dark:border-white/10"
+                          className="w-20 h-20 rounded-xl object-contain shrink-0 border border-gray-200 dark:border-white/10"
                         />
                       )}
                       <div className="min-w-0 space-y-1">

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -171,7 +171,7 @@ export default function PublicPartnerPage() {
           <img
             src={partner.bannerUrl}
             alt={`Bannière de ${displayName}`}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-r from-gray-200 to-gray-300 dark:from-[#141416] dark:to-[#1F1F22] flex items-center justify-center">
@@ -190,7 +190,7 @@ export default function PublicPartnerPage() {
               <img
                 src={partner.avatar}
                 alt={displayName}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-xs text-gray-400 dark:text-gray-500">

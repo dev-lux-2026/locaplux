@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -90,7 +90,7 @@ export default function WishlistPage() {
               <img
                 src={product.imageUrl}
                 alt={product.name}
-                className="w-full h-48 object-cover rounded-lg border border-neutral-200 dark:border-neutral-800"
+                className="w-full h-48 object-contain rounded-lg border border-neutral-200 dark:border-neutral-800"
               />
             </Link>
 
@@ -135,3 +135,4 @@ export default function WishlistPage() {
     </div>
   );
 }
+

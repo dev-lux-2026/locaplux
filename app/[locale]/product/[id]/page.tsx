@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -392,7 +392,7 @@ export default function ProductPage({
                 transformOrigin: origin,
                 transform: zoomed ? "scale(2.2)" : "scale(1)",
               }}
-              className="w-full h-full object-cover transition-transform duration-150 ease-out"
+              className="w-full h-full object-contain transition-transform duration-150 ease-out"
             />
           </div>
 
@@ -412,7 +412,7 @@ export default function ProductPage({
                   <img
                     src={img}
                     alt={`${product.name} ${i + 1}`}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 </button>
               ))}
@@ -1019,7 +1019,7 @@ export default function ProductPage({
                 <img
                   src={p.images?.[0] || "/placeholder.jpg"}
                   alt={p.name}
-                  className="w-full h-40 object-cover rounded-lg mb-3"
+                  className="w-full h-40 object-contain rounded-lg mb-3"
                 />
 
                 <p className="font-semibold text-black dark:text-white text-sm">

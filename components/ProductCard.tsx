@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 
 export default function ProductCard({ product }: any) {
   return (
@@ -19,7 +19,7 @@ export default function ProductCard({ product }: any) {
       <img
         src={product.images?.[0]}
         alt={product.name}
-        className="w-full h-48 object-cover"
+        className="w-full h-48 object-contain"
       />
 
       <div className="p-4">
@@ -47,3 +47,4 @@ export default function ProductCard({ product }: any) {
     </div>
   );
 }
+

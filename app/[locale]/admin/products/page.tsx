@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -81,7 +81,7 @@ export default function AdminProductsPage() {
                       <img
                         src={product.images[0]}
                         alt={product.name}
-                        className="w-16 h-16 object-cover rounded"
+                        className="w-16 h-16 object-contain rounded"
                       />
                     ) : (
                       <div className="w-16 h-16 bg-gray-200 rounded" />

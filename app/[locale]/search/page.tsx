@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -280,7 +280,7 @@ function SearchContent() {
                   <img
                     src={cat.image || "/placeholder.jpg"}
                     alt={cat.name}
-                    className="w-6 h-6 rounded-full object-cover bg-gray-100"
+                    className="w-6 h-6 rounded-full object-contain bg-gray-100"
                   />
                   <span>{cat.name}</span>
                 </button>
@@ -438,7 +438,7 @@ function SearchContent() {
                             e.currentTarget.src = "/placeholder.jpg";
                           }
                         }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                        className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
                       />
                       {item.isBoosted && (
                         <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">

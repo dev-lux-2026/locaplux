@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Toast from "@/app/components/Toast";
@@ -841,7 +841,7 @@ export default function PartnerAccountPage() {
                   <img
                     src={partner.avatar}
                     alt="Aperçu logo"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 </div>
               )}
@@ -883,7 +883,7 @@ export default function PartnerAccountPage() {
                   <img
                     src={partner.bannerUrl}
                     alt="Aperçu bannière"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 </div>
               )}

@@ -547,7 +547,7 @@ export default function HomePageClient({
               <img
                 src={cat.image || "/placeholder.jpg"}
                 alt={cat.name}
-                className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-lg"
+                className="w-14 h-14 sm:w-16 sm:h-16 object-contain rounded-lg"
               />
 
               <p className="text-xs mt-2 text-gray-700 dark:text-gray-300 text-center font-medium line-clamp-2">
@@ -593,7 +593,7 @@ export default function HomePageClient({
                     <img
                       src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
                     />
                     {isBoosted && (
                       <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
@@ -667,7 +667,7 @@ export default function HomePageClient({
                     <img
                       src={getProductImage(p, index, "/placeholder.jpg")}
                       alt={p.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
                     />
                     {isBoosted && (
                       <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">

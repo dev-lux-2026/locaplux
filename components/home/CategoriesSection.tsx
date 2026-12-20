@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 
@@ -38,7 +38,7 @@ export default function CategoriesSection({
             src={cat.image || "/placeholder.png"}
             alt={cat.name}
             className="
-              object-cover rounded-md
+              object-contain rounded-md
               w-14 h-14
               sm:w-16 sm:h-16
               md:w-20 md:h-20
@@ -53,3 +53,4 @@ export default function CategoriesSection({
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -138,7 +138,7 @@ export default function PendingProductsPage() {
                   <img
                     src={imageUrl}
                     alt={p.name}
-                    className="w-16 h-16 object-cover rounded border shrink-0"
+                    className="w-16 h-16 object-contain rounded border shrink-0"
                   />
                 ) : (
                   <div className="w-16 h-16 rounded border bg-gray-100 flex items-center justify-center text-xs text-gray-400 shrink-0">

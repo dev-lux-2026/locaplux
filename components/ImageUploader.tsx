@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 
@@ -86,7 +86,7 @@ export default function ImageUploader({
                 <img
                   src={src}
                   alt={`Produit ${i + 1}`}
-                  className="w-full h-32 object-cover rounded-xl border border-gray-200 dark:border-white/10"
+                  className="w-full h-32 object-contain rounded-xl border border-gray-200 dark:border-white/10"
                 />
 
                 <button

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -258,7 +258,7 @@ export default function AdminProductDetail() {
                 key={i}
                 src={img}
                 alt={`Image ${i + 1}`}
-                className="w-full h-40 object-cover rounded"
+                className="w-full h-40 object-contain rounded"
               />
             ))}
           </div>

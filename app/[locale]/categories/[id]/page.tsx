@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Container from "@/components/Container";
@@ -176,7 +176,7 @@ export default function CategoryPage(
                 <img
                   src={p.images?.[0] || "/placeholder.jpg"}
                   alt={p.name}
-                  className="w-full h-40 object-cover rounded-lg mb-3"
+                  className="w-full h-40 object-contain rounded-lg mb-3"
                 />
 
                 <p className="font-semibold text-black dark:text-white text-sm">
@@ -198,3 +198,4 @@ export default function CategoryPage(
     </Container>
   );
 }
+

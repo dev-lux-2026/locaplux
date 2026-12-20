@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -244,7 +244,7 @@ export default function AccountOrdersPage() {
                           <img
                             src={imageUrl}
                             alt={productName}
-                            className="w-14 h-14 rounded-lg object-cover bg-gray-100 shrink-0"
+                            className="w-14 h-14 rounded-lg object-contain bg-gray-100 shrink-0"
                           />
                         ) : (
                           <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-xs text-gray-400 shrink-0">

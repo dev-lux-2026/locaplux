@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -355,7 +355,7 @@ export default function PartnerProducts() {
                       <img
                         src={p.imageUrl}
                         alt={p.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     ) : (
                       <span className="text-gray-400 dark:text-gray-500 text-sm">

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef } from "react";
 import Sortable from "sortablejs";
@@ -43,7 +43,7 @@ export default function ImageReorder({
         >
           <img
             src={url}
-            className="w-full h-28 object-cover rounded-xl border border-gray-200 dark:border-white/10 shadow-sm transition-all"
+            className="w-full h-28 object-contain rounded-xl border border-gray-200 dark:border-white/10 shadow-sm transition-all"
           />
 
           <div className="absolute inset-0 rounded-xl bg-black/0 group-hover:bg-black/10 transition-all pointer-events-none" />
@@ -52,3 +52,4 @@ export default function ImageReorder({
     </div>
   );
 }
+

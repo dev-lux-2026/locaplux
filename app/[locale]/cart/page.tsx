@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -120,7 +120,7 @@ export default function CartPage() {
                 <div className="w-32 h-32 rounded-xl overflow-hidden bg-gray-100 dark:bg-[#1F1F22] shrink-0">
                   <img
                     src={imgSrc}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                     alt={item.name}
                   />
                 </div>
