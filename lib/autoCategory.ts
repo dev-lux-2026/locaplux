@@ -1,7 +1,15 @@
-// lib/autoCategory.ts — VERSION FINALE AVEC SOURCE + CONFIANCE + FILTRAGE OUTDOOR
+// lib/autoCategory.ts — VERSION FINALE AVEC SOURCE + CONFIANCE + FILTRAGE OUTDOOR + CONSOLIDATION
 
 import OpenAI from "openai";
 import * as categories from "./categories";
+
+export interface CategoryMatch {
+  category: string;
+  parent: string;
+  root: string;
+  source: "text" | "text-embedding" | "image" | "fallback";
+  confidence: number;
+}
 
 // ---------------------------------------------------------
 // 1) NORMALISATION
@@ -37,9 +45,18 @@ function buildCategoryMap() {
 }
 
 const CATEGORY_MAP = buildCategoryMap();
+const CATEGORY_KEYS = Object.keys(CATEGORY_MAP);
+
+// Ensemble des racines/parents connus pour consolider sans inventer
+const KNOWN_ROOTS = new Set(
+  Object.values(CATEGORY_MAP)
+    .flatMap((v) => [v?.root, v?.parent])
+    .filter(Boolean)
+    .map((v) => normalize(String(v)))
+);
 
 // ---------------------------------------------------------
-// 3) IA TEXTE (fallback local + embeddings OpenAI)
+// 3) IA TEXTE (fallback local + embeddings OpenAI avec cache)
 // ---------------------------------------------------------
 const openai =
   process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.trim().length > 0
@@ -47,6 +64,7 @@ const openai =
     : null;
 
 type EmbeddingVector = number[];
+let cachedKeyVectors: EmbeddingVector[] | null = null;
 
 function cosine(a: EmbeddingVector, b: EmbeddingVector): number {
   let dot = 0,
@@ -70,10 +88,16 @@ async function embed(texts: string[]): Promise<EmbeddingVector[]> {
   return res.data.map((d) => d.embedding as EmbeddingVector);
 }
 
+async function getKeyVectors(): Promise<EmbeddingVector[]> {
+  if (cachedKeyVectors) return cachedKeyVectors;
+  cachedKeyVectors = await embed(CATEGORY_KEYS);
+  return cachedKeyVectors;
+}
+
 // ---------------------------------------------------------
 // 4) DÉTECTION TEXTE
 // ---------------------------------------------------------
-export async function inferCategoryFromText(text: string) {
+export async function inferCategoryFromText(text: string): Promise<CategoryMatch | null> {
   const norm = normalize(text);
   if (!norm) return null;
 
@@ -98,19 +122,16 @@ export async function inferCategoryFromText(text: string) {
     };
   }
 
-  // Embeddings fallback
-  if (openai) {
-    const keys = Object.keys(CATEGORY_MAP);
-    const inputs = [norm, ...keys];
-    const vectors = await embed(inputs);
+  // Embeddings fallback (avec cache des clés)
+  if (openai && CATEGORY_KEYS.length > 0) {
+    const [productVec] = await embed([norm]);
+    const keyVecs = await getKeyVectors();
 
-    const productVec = vectors[0];
-    const keyVecs = vectors.slice(1);
-
-    let best = { score: 0, key: null as any };
-
-    keys.forEach((k, i) => {
-      const score = cosine(productVec, keyVecs[i]);
+    let best = { score: 0, key: null as string | null };
+    CATEGORY_KEYS.forEach((k, i) => {
+      const keyVec = keyVecs[i];
+      if (!keyVec || keyVec.length === 0) return;
+      const score = cosine(productVec, keyVec);
       if (score > best.score) best = { score, key: k };
     });
 
@@ -139,7 +160,9 @@ const BAD_OUTDOOR_TAGS = [
   "yard",
 ];
 
-export async function inferCategoryFromImageTags(tags: string[]) {
+export async function inferCategoryFromImageTags(
+  tags: string[]
+): Promise<CategoryMatch | null> {
   if (!tags || tags.length === 0) return null;
 
   const normTags = tags.map(normalize);
@@ -178,12 +201,11 @@ export async function inferCategoryFromImageTags(tags: string[]) {
 // ---------------------------------------------------------
 // 6) FALLBACK INTELLIGENT
 // ---------------------------------------------------------
-function fallbackCategory(tags: string[]) {
+function fallbackCategory(tags: string[]): CategoryMatch | null {
   if (!tags || tags.length === 0) return null;
 
   const t = tags.join(" ").toLowerCase();
 
-  // Literie
   if (
     t.includes("bed") ||
     t.includes("mattress") ||
@@ -200,7 +222,6 @@ function fallbackCategory(tags: string[]) {
     };
   }
 
-  // Électroménager
   if (
     t.includes("toaster") ||
     t.includes("blender") ||
@@ -216,7 +237,6 @@ function fallbackCategory(tags: string[]) {
     };
   }
 
-  // Cuisine / Vaisselle / Ustensiles
   if (
     t.includes("kitchen") ||
     t.includes("pan") ||
@@ -233,7 +253,6 @@ function fallbackCategory(tags: string[]) {
     };
   }
 
-  // Meubles
   if (
     t.includes("furniture") ||
     t.includes("wood") ||
@@ -254,6 +273,34 @@ function fallbackCategory(tags: string[]) {
 }
 
 // ---------------------------------------------------------
+// 6b) CONSOLIDATION DOUCE (évite l'explosion de micro-catégories)
+// ---------------------------------------------------------
+export function consolidateCategory(match: CategoryMatch): CategoryMatch {
+  const root = match.root || match.parent || match.category;
+  const parent = match.parent || root;
+  const catNorm = normalize(match.category);
+
+  // Si confiance faible ou fallback, on ramène vers parent/root
+  if (match.source === "fallback" || match.confidence < 75) {
+    const target = KNOWN_ROOTS.has(normalize(parent)) ? parent : root;
+    return {
+      ...match,
+      category: target,
+      parent,
+      root,
+    };
+  }
+
+  // Si la catégorie n'est pas déjà une racine/parent connue, on garde la structure intacte
+  // mais on s'assure que parent/root sont cohérents
+  if (!catNorm) {
+    return { ...match, category: root, parent, root };
+  }
+
+  return { ...match, parent, root };
+}
+
+// ---------------------------------------------------------
 // 7) FUSION TEXTE + IMAGE + FALLBACK
 // ---------------------------------------------------------
 export async function inferCategoryUnified({
@@ -264,21 +311,21 @@ export async function inferCategoryUnified({
   name: string;
   description: string;
   imageTags: string[];
-}) {
+}): Promise<CategoryMatch | null> {
   const text = `${name} ${description}`.trim();
 
   const textResult = await inferCategoryFromText(text);
   const imageResult = await inferCategoryFromImageTags(imageTags);
 
   // 1) Image → priorité si fiable
-  if (imageResult) return imageResult;
+  if (imageResult) return consolidateCategory(imageResult);
 
   // 2) Texte
-  if (textResult) return textResult;
+  if (textResult) return consolidateCategory(textResult);
 
   // 3) Fallback
   const fallback = fallbackCategory(imageTags);
-  if (fallback) return fallback;
+  if (fallback) return consolidateCategory(fallback);
 
   // 4) Rien trouvé
   return null;

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import cloudinary from "@/lib/cloudinary";
 import { createClient } from "@supabase/supabase-js";
+import prisma from "@/lib/prisma";
 import {
   inferCategoryFromImageTags,
 } from "@/lib/autoCategory";
@@ -62,11 +63,25 @@ export async function POST(req: Request) {
     /* ------------------------------------------------------ */
     /* 3. IA Locaplux Premium — Catégorie depuis image        */
     /* ------------------------------------------------------ */
-    let autoCategoryId = null;
+    let autoCategoryId: string | null = null;
 
     if (tags.length > 0) {
       const imageIA = await inferCategoryFromImageTags(tags); // ✔ await obligatoire
-      autoCategoryId = imageIA.final.categoryId;             // ✔ imageIA est maintenant un objet
+      if (imageIA) {
+        const targetName = imageIA.category || imageIA.parent || imageIA.root;
+        if (targetName) {
+          const existingCategory = await prisma.category.findFirst({
+            where: {
+              OR: [
+                { name: { equals: targetName, mode: "insensitive" } },
+                { name_fr: { equals: targetName, mode: "insensitive" } },
+              ],
+            },
+            select: { id: true },
+          });
+          autoCategoryId = existingCategory?.id ?? null;
+        }
+      }
     }
 
     /* ------------------------------------------------------ */

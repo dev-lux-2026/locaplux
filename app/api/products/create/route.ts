@@ -23,36 +23,49 @@ export async function POST(req: Request) {
     );
   }
 
-  // 1) Vérifier si la catégorie existe
+  const safeCategoryName =
+    typeof categoryName === "string" && categoryName.trim().length > 0
+      ? categoryName.trim()
+      : "Inclassables";
+
+  // 1) Vérifier si la catégorie existe déjà (insensible à la casse)
   let category = await prisma.category.findFirst({
-    where: { name: categoryName },
+    where: {
+      OR: [
+        { name: { equals: safeCategoryName, mode: "insensitive" } },
+        { name_fr: { equals: safeCategoryName, mode: "insensitive" } },
+      ],
+    },
   });
 
-  // 2) Si elle n'existe pas → la créer automatiquement
+  // 2) Si elle n'existe pas → création inactive en attente de validation admin
   if (!category) {
     category = await prisma.category.create({
       data: {
         id: randomUUID(),
-        name: categoryName,
-        root: categoryName,
-        parent: categoryName,
+        name: safeCategoryName,
+        root: safeCategoryName,
+        parent: safeCategoryName,
         validated: false,
-        active: true,
+        active: false,
       },
     });
   }
+
+  const baseSlug = slugify(String(name || ""));
+  const finalSlug = baseSlug || `produit-${randomUUID().slice(0, 8)}`;
 
   // 3) Créer le produit lié à la catégorie
   const product = await prisma.product.create({
     data: {
       id: randomUUID(),
       name,
-      slug: slugify(name),     // 🔥 obligatoire
+      slug: finalSlug,
       description,
       prix_locaplux,
       images,
       categoryId: category.id,
-      partnerId,               // 🔥 obligatoire
+      partnerId,
       active: true,
       status: "pending",
     },
