@@ -275,6 +275,9 @@ export default function EditProduct({ id }: { id: string }) {
                     size={200}
                   />
                 </div>
+                <p className="mt-3 text-xs text-center text-gray-500 dark:text-gray-400 max-w-sm">
+                  Conseil : privilégiez un format carré (1:1) ou légèrement vertical (4:5), bien centré. Les autres formats restent acceptés sans blocage.
+                </p>
               </div>
             )}
           </section>

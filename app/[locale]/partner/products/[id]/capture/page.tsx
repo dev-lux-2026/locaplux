@@ -11,19 +11,17 @@ export default function CapturePage() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /* ------------------------------------------------------ */
-  /* REDIRECT IF NO SESSION                                 */
-  /* ------------------------------------------------------ */
   useEffect(() => {
     if (!session) {
       setError("Session invalide.");
     }
   }, [session]);
 
-  async function handleCapture(e: any) {
+  async function handleCapture(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !session) return;
 
+    setError(null);
     setUploading(true);
 
     try {
@@ -38,16 +36,16 @@ export default function CapturePage() {
 
       if (!res.ok) {
         setError("Erreur lors de l’envoi de la photo.");
-        setUploading(false);
         return;
       }
 
       router.push("/partner/products/capture/success");
-    } catch (err) {
+    } catch {
       setError("Erreur réseau.");
+    } finally {
+      setUploading(false);
+      e.target.value = "";
     }
-
-    setUploading(false);
   }
 
   return (
@@ -67,8 +65,13 @@ export default function CapturePage() {
         accept="image/*"
         capture="environment"
         onChange={handleCapture}
+        disabled={uploading || !session}
         className="w-full max-w-xs text-sm"
       />
+
+      <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400 max-w-xs">
+        Conseil : pour un rendu homogène en vitrine, privilégiez un format carré (1:1) ou légèrement vertical (4:5), bien centré. Les autres formats restent acceptés sans blocage.
+      </p>
 
       {uploading && (
         <p className="mt-4 text-gray-600 dark:text-gray-400">
@@ -82,6 +85,7 @@ export default function CapturePage() {
 
       {/* RETOUR */}
       <button
+        type="button"
         onClick={() => router.back()}
         className="mt-8 px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-xl text-sm font-medium hover:bg-gray-900 dark:hover:bg-gray-200 transition"
       >
