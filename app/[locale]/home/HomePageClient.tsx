@@ -174,20 +174,26 @@ export default function HomePageClient({
   }, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
+  const shouldScroll = totalSlides > CARDS_PER_PAGE;
   const safeIndex = totalSlides > 0 ? carouselIndex % totalSlides : 0;
 
-  // Fenêtre glissante 1 par 1 : [0,1,2] -> [1,2,3] -> [2,3,4]
+  // Si <= 3 photos : fixe. Si > 3 photos : fenêtre glissante 1 par 1.
   const visibleSlides = useMemo(() => {
     if (totalSlides === 0) return [];
-    const count = Math.min(CARDS_PER_PAGE, totalSlides);
-    return Array.from({ length: count }, (_, idx) => {
+    if (!shouldScroll) {
+      return productsToShow.slice(0, CARDS_PER_PAGE).map((product, idx) => ({
+        product,
+        globalIndex: idx,
+      }));
+    }
+    return Array.from({ length: CARDS_PER_PAGE }, (_, idx) => {
       const globalIndex = (safeIndex + idx) % totalSlides;
       return {
         product: productsToShow[globalIndex],
         globalIndex,
       };
     });
-  }, [productsToShow, safeIndex, totalSlides]);
+  }, [productsToShow, safeIndex, totalSlides, shouldScroll]);
 
   const gridColsClass =
     visibleSlides.length === 2
@@ -230,14 +236,14 @@ export default function HomePageClient({
   const currentXRef = useRef(0);
 
   useEffect(() => {
-    if (isPaused || isDraggingRef.current || totalSlides <= 1) return;
+    if (!shouldScroll || isPaused || isDraggingRef.current) return;
 
     const interval = setInterval(() => {
       setCarouselIndex((prev) => (prev + 1) % totalSlides);
     }, 4500);
 
     return () => clearInterval(interval);
-  }, [isPaused, totalSlides]);
+  }, [shouldScroll, isPaused, totalSlides]);
 
   useEffect(() => {
     if (totalSlides > 0 && carouselIndex >= totalSlides) {
@@ -252,16 +258,17 @@ export default function HomePageClient({
   }, [featuredProducts.length]);
 
   const goToNext = () => {
-    if (totalSlides <= 1) return;
+    if (!shouldScroll) return;
     setCarouselIndex((prev) => (prev + 1) % totalSlides);
   };
 
   const goToPrev = () => {
-    if (totalSlides <= 1) return;
+    if (!shouldScroll) return;
     setCarouselIndex((prev) => (prev === 0 ? totalSlides - 1 : prev - 1));
   };
 
   const handleStart = (clientX: number) => {
+    if (!shouldScroll) return;
     isDraggingRef.current = true;
     startXRef.current = clientX;
     currentXRef.current = clientX;
@@ -334,7 +341,7 @@ export default function HomePageClient({
         <BuyerIntro />
       )}
 
-      {/* 2. VITRINE BOOSTÉE — SANS BOÎTE, GRAND FORMAT AVEC FONDU */}
+      {/* 2. VITRINE BOOSTÉE — SANS BORD NOIR, GRAND FORMAT AVEC FONDU */}
       <Container>
         {featuredLoading ? (
           <section className="relative w-full mt-2 mb-12">
@@ -373,7 +380,9 @@ export default function HomePageClient({
               </div>
 
               <div
-                className={`flex md:grid ${gridColsClass} gap-3 sm:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 md:pb-0 cursor-grab active:cursor-grabbing`}
+                className={`flex md:grid ${gridColsClass} gap-3 sm:gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory pb-1 md:pb-0 ${
+                  shouldScroll ? "cursor-grab active:cursor-grabbing" : ""
+                }`}
               >
                 {visibleSlides.map(({ product: slide, globalIndex }, idx) => {
                   const slideHref = slide.isDemoFallback
@@ -387,30 +396,30 @@ export default function HomePageClient({
 
                   return (
                     <Link
-                      key={`${slide.id}-${safeIndex}-${idx}`}
+                      key={shouldScroll ? `${slide.id}-${safeIndex}-${idx}` : slide.id}
                       href={slideHref}
                       draggable={false}
-                      className="group relative min-w-[86%] sm:min-w-[64%] md:min-w-0 snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-950 border border-black/5 dark:border-white/10 shadow-sm hover:shadow-xl transition-all duration-500"
+                      className="group relative min-w-[86%] sm:min-w-[64%] md:min-w-0 snap-start aspect-[4/5] rounded-2xl overflow-hidden bg-neutral-100 dark:bg-[#141417] border border-neutral-200/70 dark:border-white/10 shadow-sm hover:shadow-xl transition-all duration-700 ease-in-out"
                     >
-                      {/* Fond flouté discret pour épouser les ratios verticaux/carrés */}
+                      {/* Fond flouté doux pour épouser les ratios sans bord noir */}
                       <img
                         src={imgSrc}
                         alt=""
                         aria-hidden="true"
                         draggable={false}
-                        className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35"
+                        className="pointer-events-none absolute inset-0 w-full h-full object-cover blur-2xl scale-125 opacity-35 transition-opacity duration-700"
                       />
 
-                      {/* Image principale grande taille */}
+                      {/* Image légèrement agrandie pour éliminer les marges */}
                       <img
                         src={imgSrc}
                         alt={slide.name}
                         draggable={false}
-                        className="relative z-10 w-full h-full object-contain p-1 transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        className="relative z-10 w-full h-full object-cover scale-[1.02] transition-all duration-700 ease-in-out group-hover:scale-[1.05]"
                       />
 
                       {/* Fondu bas + titre et prix minimalistes */}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-sm sm:text-base font-semibold tracking-tight truncate drop-shadow">
                           {slide.name}
@@ -426,7 +435,7 @@ export default function HomePageClient({
                 })}
               </div>
 
-              {totalSlides > 1 && (
+              {shouldScroll && (
                 <div className="flex items-center justify-center gap-3 mt-4">
                   <button
                     type="button"
@@ -444,7 +453,7 @@ export default function HomePageClient({
                         type="button"
                         aria-label={`Slide ${i + 1}`}
                         onClick={() => setCarouselIndex(i)}
-                        className={`relative h-2 rounded-full overflow-hidden transition-all ${
+                        className={`relative h-2 rounded-full overflow-hidden transition-all duration-500 ${
                           i === safeIndex
                             ? "w-7 bg-black dark:bg-white"
                             : "w-2 bg-gray-300 dark:bg-gray-700"
