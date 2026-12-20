@@ -789,6 +789,117 @@ export default function PartnerAccountPage() {
           </div>
         </section>
 
+{/* SECTION — Conformité REP (France, Allemagne, Luxembourg) */}
+        <section className="bg-white dark:bg-[#0F0F10] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+              Conformité REP (éco-participation)
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+              Renseignez vos identifiants d&apos;enregistrement selon vos pays de vente. Affichage sobre en texte brut, sans lien externe.
+            </p>
+          </div>
+
+          <label className="flex items-start gap-3 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={Boolean(partner.eprDeclarationAccepted)}
+              onChange={(e) =>
+                setPartner({
+                  ...partner,
+                  eprDeclarationAccepted: e.target.checked,
+                })
+              }
+              className="mt-1 rounded border-gray-300 dark:border-white/20"
+            />
+            <span>
+              Je certifie être en règle avec mes obligations REP dans les pays et filières où je vends (enregistrement et reversement des éco-contributions).
+            </span>
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                France — Identifiant Unique (IDU)
+              </label>
+              <input
+                type="text"
+                name="eprFranceId"
+                placeholder="Ex. : FR123456_01ABCD"
+                value={partner.eprFranceId || ""}
+                onChange={(e) =>
+                  setPartner({ ...partner, eprFranceId: e.target.value })
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                Allemagne — LUCID (emballages)
+              </label>
+              <input
+                type="text"
+                name="eprGermanyLucid"
+                placeholder="Ex. : DE1234567890123"
+                value={partner.eprGermanyLucid || ""}
+                onChange={(e) =>
+                  setPartner({ ...partner, eprGermanyLucid: e.target.value })
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                Allemagne — WEEE-Reg.-Nr.
+              </label>
+              <input
+                type="text"
+                name="eprGermanyWeee"
+                placeholder="Ex. : DE 12345678"
+                value={partner.eprGermanyWeee || ""}
+                onChange={(e) =>
+                  setPartner({ ...partner, eprGermanyWeee: e.target.value })
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+                Luxembourg — Éco-organismes
+              </label>
+              <input
+                type="text"
+                name="eprLuxembourgId"
+                placeholder="Valorlux / Ecotrel / Ecobatterien"
+                value={partner.eprLuxembourgId || ""}
+                onChange={(e) =>
+                  setPartner({ ...partner, eprLuxembourgId: e.target.value })
+                }
+                className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
+              Précisions / autres pays UE
+            </label>
+            <textarea
+              name="eprNotes"
+              rows={2}
+              placeholder="Filières concernées ou numéros complémentaires"
+              value={partner.eprNotes || ""}
+              onChange={(e) =>
+                setPartner({ ...partner, eprNotes: e.target.value })
+              }
+              className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-[#1A1A1C] border border-gray-300 dark:border-white/10 text-gray-900 dark:text-white"
+            />
+          </div>
+        </section>
+
         {/* SECTION — Présentation, CGV boutique, visuels & folder */}
         <section className="bg-white border border-gray-200 rounded-2xl p-6 space-y-6 shadow-sm">
           <h2 className="text-lg font-semibold text-gray-900">

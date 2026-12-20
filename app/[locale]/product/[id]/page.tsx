@@ -668,6 +668,21 @@ export default function ProductPage({
             </details>
           )}
           
+<div className="pt-3 mt-3 border-t border-gray-200 dark:border-white/10 space-y-2 text-xs text-gray-600 dark:text-gray-400">
+  <p>
+    <strong>Garantie légale de conformité :</strong> Chaque consommateur
+    dans l&apos;UE bénéficie d&apos;une garantie légale de conformité d&apos;au
+    moins 2 ans pour tout bien neuf acheté auprès d&apos;un vendeur
+    professionnel (1 an minimum possible pour les biens d&apos;occasion selon
+    la législation nationale applicable).
+  </p>
+  <p>
+    <strong>Éco-participation (REP) :</strong> Le montant affiché inclut, le
+    cas échéant, les coûts associés à la réglementation sur la responsabilité
+    élargie des producteurs (REP).
+  </p>
+</div>
+
           {/* DESCRIPTION */}
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-2">

@@ -25,7 +25,7 @@ export default function CGVPage() {
       <section className="space-y-6 text-sm text-neutral-700 dark:text-neutral-300 leading-relaxed">
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            1. Rôle d&apos;intermédiaire de Locaplux
+1. Rôle d&apos;intermédiaire de Locaplux
           </h2>
           <p className="mt-2">
             Locaplux exploite une place de marché en ligne permettant à des
@@ -44,7 +44,7 @@ export default function CGVPage() {
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            2. Éligibilité, KYC et obligations du Partenaire
+2. Éligibilité, KYC, conformité GPSR / REP et obligations du Partenaire
           </h2>
           <p className="mt-2">
             L&apos;accès aux fonctionnalités de vente est réservé aux
@@ -55,12 +55,26 @@ export default function CGVPage() {
             <li>
               Exactitude de l&apos;identité commerciale, des coordonnées, des
               informations de vérification (KYC) et du numéro de TVA le cas
-              échéant ;
+              échéant (affichées sobrement sans lien externe cliquable lorsque
+              requis) ;
             </li>
             <li>
               Conformité des produits, descriptions, photographies, dimensions,
               mentions d&apos;état (neuf, reconditionné, occasion, sur mesure)
-              et normes de sécurité applicables ;
+              et normes de sécurité applicables, notamment au titre du
+              Règlement général sur la sécurité des produits (<strong>GPSR</strong>
+              : fabricant, personne responsable dans l&apos;UE et avertissements
+              de sécurité). L&apos;ajout d&apos;une photo de l&apos;emballage
+              d&apos;origine reste optionnel et ne doit jamais induire
+              l&apos;acheteur en erreur ;
+            </li>
+            <li>
+              Conformité <strong>REP (Responsabilité Élargie du Producteur)</strong>{" "}
+              et éco-contributions dans les pays et filières ciblés (notamment
+              identifiant unique IDU en France, numéros LUCID et WEEE en
+              Allemagne, éco-organismes au Luxembourg tels que Valorlux,
+              Ecotrel ou Ecobatterien), incluant l&apos;attestation et la mise à
+              jour régulière des identifiants sur le compte Partenaire ;
             </li>
             <li>
               Disponibilité réelle des stocks et mise à jour des prix et
@@ -73,14 +87,15 @@ export default function CGVPage() {
             </li>
             <li>
               Respect des règles fiscales et déclaratives applicables à son
-              activité.
+              activité, ainsi que l&apos;interdiction de tout contournement de la
+              plateforme visant à détourner des transactions avant achat.
             </li>
           </ul>
         </div>
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            3. Offres tarifaires, commissions et facturation mensuelle B2B
+3. Offres tarifaires, commissions et facturation mensuelle B2B
           </h2>
           <p className="mt-2">
             Sauf accord écrit contraire ou exonération ponctuelle accordée par
@@ -122,7 +137,7 @@ export default function CGVPage() {
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            4. Encaissement, reversements et rétrofacturations
+4. Encaissement, reversements et rétrofacturations
           </h2>
           <p className="mt-2">
             Les paiements des acheteurs sont traités via Stripe Connect selon
@@ -142,19 +157,28 @@ export default function CGVPage() {
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            5. Livraison, rétractation et retours
+5. Livraison, rétractation, retours et folders numériques
           </h2>
           <p className="mt-2">
             Le Partenaire organise et assume la livraison ou la mise à
             disposition des produits selon les modalités indiquées sur la
             plateforme. Il traite directement les demandes de rétractation, de
-            retour, d&apos;échange, de remboursement et de garantie.
+            retour, d&apos;échange, de remboursement et de garantie. Les
+            conditions propres au Partenaire complètent le droit applicable et ne
+            peuvent en aucun cas réduire les droits légaux impératifs de
+            l&apos;Acheteur.
+          </p>
+          <p className="mt-2">
+            <strong>Folders promotionnels numériques :</strong> les visuels,
+            offres et promotions diffusés via l&apos;espace folder du
+            Partenaire doivent respecter les règles de publicité loyale, de
+            transparence tarifaire et de conformité produit.
           </p>
         </div>
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            6. Conformité fiscale et déclaration DAC7
+6. Conformité fiscale et déclaration DAC7
           </h2>
           <p className="mt-2">
             Le Partenaire reconnaît que Locaplux peut être tenue, en application
@@ -167,7 +191,7 @@ export default function CGVPage() {
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            7. Limitation de responsabilité et garantie
+7. Limitation de responsabilité et garantie
           </h2>
           <p className="mt-2">
             Locaplux fournit la plateforme dans le cadre d&apos;une obligation de
@@ -181,19 +205,21 @@ export default function CGVPage() {
             Le Partenaire garantit Locaplux contre toute réclamation, action ou
             sanction d&apos;un tiers ou d&apos;une autorité résultant d&apos;un
             manquement du Partenaire à ses obligations légales ou
-            contractuelles.
+            contractuelles (notamment GPSR, REP, garanties légales ou propriété
+            intellectuelle).
           </p>
         </div>
 
         <div>
           <h2 className="text-lg font-semibold text-neutral-900 dark:text-white">
-            8. Suspension, résiliation, modification et droit applicable
+8. Suspension, résiliation, modification et droit applicable
           </h2>
           <p className="mt-2">
-            Locaplux peut suspendre ou restreindre l&apos;accès d&apos;un compte
-            Partenaire en cas de suspicion de fraude, manquement grave,
-            impayés, non-conformité répétée ou risque pour la sécurité de la
-            plateforme.
+            Locaplux peut masquer temporairement une annonce, suspendre ou
+            restreindre l&apos;accès d&apos;un compte Partenaire en cas de
+            suspicion de fraude, manquement documentaire GPSR/REP, manquement
+            grave, impayés, non-conformité répétée ou risque pour la sécurité
+            de la plateforme.
           </p>
           <p className="mt-2">
             Locaplux peut faire évoluer les présentes CGV et ses grilles

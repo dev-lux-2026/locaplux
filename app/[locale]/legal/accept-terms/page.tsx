@@ -33,6 +33,9 @@ export default function AcceptTermsPage() {
         <Link href="/legal/cgv" className="underline block">
           Lire les CGV — Partenaires Professionnels
         </Link>
+        <Link href="/legal/privacy" className="underline block">
+          Politique de confidentialité
+        </Link>
       </div>
 
       <button

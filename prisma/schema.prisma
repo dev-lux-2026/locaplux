@@ -36,6 +36,13 @@ model User {
   updatedAt                  DateTime                   @updatedAt
   city                       String?
   company                    String?
+  eprDeclarationAccepted Boolean   @default(false)
+  eprFranceId            String?
+  eprGermanyLucid        String?
+  eprGermanyWeee         String?
+  eprLuxembourgId        String?
+  eprNotes               String?
+  eprUpdatedAt           DateTime?
   legalForm                  String?
   country                    String?
   firstName                  String?

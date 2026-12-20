@@ -5,6 +5,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { ensureDefaultOffers } from "@/lib/offers/ensureDefaultOffers";
 
+const normalizeEprValue = (value: unknown, max = 120): string | null | undefined => {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, max);
+};
+
 async function geocodeAddressParts(addr: {
   street?: string | null;
   number?: string | null;
@@ -206,6 +215,25 @@ export async function PATCH(req: Request) {
         }
       : {};
 
+  // Conformité REP (France, Allemagne, Luxembourg)
+  const eprDeclarationAccepted =
+    typeof data?.eprDeclarationAccepted === "boolean"
+      ? data.eprDeclarationAccepted
+      : undefined;
+  const eprFranceId = normalizeEprValue(data?.eprFranceId);
+  const eprGermanyLucid = normalizeEprValue(data?.eprGermanyLucid);
+  const eprGermanyWeee = normalizeEprValue(data?.eprGermanyWeee);
+  const eprLuxembourgId = normalizeEprValue(data?.eprLuxembourgId);
+  const eprNotes = normalizeEprValue(data?.eprNotes, 500);
+
+  const hasEprChange =
+    eprDeclarationAccepted !== undefined ||
+    eprFranceId !== undefined ||
+    eprGermanyLucid !== undefined ||
+    eprGermanyWeee !== undefined ||
+    eprLuxembourgId !== undefined ||
+    eprNotes !== undefined;
+
   const updated = await prisma.user.update({
     where: { email: session.user.email },
     include: { offer: true },
@@ -215,6 +243,15 @@ export async function PATCH(req: Request) {
 
       // Préférences & CGV propres au partenaire
       ...preferencesUpdateData,
+
+      // Conformité REP
+      ...(eprDeclarationAccepted !== undefined ? { eprDeclarationAccepted } : {}),
+      ...(eprFranceId !== undefined ? { eprFranceId } : {}),
+      ...(eprGermanyLucid !== undefined ? { eprGermanyLucid } : {}),
+      ...(eprGermanyWeee !== undefined ? { eprGermanyWeee } : {}),
+      ...(eprLuxembourgId !== undefined ? { eprLuxembourgId } : {}),
+      ...(eprNotes !== undefined ? { eprNotes } : {}),
+      ...(hasEprChange ? { eprUpdatedAt: new Date() } : {}),
 
       // Identité
       firstName: data.firstName,

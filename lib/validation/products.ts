@@ -60,9 +60,21 @@ export const productCreateSchema = z.object({
   brand: optionalText(150),
 
   ean: optionalText(50),
-  manufacturerName: optionalText(200),
-  manufacturerAddress: optionalText(300),
-  manufacturerEmail: optionalText(200),
+  manufacturerName: z
+    .string()
+    .trim()
+    .min(2, "Le nom du fabricant est obligatoire (GPSR)")
+    .max(200),
+  manufacturerAddress: z
+    .string()
+    .trim()
+    .min(5, "L'adresse du fabricant est obligatoire (GPSR)")
+    .max(300),
+  manufacturerEmail: z
+    .string()
+    .trim()
+    .email("L'adresse e-mail du fabricant est invalide (GPSR)")
+    .max(200),
   euResponsibleName: optionalText(200),
   euResponsibleAddress: optionalText(300),
   euResponsibleEmail: optionalText(200),

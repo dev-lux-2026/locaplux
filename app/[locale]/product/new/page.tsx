@@ -426,6 +426,13 @@ export default function NewProductPage() {
               </p>
             </div>
 
+<p className="text-xs text-gray-500 dark:text-gray-400">
+  Les coordonnées du fabricant sont obligatoires (règlement européen GPSR).
+  Astuce : vous pouvez aussi ajouter une photo de l&apos;étiquette de sécurité
+  ou du dos de l&apos;emballage directement dans les photos du produit (optionnel
+  pour les modèles d&apos;exposition sans emballage d&apos;origine).
+</p>
+
             <GpsrPresetBar
               value={{
                 manufacturerName: product.manufacturerName,
@@ -469,11 +476,12 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  Nom du fabricant
+                  Nom du fabricant *
                 </label>
                 <input
                   type="text"
                   name="manufacturerName"
+                  required
                   placeholder="Ex. : Vitra International AG"
                   value={product.manufacturerName}
                   onChange={(e) =>
@@ -485,11 +493,12 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  Adresse postale du fabricant
+                  Adresse postale du fabricant *
                 </label>
                 <input
                   type="text"
                   name="manufacturerAddress"
+                  required
                   placeholder="Rue, code postal, ville, pays"
                   value={product.manufacturerAddress}
                   onChange={(e) =>
@@ -504,11 +513,12 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  E-mail ou point de contact du fabricant
+                  E-mail ou point de contact du fabricant *
                 </label>
                 <input
                   type="text"
                   name="manufacturerEmail"
+                  required
                   placeholder="safety@fabricant.com ou URL contact"
                   value={product.manufacturerEmail}
                   onChange={(e) =>
