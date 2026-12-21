@@ -452,7 +452,7 @@ function SearchContent() {
                             {item.category.name}
                           </span>
                         )}
-                        {item.stock === 1 && (<span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900">Pièce unique</span>)}
+                        {item.stock === 1 && (<span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                         {isOutOfStock && (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
                             Rupture de stock
