@@ -661,6 +661,16 @@ export default function ProductPage({
         </div>
       </div>
 
+          {/* DESCRIPTION */}
+          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm min-w-0">
+            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
+              Description
+            </h3>
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed break-words">
+              {product.description}
+            </p>
+          </div>
+
           {/* ÉTAT */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
@@ -802,16 +812,6 @@ export default function ProductPage({
     élargie des producteurs (REP).
   </p>
 </div>
-
-          {/* DESCRIPTION */}
-          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm min-w-0">
-            <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
-              Description
-            </h3>
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed break-words">
-              {product.description}
-            </p>
-          </div>
 
           {/* BLOC DE CONFIANCE */}
           <div className="bg-gray-50 dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-4 text-sm text-gray-700 dark:text-gray-300 space-y-1">
