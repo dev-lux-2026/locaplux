@@ -680,6 +680,11 @@ const goToNext = () => {
                       alt={p.name}
                       className="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300"
                     />
+                    {isLastPiece ? (
+                      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
+                        Pièce unique
+                      </span>
+                    ) : null}
                   </div>
 
                   <p className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-1">
@@ -744,6 +749,11 @@ const goToNext = () => {
                       alt={p.name}
                       className="w-full h-full object-contain p-2 group-hover:scale-105 transition duration-300"
                     />
+                    {isLastPiece ? (
+                      <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
+                        Pièce unique
+                      </span>
+                    ) : null}
                   </div>
 
                   <p className="font-semibold text-gray-900 dark:text-white text-sm line-clamp-1">
