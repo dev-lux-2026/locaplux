@@ -207,30 +207,12 @@ export default function HomePageClient({
     featuredPartners.length > 0 ? featuredPartners : demoFeaturedPartners;
 
   const prioritizedLatestProducts = useMemo(() => {
-    if (boostedIds.size === 0) return latestProducts;
-    const boostedMatches = featuredProducts.filter(
-      (fp) => !latestProducts.some((lp) => lp.id === fp.id)
-    );
-    const merged = [...boostedMatches, ...latestProducts];
-    return [...merged].sort((a, b) => {
-      const aBoosted = boostedIds.has(a.id) ? 1 : 0;
-      const bBoosted = boostedIds.has(b.id) ? 1 : 0;
-      return bBoosted - aBoosted;
-    });
-  }, [latestProducts, featuredProducts, boostedIds]);
+    return latestProducts;
+  }, [latestProducts]);
 
   const prioritizedPopularProducts = useMemo(() => {
-    if (boostedIds.size === 0) return popularProducts;
-    const boostedMatches = featuredProducts.filter(
-      (fp) => !popularProducts.some((pp) => pp.id === fp.id)
-    );
-    const merged = [...boostedMatches, ...popularProducts];
-    return [...merged].sort((a, b) => {
-      const aBoosted = boostedIds.has(a.id) ? 1 : 0;
-      const bBoosted = boostedIds.has(b.id) ? 1 : 0;
-      return bBoosted - aBoosted;
-    });
-  }, [popularProducts, featuredProducts, boostedIds]);
+    return popularProducts;
+  }, [popularProducts]);
 
   const draggedRef = useRef(false);
   const startXRef = useRef(0);
@@ -394,6 +376,7 @@ export default function HomePageClient({
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
+                      <span title="Mise en avant payée par le vendeur professionnel" className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/55 text-white/95 backdrop-blur-sm border border-white/15">Sponsorisé</span>
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-base font-semibold tracking-tight truncate drop-shadow">
@@ -463,6 +446,13 @@ export default function HomePageClient({
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
+
+                      <span
+                        title="Mise en avant payée par le vendeur professionnel"
+                        className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/55 text-white/95 backdrop-blur-sm border border-white/15"
+                      >
+                        Sponsorisé
+                      </span>
 
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 flex items-baseline justify-between gap-3 text-white">
@@ -691,13 +681,6 @@ export default function HomePageClient({
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
                       </span>
-                    ) : isBoosted ? (
-                      <span
-                        title="Mise en avant payée par le vendeur professionnel"
-                        className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/90 text-neutral-600 dark:bg-black/70 dark:text-neutral-300 border border-neutral-200/80 dark:border-white/15 backdrop-blur-sm"
-                      >
-                        Sponsorisé
-                      </span>
                     ) : null}
                   </div>
 
@@ -766,13 +749,6 @@ export default function HomePageClient({
                     {isLastPiece ? (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
                         Pièce unique
-                      </span>
-                    ) : isBoosted ? (
-                      <span
-                        title="Mise en avant payée par le vendeur professionnel"
-                        className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/90 text-neutral-600 dark:bg-black/70 dark:text-neutral-300 border border-neutral-200/80 dark:border-white/15 backdrop-blur-sm"
-                      >
-                        Sponsorisé
                       </span>
                     ) : null}
                   </div>
