@@ -788,7 +788,7 @@ export default function ProductPage({
             </details>
           )}
           
-<div className="pt-3 mt-3 border-t border-gray-200 dark:border-white/10 space-y-2 text-xs text-gray-600 dark:text-gray-400">
+<div className="pt-3 mt-3 border-t border-gray-200 dark:border-white/10 space-y-2 text-xs text-gray-600 dark:text-gray-400 min-w-0 break-words">
   <p>
     <strong>Garantie légale de conformité :</strong> Chaque consommateur
     dans l&apos;UE bénéficie d&apos;une garantie légale de conformité d&apos;au
@@ -804,11 +804,11 @@ export default function ProductPage({
 </div>
 
           {/* DESCRIPTION */}
-          <div>
+          <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm min-w-0">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-2">
               Description
             </h3>
-            <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+            <p className="text-gray-700 dark:text-gray-300 leading-relaxed break-words">
               {product.description}
             </p>
           </div>
