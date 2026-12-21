@@ -148,7 +148,6 @@ export async function GET(req: Request) {
 
       const mapped = recent
         .map(mapProduct)
-        .sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
       return NextResponse.json(mapped);
     }
 
@@ -167,7 +166,6 @@ export async function GET(req: Request) {
 
       const mapped = byCategory
         .map(mapProduct)
-        .sort((a, b) => Number(b.isBoosted) - Number(a.isBoosted));
       return NextResponse.json(mapped);
     }
 

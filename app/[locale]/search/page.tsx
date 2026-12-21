@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
@@ -440,11 +440,6 @@ function SearchContent() {
                         }}
                         className="w-full h-full object-contain group-hover:scale-105 transition duration-300"
                       />
-                      {item.isBoosted && (
-                        <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
-                          Boosté
-                        </span>
-                      )}
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1.5">
@@ -457,6 +452,7 @@ function SearchContent() {
                             {item.category.name}
                           </span>
                         )}
+                        {item.stock === 1 && (<span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-neutral-900 dark:bg-white text-white dark:text-neutral-900">Pièce unique</span>)}
                         {isOutOfStock && (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
                             Rupture de stock
