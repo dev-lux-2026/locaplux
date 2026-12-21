@@ -333,7 +333,7 @@ export default function HomePageClient({
       {/* 2. VITRINE BOOSTÉE — PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
       <Container>
         {featuredLoading ? (
-          <section className="relative w-full mt-2 mb-12">
+          <section className="relative w-full -mt-1 mb-10">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[0, 1, 2].map((skeleton) => (
                 <div
@@ -347,22 +347,13 @@ export default function HomePageClient({
           visibleSlides.length > 0 && (
             <section
               aria-label="Sélection à la une"
-              className="relative w-full mt-2 mb-12"
+              className="relative w-full -mt-1 mb-10"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={handleMouseLeave}
               onTouchStart={() => setIsPaused(true)}
               onTouchEnd={() => setIsPaused(false)}
             >
-              <div className="flex items-center justify-between gap-3 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-neutral-900 text-white dark:bg-white dark:text-black">
-                    Sélection à la une
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-400 text-black">
-                    Boosté
-                  </span>
-                </div>
-              </div>
+
 
               {/* Mobile : défilement tactile natif fluide */}
               <div
@@ -701,8 +692,11 @@ export default function HomePageClient({
                         Pièce unique
                       </span>
                     ) : isBoosted ? (
-                      <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
-                        Boosté
+                      <span
+                        title="Mise en avant payée par le vendeur professionnel"
+                        className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/90 text-neutral-600 dark:bg-black/70 dark:text-neutral-300 border border-neutral-200/80 dark:border-white/15 backdrop-blur-sm"
+                      >
+                        Sponsorisé
                       </span>
                     ) : null}
                   </div>
@@ -774,8 +768,11 @@ export default function HomePageClient({
                         Pièce unique
                       </span>
                     ) : isBoosted ? (
-                      <span className="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
-                        Boosté
+                      <span
+                        title="Mise en avant payée par le vendeur professionnel"
+                        className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/90 text-neutral-600 dark:bg-black/70 dark:text-neutral-300 border border-neutral-200/80 dark:border-white/15 backdrop-blur-sm"
+                      >
+                        Sponsorisé
                       </span>
                     ) : null}
                   </div>
