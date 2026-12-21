@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ interface ProductItem {
   name: string;
   images?: string[];
   prix_locaplux?: number;
+  stock?: number | null;
 }
 
 export default function HomeConnected({
@@ -203,6 +204,8 @@ export default function HomeConnected({
                     className="w-full h-full object-contain group-hover:scale-105 transition-all duration-500"
                   />
                 )}
+                {typeof product?.stock === "number" && product.stock === 1 && (<span className="pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
+                {typeof product?.stock === "number" && product.stock === 1 && (<span className="pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
                   <span className="text-xs md:text-[13px] text-white font-medium drop-shadow truncate">
