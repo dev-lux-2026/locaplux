@@ -370,6 +370,7 @@ const goToNext = () => {
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
+                      {typeof slide.stock === "number" && slide.stock === 1 && (<span className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-base font-semibold tracking-tight truncate drop-shadow">
@@ -439,6 +440,7 @@ const goToNext = () => {
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
+                      {typeof slide.stock === "number" && slide.stock === 1 && (<span className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-base lg:text-lg font-semibold tracking-tight truncate drop-shadow">
