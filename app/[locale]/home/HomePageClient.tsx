@@ -229,13 +229,7 @@ export default function HomePageClient({
     return () => clearInterval(interval);
   }, [shouldScroll, isPaused, totalSlides]);
 
-  useEffect(() => {
-    if (totalSlides > 0 && carouselIndex >= totalSlides) {
-      setCarouselIndex(0);
-    }
-  }, [carouselIndex, totalSlides]);
-
-  const goToNext = () => {
+const goToNext = () => {
     if (!shouldScroll || totalSlides <= 1) return;
     setCarouselIndex((prev) => (prev + 1) % totalSlides);
   };
@@ -315,7 +309,7 @@ export default function HomePageClient({
       {/* 2. VITRINE BOOSTÉE — PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
       <Container>
         {featuredLoading ? (
-          <section className="relative w-full -mt-1 mb-10">
+          <section className="relative w-full -mt-1 mb-10 rounded-3xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/40 dark:bg-white/[0.02] p-2 sm:p-2.5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[0, 1, 2].map((skeleton) => (
                 <div
@@ -329,7 +323,7 @@ export default function HomePageClient({
           visibleSlides.length > 0 && (
             <section
               aria-label="Sélection à la une"
-              className="relative w-full -mt-1 mb-10"
+              className="relative w-full -mt-1 mb-10 rounded-3xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/40 dark:bg-white/[0.02] p-2 sm:p-2.5"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={handleMouseLeave}
               onTouchStart={() => setIsPaused(true)}
@@ -376,7 +370,6 @@ export default function HomePageClient({
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
-                      <span title="Mise en avant payée par le vendeur professionnel" className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/55 text-white/95 backdrop-blur-sm border border-white/15">Sponsorisé</span>
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-3.5 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-base font-semibold tracking-tight truncate drop-shadow">
@@ -446,14 +439,6 @@ export default function HomePageClient({
                           isLandscape ? "object-contain" : "object-cover object-center"
                         }`}
                       />
-
-                      <span
-                        title="Mise en avant payée par le vendeur professionnel"
-                        className="pointer-events-none absolute top-3 left-3 z-30 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-black/55 text-white/95 backdrop-blur-sm border border-white/15"
-                      >
-                        Sponsorisé
-                      </span>
-
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-28 bg-gradient-to-t from-black/75 via-black/25 to-transparent" />
                       <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 flex items-baseline justify-between gap-3 text-white">
                         <h2 className="text-base lg:text-lg font-semibold tracking-tight truncate drop-shadow">
@@ -517,6 +502,24 @@ export default function HomePageClient({
                   </button>
                 </div>
               )}
+              <div data-sponsor-frame-tooltip className="mt-2 flex items-center justify-end px-1">
+                <div className="relative group/sponsor inline-flex items-center">
+                  <button
+                    type="button"
+                    aria-describedby="sponsor-tooltip-desc"
+                    className="text-[11px] font-medium tracking-wide text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200 transition-colors cursor-help"
+                  >
+                    Sponsorisé
+                  </button>
+                  <div
+                    id="sponsor-tooltip-desc"
+                    role="tooltip"
+                    className="pointer-events-none opacity-0 translate-y-1 group-hover/sponsor:opacity-100 group-focus-within/sponsor:opacity-100 group-hover/sponsor:translate-y-0 transition-all duration-150 absolute bottom-full right-0 mb-2 z-40 w-72 rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-neutral-900 px-3 py-2 text-[11px] leading-relaxed text-neutral-700 dark:text-neutral-200 shadow-lg"
+                  >
+                    Mise en avant payée par un vendeur professionnel. Cet emplacement n&apos;altère ni le prix ni les conditions de vente.
+                  </div>
+                </div>
+              </div>
             </section>
           )
         )}
@@ -655,11 +658,11 @@ export default function HomePageClient({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
           {prioritizedLatestProducts.slice(0, 10).map((p, index) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
-            const isBoosted = boostedIds.has(p.id);
+
 
             return (
               <Link
-                key={p.id}
+                key={`latest-${p.id}-${index}`}
                 href={`/${locale}/product/${p.id}`}
                 className="
                   group flex flex-col justify-between
@@ -724,11 +727,11 @@ export default function HomePageClient({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
           {prioritizedPopularProducts.slice(0, 10).map((p, index) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
-            const isBoosted = boostedIds.has(p.id);
+
 
             return (
               <Link
-                key={p.id}
+                key={`popular-${p.id}-${index}`}
                 href={`/${locale}/product/${p.id}`}
                 className="
                   group flex flex-col justify-between
