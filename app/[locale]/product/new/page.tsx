@@ -430,6 +430,7 @@ export default function NewProductPage() {
 
 <p className="text-xs text-gray-500 dark:text-gray-400">
   Les coordonnées du fabricant sont obligatoires (règlement européen GPSR).
+  <span className="block mt-1 text-xs text-gray-600 dark:text-gray-400"><span className="text-red-600 dark:text-red-400 font-semibold" aria-hidden="true">*</span> Champ obligatoire</span>
   Astuce : vous pouvez aussi ajouter une photo de l&apos;étiquette de sécurité
   ou du dos de l&apos;emballage directement dans les photos du produit (optionnel
   pour les modèles d&apos;exposition sans emballage d&apos;origine).
@@ -478,7 +479,7 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  Nom du fabricant *
+                  Nom du fabricant <span className="text-red-600 dark:text-red-400 font-semibold ml-0.5" aria-hidden="true">*</span>
                 </label>
                 <input
                   type="text"
@@ -495,7 +496,7 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  Adresse postale du fabricant *
+                  Adresse postale du fabricant <span className="text-red-600 dark:text-red-400 font-semibold ml-0.5" aria-hidden="true">*</span>
                 </label>
                 <input
                   type="text"
@@ -515,7 +516,7 @@ export default function NewProductPage() {
 
               <div>
                 <label className="text-sm text-gray-700 dark:text-gray-300 mb-1.5 block">
-                  E-mail ou point de contact du fabricant *
+                  E-mail ou point de contact du fabricant <span className="text-red-600 dark:text-red-400 font-semibold ml-0.5" aria-hidden="true">*</span>
                 </label>
                 <input
                   type="text"
