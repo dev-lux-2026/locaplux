@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -541,6 +541,126 @@ export default function ProductPage({
             />
           )}
 
+          {/* CTA : AJOUT AU PANIER */}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={isOutOfStock}
+                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
+                onClick={() => handleAddToCart(false)}
+              >
+                {isOutOfStock
+                  ? "Indisponible"
+                  : effectiveMode === "pickup"
+                  ? "Ajouter au panier (retrait 0 €)"
+                  : "Ajouter au panier"}
+              </button>
+
+              <button
+                type="button"
+                disabled={isOutOfStock}
+                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium border border-black dark:border-white text-gray-900 dark:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
+                onClick={() => handleAddToCart(true)}
+              >
+                Ajouter et voir le panier
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="w-full py-2 px-4 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200/80 dark:border-white/10 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-800 dark:hover:text-gray-200 transition"
+            >
+              {unlocked ? "Échanger après achat" : "Contacter le partenaire"}
+            </button>
+
+            {(product.partner || partnerInfo) && (
+              <details className="w-full rounded-xl border border-gray-200/80 dark:border-white/10 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
+                <summary className="block w-full text-center cursor-pointer select-none font-medium text-gray-500 dark:text-gray-400 list-none [&::-webkit-details-marker]:hidden">
+                Mentions légales du vendeur professionnel
+                </summary>
+                <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
+                  <div>
+                    <span className="font-medium text-gray-800 dark:text-gray-200">
+                      Raison sociale :
+                    </span>{" "}
+                    {legalCompanyName}
+                  </div>
+                  {sellerLocation && (
+                    <div>
+                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                        Localisation :
+                      </span>{" "}
+                      {sellerLocation}
+                    </div>
+                  )}
+                  {sellerSource?.registrationNumber && (
+                    <div>
+                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                        N° d&apos;immatriculation :
+                      </span>{" "}
+                      {sellerSource.registrationNumber}
+                    </div>
+                  )}
+                  {hasVerifiedVat && (
+                    <div>
+                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                        N° TVA :
+                      </span>{" "}
+                      {sellerSource.vat}
+                    </div>
+                  )}
+                  {sellerSalesTerms && (
+                    <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-1">
+                      <p className="font-medium text-gray-800 dark:text-gray-200">
+                        Conditions de vente &amp; retours du vendeur :
+                      </p>
+                      <p className="whitespace-pre-line leading-relaxed text-gray-600 dark:text-gray-300">
+                        {sellerSalesTerms}
+                      </p>
+                    </div>
+                  )}
+                  <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
+                    Vente réalisée en intermédiation transparente. La TVA
+                    applicable dépend de la situation fiscale et de la destination
+                    de la commande.
+                  </p>
+                </div>
+                <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setReportError("");
+                  setReportSuccess(false);
+                  setShowReportModal(true);
+                }}
+                className="text-[11px] text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 underline underline-offset-2 transition"
+              >
+                Signaler ce produit ou un contenu illicite
+              </button>
+            </div>
+              </details>
+            )}
+
+            {cartError && <p className="text-red-600 text-sm">{cartError}</p>}
+
+            {cartFeedback && (
+              <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm rounded-xl px-4 py-2.5">
+                <span>{cartFeedback}</span>
+                <button
+                  type="button"
+                  onClick={() => router.push("/cart")}
+                  className="font-semibold underline ml-4"
+                >
+                  Voir le panier →
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
           {/* ÉTAT */}
           <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-6 shadow-sm">
             <h3 className="font-semibold text-gray-900 dark:text-white mb-1">
@@ -702,125 +822,7 @@ export default function ProductPage({
             <p>✔ Stock limité</p>
           </div>
 
-          {/* CTA : AJOUT AU PANIER */}
-          <div className="space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium bg-black text-white rounded-xl shadow hover:bg-gray-900 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
-                onClick={() => handleAddToCart(false)}
-              >
-                {isOutOfStock
-                  ? "Indisponible"
-                  : effectiveMode === "pickup"
-                  ? "Ajouter au panier (retrait 0 €)"
-                  : "Ajouter au panier"}
-              </button>
 
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                className="w-full min-h-[48px] px-4 py-3 text-sm font-medium border border-black dark:border-white text-gray-900 dark:text-white rounded-xl hover:bg-gray-100 dark:hover:bg-white/10 transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-center"
-                onClick={() => handleAddToCart(true)}
-              >
-                Ajouter et voir le panier
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="w-full py-2 px-4 text-xs font-medium text-gray-500 dark:text-gray-400 border border-gray-200/80 dark:border-white/10 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-800 dark:hover:text-gray-200 transition"
-            >
-              {unlocked ? "Échanger après achat" : "Contacter le partenaire"}
-            </button>
-
-            {(product.partner || partnerInfo) && (
-              <details className="w-full rounded-xl border border-gray-200/80 dark:border-white/10 px-4 py-2.5 text-xs text-gray-600 dark:text-gray-400">
-                <summary className="block w-full text-center cursor-pointer select-none font-medium text-gray-500 dark:text-gray-400 list-none [&::-webkit-details-marker]:hidden">
-                Mentions légales du vendeur professionnel
-                </summary>
-                <div className="mt-2.5 space-y-1 border-t border-gray-200/70 dark:border-white/10 pt-2">
-                  <div>
-                    <span className="font-medium text-gray-800 dark:text-gray-200">
-                      Raison sociale :
-                    </span>{" "}
-                    {legalCompanyName}
-                  </div>
-                  {sellerLocation && (
-                    <div>
-                      <span className="font-medium text-gray-800 dark:text-gray-200">
-                        Localisation :
-                      </span>{" "}
-                      {sellerLocation}
-                    </div>
-                  )}
-                  {sellerSource?.registrationNumber && (
-                    <div>
-                      <span className="font-medium text-gray-800 dark:text-gray-200">
-                        N° d&apos;immatriculation :
-                      </span>{" "}
-                      {sellerSource.registrationNumber}
-                    </div>
-                  )}
-                  {hasVerifiedVat && (
-                    <div>
-                      <span className="font-medium text-gray-800 dark:text-gray-200">
-                        N° TVA :
-                      </span>{" "}
-                      {sellerSource.vat}
-                    </div>
-                  )}
-                  {sellerSalesTerms && (
-                    <div className="pt-2 border-t border-gray-200/70 dark:border-white/10 space-y-1">
-                      <p className="font-medium text-gray-800 dark:text-gray-200">
-                        Conditions de vente &amp; retours du vendeur :
-                      </p>
-                      <p className="whitespace-pre-line leading-relaxed text-gray-600 dark:text-gray-300">
-                        {sellerSalesTerms}
-                      </p>
-                    </div>
-                  )}
-                  <p className="pt-1 text-[11px] leading-relaxed text-gray-500 dark:text-gray-400">
-                    Vente réalisée en intermédiation transparente. La TVA
-                    applicable dépend de la situation fiscale et de la destination
-                    de la commande.
-                  </p>
-                </div>
-                <div className="pt-1 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setReportError("");
-                  setReportSuccess(false);
-                  setShowReportModal(true);
-                }}
-                className="text-[11px] text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 underline underline-offset-2 transition"
-              >
-                Signaler ce produit ou un contenu illicite
-              </button>
-            </div>
-              </details>
-            )}
-
-            {cartError && <p className="text-red-600 text-sm">{cartError}</p>}
-
-            {cartFeedback && (
-              <div className="flex items-center justify-between bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-300 text-sm rounded-xl px-4 py-2.5">
-                <span>{cartFeedback}</span>
-                <button
-                  type="button"
-                  onClick={() => router.push("/cart")}
-                  className="font-semibold underline ml-4"
-                >
-                  Voir le panier →
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* MODAL QUESTION / ÉCHANGE */}
       {showModal && (
