@@ -74,6 +74,8 @@ export default function NewProductPage() {
   }, []);
 
   const [autoCategory, setAutoCategory] = useState<any>(null);
+  const [isRedetecting, setIsRedetecting] = useState(false);
+  const [redetectMessage, setRedetectMessage] = useState<string | null>(null);
   const [debug, setDebug] = useState<any>(null);
 
   useEffect(() => {
@@ -634,32 +636,54 @@ export default function NewProductPage() {
 
             <button
               type="button"
+              disabled={isRedetecting}
               onClick={async () => {
-                const res = await fetch("/api/auto-category", {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    name: product.name,
-                    description: product.description,
-                  }),
-                });
+                setIsRedetecting(true);
+                setRedetectMessage(null);
+                try {
+                  const res = await fetch("/api/auto-category", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      name: product.name,
+                      description: product.description,
+                      images: product.images,
+                    }),
+                  });
 
-                const data = await res.json();
+                  const data = await res.json().catch(() => null);
+                  if (!res.ok || !data) {
+                    setRedetectMessage("Impossible de re-détecter la catégorie.");
+                    return;
+                  }
 
-                if (data.debug) setDebug(data.debug);
+                  if (data.debug) setDebug(data.debug);
 
-                if (data.categoryId) {
-                  setAutoCategory(data);
-                  setProduct((prev) => ({
-                    ...prev,
-                    categoryId: data.categoryId,
-                  }));
+                  if (data.categoryId) {
+                    setAutoCategory(data);
+                    setProduct((prev) => ({
+                      ...prev,
+                      categoryId: data.categoryId,
+                    }));
+                    setRedetectMessage("Catégorie mise à jour.");
+                  } else {
+                    setRedetectMessage("Aucune catégorie trouvée.");
+                  }
+                } catch {
+                  setRedetectMessage("Erreur réseau lors de la détection.");
+                } finally {
+                  setIsRedetecting(false);
                 }
               }}
-              className="px-4 py-2 bg-black dark:bg-white text-white dark:text-black rounded-xl text-sm font-medium hover:bg-gray-900 dark:hover:bg-gray-200 transition"
+              className="px-4 py-2 bg-black dark:bg-white text-white dark:text-black rounded-xl text-sm font-medium hover:bg-gray-900 dark:hover:bg-gray-200 disabled:opacity-50 transition"
             >
-              Re‑détecter la catégorie
+              {isRedetecting ? "Détection en cours…" : "Re-détecter la catégorie"}
             </button>
+            {redetectMessage && (
+              <p className="mt-2 text-xs text-neutral-600 dark:text-neutral-400">
+                {redetectMessage}
+              </p>
+            )}
           </section>
 
           {/* OPTIONS RETRAIT / LIVRAISON */}
