@@ -798,7 +798,7 @@ export default function ProductPage({
             </details>
           )}
           
-<div className="pt-4 mt-4 mb-5 border-t border-gray-200 dark:border-white/10 space-y-3 text-xs text-gray-600 dark:text-gray-400 min-w-0 max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
+<div className="pt-4 mt-4 mb-5 px-4 border-t border-gray-200 dark:border-white/10 space-y-3 text-xs text-gray-600 dark:text-gray-400 min-w-0 max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
   <p>
     <strong>Garantie légale de conformité :</strong> Chaque consommateur
     dans l&apos;UE bénéficie d&apos;une garantie légale de conformité d&apos;au
