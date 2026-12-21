@@ -798,7 +798,7 @@ export default function ProductPage({
             </details>
           )}
           
-<div className="pt-3 mt-3 border-t border-gray-200 dark:border-white/10 space-y-2 text-xs text-gray-600 dark:text-gray-400 min-w-0 break-words">
+<div className="pt-4 mt-4 mb-5 border-t border-gray-200 dark:border-white/10 space-y-3 text-xs text-gray-600 dark:text-gray-400 min-w-0 max-w-full overflow-hidden break-words [overflow-wrap:anywhere]">
   <p>
     <strong>Garantie légale de conformité :</strong> Chaque consommateur
     dans l&apos;UE bénéficie d&apos;une garantie légale de conformité d&apos;au
@@ -814,7 +814,7 @@ export default function ProductPage({
 </div>
 
           {/* BLOC DE CONFIANCE */}
-          <div className="bg-gray-50 dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-4 text-sm text-gray-700 dark:text-gray-300 space-y-1">
+          <div className="mt-4 bg-gray-50 dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-4 text-sm text-gray-700 dark:text-gray-300 space-y-1.5 min-w-0">
             <p>✔ Produits showroom authentiques</p>
             <p>✔ Prix exceptionnels</p>
             <p>✔ Partenaires professionnels</p>
