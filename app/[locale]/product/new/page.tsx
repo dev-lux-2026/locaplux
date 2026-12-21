@@ -647,7 +647,7 @@ export default function NewProductPage() {
                     body: JSON.stringify({
                       name: product.name,
                       description: product.description,
-                      images: product.images,
+                      imageTags: Array.isArray((product as any).imageTags) ? (product as any).imageTags : [],
                     }),
                   });
 
