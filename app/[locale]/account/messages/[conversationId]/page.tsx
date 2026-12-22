@@ -38,6 +38,15 @@ export default function AccountConversationPage() {
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [pendingImage, setPendingImage] = useState<{ url: string; name: string } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearPendingImage = () => {
+    setPendingImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
   const [deleting, setDeleting] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -91,6 +100,9 @@ export default function AccountConversationPage() {
 
     const formData = new FormData();
     formData.append("file", file);
+    if (conversationId) {
+      formData.append("conversationId", conversationId);
+    }
 
     const uploadRes = await fetch("/api/messages/upload", {
       method: "POST",
@@ -257,6 +269,7 @@ export default function AccountConversationPage() {
         <label className="cursor-pointer px-3 py-2 text-sm bg-gray-100 dark:bg-[#1A1A1C] text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-[#2A2A2C] transition">
           📎
           <input
+            ref={fileInputRef}
             type="file"
             accept="image/*"
             className="hidden"
@@ -285,6 +298,26 @@ export default function AccountConversationPage() {
           <span className="text-xs text-gray-400 dark:text-gray-500">
             Upload…
           </span>
+        )}
+        {pendingImage && (
+          <div className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#141417] px-2.5 py-1.5">
+            <img
+              src={pendingImage.url}
+              alt={pendingImage.name}
+              className="h-9 w-9 rounded-lg object-cover"
+            />
+            <span className="max-w-[140px] truncate text-xs text-gray-700 dark:text-gray-300">
+              {pendingImage.name}
+            </span>
+            <button
+              type="button"
+              onClick={clearPendingImage}
+              aria-label="Retirer la photo"
+              className="rounded-md px-1.5 py-0.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
+            >
+              Retirer
+            </button>
+          </div>
         )}
       </div>
     </div>
