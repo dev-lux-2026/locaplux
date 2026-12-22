@@ -19,6 +19,13 @@ type Message = {
 
 type Conversation = {
   id: string;
+  buyer?: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    name?: string | null;
+    publicName?: string | null;
+  } | null;
   order: { id: string };
   messages: Message[];
 };
@@ -135,7 +142,12 @@ export default function PartnerConversationPage() {
         </p>
 
         <h1 className="mt-2 text-3xl font-semibold text-gray-900 dark:text-white">
-          Conversation client
+          {[conversation.buyer?.firstName, conversation.buyer?.lastName]
+            .filter(Boolean)
+            .join(" ") ||
+            conversation.buyer?.publicName ||
+            conversation.buyer?.name ||
+            "Client"}
         </h1>
 
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
