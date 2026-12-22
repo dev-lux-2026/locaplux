@@ -17,6 +17,7 @@ export async function GET(req: Request) {
     include: {
       user: { select: { id: true, name: true, email: true } },
       items: true,
+      conversation: { select: { id: true } },
     },
     orderBy: { id: "desc" },
   });

@@ -36,7 +36,7 @@ export default function PartnerOrdersPage() {
   };
 
   useEffect(() => {
-    fetch("/api/orders/partner")
+    fetch("/api/partner/orders")
       .then((res) => res.json())
       .then((data) => {
         setOrders(data);
@@ -146,6 +146,27 @@ export default function PartnerOrdersPage() {
                 <p className="text-sm text-gray-600">
                   Livraison : {order.deliveryPrice} € • {order.deliveryDistance} km
                 </p>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      const convId = order.conversationId || order.conversation?.id;
+                      const buyerId = order.buyerId || order.userId || order.buyer?.id || "";
+                      const targetHref = convId
+                        ? `/partner/messages/${encodeURIComponent(convId)}`
+                        : buyerId
+                          ? `/partner/messages?buyer=${encodeURIComponent(buyerId)}&orderId=${encodeURIComponent(order.id)}`
+                          : `/partner/messages`;
+                      window.location.href = targetHref;
+                    }}
+                    className="px-3.5 py-2 text-xs font-medium border border-gray-300 text-gray-800 rounded-lg hover:bg-gray-100 transition"
+                  >
+                    Contacter l’acheteur
+                  </button>
+                </div>
               </div>
             </Link>
           ))}

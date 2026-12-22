@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -214,6 +214,15 @@ export default function AccountOrdersPage() {
                   >
                     Se rétracter en ligne
                   </Link>
+
+                  {order.partnerId && (
+                    <Link
+                      href={`/${locale}/messages/start?partner=${encodeURIComponent(order.partnerId)}`}
+                      className="px-3.5 py-2 text-xs font-medium border border-gray-300 text-gray-800 rounded-lg hover:bg-gray-100 transition"
+                    >
+                      Contacter le vendeur
+                    </Link>
+                  )}
 
                   <Link
                     href={`/${locale}/account/orders/${order.id}`}
