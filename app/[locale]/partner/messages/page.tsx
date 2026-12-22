@@ -14,7 +14,16 @@ type Message = {
 
 type Conversation = {
   id: string;
-  order: { id: string };
+  order: {
+    id: string;
+    status?: string | null;
+    total?: number | null;
+    items?: {
+      id?: string;
+      quantity?: number;
+      product?: { id: string; name: string } | null;
+    }[];
+  } | null;
   messages: Message[];
   otherUser?: { id?: string; firstName?: string | null; lastName?: string | null; publicName: string | null; name: string | null; } | null;
   buyer?: { id?: string; firstName?: string | null; lastName?: string | null; publicName?: string | null; name?: string | null; } | null;
@@ -106,6 +115,18 @@ export default function PartnerMessagesPage() {
                         c.otherUser?.name ||
                         "Client"}
                     </p>
+
+                    {c.order?.id && (
+                      <p className="text-xs font-medium text-gray-500">
+                        Commande #{c.order.id.slice(-6).toUpperCase()}
+                        {c.order.items?.[0]?.product?.name
+                          ? ` • ${c.order.items[0].product.name}`
+                          : ""}
+                        {c.order.items && c.order.items.length > 1
+                          ? ` (+${c.order.items.length - 1})`
+                          : ""}
+                      </p>
+                    )}
 
                     <p className="text-sm text-gray-600 line-clamp-1">
                       {last?.text || "📎 Pièce jointe"}

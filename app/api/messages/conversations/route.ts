@@ -44,7 +44,15 @@ export async function GET(req: Request) {
           publicName: true,
         },
       },
-      order: true,
+      order: {
+        include: {
+          items: {
+            include: {
+              product: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
       messages: {
         orderBy: { createdAt: "desc" },
         take: 1,
