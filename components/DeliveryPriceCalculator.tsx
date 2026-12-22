@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  clearTemporaryDeliveryAddress,
+  getTemporaryDeliveryAddress,
+  getVisitorLocation,
+  setTemporaryDeliveryAddress,
+  setVisitorLocation,
+  VISITOR_LOCATION_EVENT,
+  VISITOR_TEMPORARY_ADDRESS_EVENT,
+} from "@/lib/visitorLocation";
 
 export interface DeliveryAddress {
   street: string;
@@ -19,17 +28,23 @@ export interface DeliveryQuote {
 
 export default function DeliveryPriceCalculator({
   productId,
+  pickupAvailable = true,
   onAddressChange,
   onQuoteChange,
+  onSelectPickupFallback,
 }: {
   productId: string;
+  pickupAvailable?: boolean;
   onAddressChange?: (address: DeliveryAddress | null) => void;
   onQuoteChange?: (quote: DeliveryQuote | null) => void;
+  onSelectPickupFallback?: () => void;
 }) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<DeliveryQuote | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [hasTemporaryAddress, setHasTemporaryAddress] = useState(false);
 
   const [street, setStreet] = useState("");
   const [number, setNumber] = useState("");
@@ -37,9 +52,53 @@ export default function DeliveryPriceCalculator({
   const [city, setCity] = useState("");
   const [country, setCountry] = useState("Luxembourg");
 
-  async function fetchQuote(customAddress?: DeliveryAddress) {
+  function toDeliveryAddress(input: {
+    street?: string;
+    number?: string;
+    postal?: string;
+    city?: string;
+    country?: string;
+  }): DeliveryAddress {
+    return {
+      street: input.street || "",
+      number: input.number || "",
+      postal: input.postal || "",
+      city: input.city || "",
+      country: input.country || "Luxembourg",
+    };
+  }
+
+  function hasMeaningfulAddress(addr: DeliveryAddress | null): boolean {
+    if (!addr) return false;
+    return Boolean(addr.postal || addr.city || addr.street);
+  }
+
+  async function fetchQuote(
+    customAddress?: DeliveryAddress,
+    persistZone = false,
+    persistTemporary = false
+  ) {
     setLoading(true);
     setError(null);
+    setErrorCode(null);
+
+    const tempSaved = getTemporaryDeliveryAddress();
+    const zoneSaved = getVisitorLocation();
+
+    const tempAddr =
+      tempSaved && hasMeaningfulAddress(toDeliveryAddress(tempSaved))
+        ? toDeliveryAddress(tempSaved)
+        : null;
+    const zoneAddr =
+      zoneSaved && hasMeaningfulAddress(toDeliveryAddress(zoneSaved))
+        ? toDeliveryAddress(zoneSaved)
+        : null;
+
+    const effectiveAddress: DeliveryAddress | null = customAddress
+      ? customAddress
+      : tempAddr ?? zoneAddr;
+
+    setHasTemporaryAddress(Boolean(!customAddress && tempAddr));
 
     try {
       const res = await fetch("/api/delivery/price", {
@@ -47,7 +106,7 @@ export default function DeliveryPriceCalculator({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productId,
-          address: customAddress || null,
+          address: effectiveAddress,
         }),
       });
 
@@ -56,6 +115,8 @@ export default function DeliveryPriceCalculator({
       if (!res.ok) {
         setResult(null);
         onQuoteChange?.(null);
+        setErrorCode(typeof data.code === "string" ? data.code : null);
+
         if (data.code === "ADDRESS_REQUIRED") {
           setShowForm(true);
           setError(null);
@@ -72,13 +133,22 @@ export default function DeliveryPriceCalculator({
         setResult(normalizedQuote);
         setShowForm(false);
         onQuoteChange?.(normalizedQuote);
+
         if (data.address) {
-          setStreet(data.address.street || "");
-          setNumber(data.address.number || "");
-          setPostal(data.address.postal || "");
-          setCity(data.address.city || "");
-          setCountry(data.address.country || "Luxembourg");
-          onAddressChange?.(data.address);
+          const normalizedAddr = toDeliveryAddress(data.address);
+          setStreet(normalizedAddr.street);
+          setNumber(normalizedAddr.number);
+          setPostal(normalizedAddr.postal);
+          setCity(normalizedAddr.city);
+          setCountry(normalizedAddr.country);
+          onAddressChange?.(normalizedAddr);
+
+          if (persistTemporary && hasMeaningfulAddress(normalizedAddr)) {
+            setTemporaryDeliveryAddress(normalizedAddr);
+            setHasTemporaryAddress(true);
+          } else if (persistZone && hasMeaningfulAddress(normalizedAddr)) {
+            setVisitorLocation(normalizedAddr);
+          }
         }
       }
     } catch {
@@ -90,8 +160,53 @@ export default function DeliveryPriceCalculator({
     }
   }
 
+  function handleResetTemporaryAddress() {
+    clearTemporaryDeliveryAddress();
+    setHasTemporaryAddress(false);
+    onAddressChange?.(null);
+    void fetchQuote(undefined, false, false);
+  }
+
   useEffect(() => {
-    fetchQuote();
+    let active = true;
+
+    const syncFromStorage = () => {
+      const tempUpdated = getTemporaryDeliveryAddress();
+      const zoneUpdated = getVisitorLocation();
+      const activeSource = tempUpdated ?? zoneUpdated;
+
+      if (active) {
+        queueMicrotask(() => {
+          if (!active) return;
+          setHasTemporaryAddress(
+            Boolean(
+              tempUpdated &&
+                (tempUpdated.postal || tempUpdated.city || tempUpdated.street)
+            )
+          );
+          if (activeSource) {
+            setStreet(activeSource.street || "");
+            setNumber(activeSource.number || "");
+            setPostal(activeSource.postal || "");
+            setCity(activeSource.city || "");
+            setCountry(activeSource.country || "Luxembourg");
+          }
+        });
+      }
+      void fetchQuote(undefined, false, false);
+    };
+
+    syncFromStorage();
+    window.addEventListener(VISITOR_LOCATION_EVENT, syncFromStorage);
+    window.addEventListener(VISITOR_TEMPORARY_ADDRESS_EVENT, syncFromStorage);
+    return () => {
+      active = false;
+      window.removeEventListener(VISITOR_LOCATION_EVENT, syncFromStorage);
+      window.removeEventListener(
+        VISITOR_TEMPORARY_ADDRESS_EVENT,
+        syncFromStorage
+      );
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
@@ -104,23 +219,48 @@ export default function DeliveryPriceCalculator({
       city: city.trim(),
       country: country.trim() || "Luxembourg",
     };
-    fetchQuote(customAddress);
+    void fetchQuote(customAddress, false, true);
   }
+
+  const canOfferPickupFallback =
+    pickupAvailable &&
+    typeof onSelectPickupFallback === "function" &&
+    (errorCode === "OUT_OF_RANGE" ||
+      errorCode === "COUNTRY_NOT_ALLOWED" ||
+      errorCode === "NO_DELIVERY");
 
   return (
     <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-xl p-5 shadow-sm space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
-          Estimation de livraison
-        </h3>
+        <div className="flex items-center gap-2 flex-wrap">
+          <h3 className="font-semibold text-gray-900 dark:text-white text-sm">
+            Estimation de livraison
+          </h3>
+          {hasTemporaryAddress && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">
+              Adresse ponctuelle
+            </span>
+          )}
+        </div>
 
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="text-xs font-medium underline underline-offset-4 text-gray-700 dark:text-gray-300 hover:opacity-80"
-        >
-          {showForm ? "Fermer" : "Modifier l'adresse de livraison"}
-        </button>
+        <div className="flex items-center gap-3">
+          {hasTemporaryAddress && (
+            <button
+              type="button"
+              onClick={handleResetTemporaryAddress}
+              className="text-xs font-medium text-amber-800 dark:text-amber-300 underline underline-offset-4 hover:opacity-80"
+            >
+              Réinitialiser
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="text-xs font-medium underline underline-offset-4 text-gray-700 dark:text-gray-300 hover:opacity-80"
+          >
+            {showForm ? "Fermer" : "Modifier l'adresse de livraison"}
+          </button>
+        </div>
       </div>
 
       {loading && (
@@ -147,13 +287,25 @@ export default function DeliveryPriceCalculator({
       )}
 
       {!loading && error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+        <div className="rounded-lg border border-amber-200/70 dark:border-amber-400/20 bg-amber-50/70 dark:bg-amber-950/20 p-3.5 space-y-2.5">
+          <p className="text-sm text-amber-900 dark:text-amber-200">{error}</p>
+          {canOfferPickupFallback && (
+            <button
+              type="button"
+              onClick={onSelectPickupFallback}
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-black text-white dark:bg-white dark:text-black text-xs font-medium hover:opacity-90 transition"
+            >
+              Passer en retrait sur place (0 €)
+            </button>
+          )}
+        </div>
       )}
 
       {showForm && (
         <form onSubmit={handleCustomSubmit} className="space-y-3 pt-1">
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            Indiquez l&apos;adresse exacte où vous souhaitez être livré :
+            Indiquez une adresse ponctuelle pour ce calcul (sans modifier votre
+            zone principale) :
           </p>
 
           <div className="grid grid-cols-3 gap-2">

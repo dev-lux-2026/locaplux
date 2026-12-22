@@ -89,9 +89,19 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const rawQ = searchParams.get("q") || searchParams.get("query") || "";
   const rawCategory = searchParams.get("category") || "";
+  const onlyFulfillable = searchParams.get("onlyFulfillable") === "1";
 
   const query = rawQ.trim();
   const categoryId = rawCategory.trim();
+
+  const fulfillableClause = onlyFulfillable
+    ? {
+        OR: [
+          { pickup_available: true },
+          { delivery_available: true },
+        ],
+      }
+    : undefined;
 
   const productSelect = {
     id: true,
@@ -140,14 +150,14 @@ export async function GET(req: Request) {
         where: {
           active: true,
           status: "approved",
+          ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
         },
         select: productSelect,
         orderBy: { createdAt: "desc" },
         take: 24,
       });
 
-      const mapped = recent
-        .map(mapProduct)
+      const mapped = recent.map(mapProduct);
       return NextResponse.json(mapped);
     }
 
@@ -158,14 +168,14 @@ export async function GET(req: Request) {
           active: true,
           status: "approved",
           categoryId,
+          ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
         },
         select: productSelect,
         orderBy: { createdAt: "desc" },
         take: 40,
       });
 
-      const mapped = byCategory
-        .map(mapProduct)
+      const mapped = byCategory.map(mapProduct);
       return NextResponse.json(mapped);
     }
 
@@ -185,6 +195,7 @@ export async function GET(req: Request) {
         { category: { name_fr: { contains: query, mode: "insensitive" } } },
         ...fragmentConditions,
       ],
+      ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
     };
 
     const allMatchesRaw = await prisma.product.findMany({

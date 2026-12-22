@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { evaluateFulfillmentForProduct } from "@/lib/delivery";
 import prisma from "@/lib/prisma";
 
 function getStripeClient() {
@@ -159,9 +160,51 @@ export async function POST(req: Request) {
       }
       if (mode === "delivery" && product.delivery_available === false) {
         return NextResponse.json(
-          { error: `Livraison indisponible pour ${product.name}.` },
+          {
+            error: `Livraison indisponible pour ${product.name}.`,
+            code: "NO_DELIVERY",
+            pickupFallbackAvailable: product.pickup_available !== false,
+          },
           { status: 400 }
         );
+      }
+
+      if (mode === "delivery") {
+        const hasCustomerAddr = Boolean(
+          body?.customer?.city || body?.customer?.postal || body?.customer?.street
+        );
+        const evalRes = await evaluateFulfillmentForProduct({
+          productId: product.id,
+          userId: null,
+          customAddress: hasCustomerAddr
+            ? {
+                street: body.customer.street || null,
+                number: body.customer.number || null,
+                postal: body.customer.postal || null,
+                city: body.customer.city || null,
+                country: body.customer.country || null,
+              }
+            : null,
+        });
+
+        if (
+          evalRes.ok &&
+          !evalRes.evaluation.delivery.eligible &&
+          (evalRes.evaluation.delivery.code === "OUT_OF_RANGE" ||
+            evalRes.evaluation.delivery.code === "COUNTRY_NOT_ALLOWED")
+        ) {
+          return NextResponse.json(
+            {
+              error:
+                evalRes.evaluation.delivery.reason ||
+                `Livraison hors zone pour ${product.name}.`,
+              code: evalRes.evaluation.delivery.code,
+              pickupFallbackAvailable: evalRes.evaluation.pickup.available,
+              pickupDistanceKm: evalRes.evaluation.pickup.distanceKm,
+            },
+            { status: 400 }
+          );
+        }
       }
     }
 

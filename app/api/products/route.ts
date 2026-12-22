@@ -5,6 +5,9 @@ import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
   try {
+    const { searchParams } = new URL(req.url);
+    const onlyFulfillable = searchParams.get("onlyFulfillable") === "1";
+
     const products = await prisma.product.findMany({
       where: {
         active: true,
@@ -12,6 +15,18 @@ export async function GET(req: Request) {
         stock: {
           gt: 0,
         },
+        ...(onlyFulfillable
+          ? {
+              AND: [
+                {
+                  OR: [
+                    { pickup_available: true },
+                    { delivery_available: true },
+                  ],
+                },
+              ],
+            }
+          : {}),
       },
       orderBy: {
         createdAt: "desc",

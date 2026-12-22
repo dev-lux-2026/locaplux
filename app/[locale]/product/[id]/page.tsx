@@ -536,8 +536,13 @@ export default function ProductPage({
           {effectiveMode === "delivery" && canDeliver && (
             <DeliveryPriceCalculator
               productId={product.id}
+              pickupAvailable={canPickup}
               onAddressChange={setDeliveryAddress}
               onQuoteChange={setDeliveryQuote}
+              onSelectPickupFallback={() => {
+                setFulfillmentMode("pickup");
+                setCartError("");
+              }}
             />
           )}
 
