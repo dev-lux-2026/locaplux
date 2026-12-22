@@ -19,7 +19,15 @@ export async function GET(
   const conversation = await prisma.conversation.findUnique({
     where: { id: context.params.conversationId },
     include: {
-      order: true,
+      order: {
+        include: {
+          items: {
+            include: {
+              product: { select: { id: true, name: true } },
+            },
+          },
+        },
+      },
       messages: {
         orderBy: { createdAt: "asc" },
         include: { sender: true },

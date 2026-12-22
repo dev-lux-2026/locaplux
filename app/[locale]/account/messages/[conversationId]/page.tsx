@@ -22,6 +22,10 @@ type Conversation = {
   order: {
     id: string;
     status: string;
+    items?: {
+      id: string;
+      product?: { id: string; name: string } | null;
+    }[];
   };
   messages: Message[];
 };
@@ -163,9 +167,29 @@ export default function AccountConversationPage() {
             Conversation partenaire
           </div>
 
-          <div className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Commande #{conversation.order.id}
-          </div>
+          {(() => {
+            const items = conversation.order.items ?? [];
+            const firstProductName = items[0]?.product?.name;
+            const extraCount = items.length > 1 ? items.length - 1 : 0;
+            const productLabel = firstProductName
+              ? extraCount > 0
+                ? `${firstProductName} + ${extraCount} autre(s) article(s)`
+                : firstProductName
+              : null;
+
+            return (
+              <div className="mt-1 space-y-0.5">
+                {productLabel && (
+                  <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                    {productLabel}
+                  </div>
+                )}
+                <div className="text-xs text-gray-500 dark:text-gray-400">
+                  Commande #{conversation.order.id}
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         {isClosed && (
