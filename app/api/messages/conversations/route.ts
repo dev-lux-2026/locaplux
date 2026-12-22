@@ -26,6 +26,24 @@ export async function GET(req: Request) {
       ],
     },
     include: {
+      buyer: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          name: true,
+          publicName: true,
+        },
+      },
+      partner: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          name: true,
+          publicName: true,
+        },
+      },
       order: true,
       messages: {
         orderBy: { createdAt: "desc" },
@@ -35,11 +53,32 @@ export async function GET(req: Request) {
           text: true,
           createdAt: true,
           senderId: true,
+          read: true,
         },
       },
     },
     orderBy: { updatedAt: "desc" },
   });
 
-  return NextResponse.json(conversations);
+  const enriched = conversations.map((c) => {
+    const other = c.buyerId === user.id ? c.partner : c.buyer;
+    const fullName = other
+      ? [other.firstName, other.lastName].filter(Boolean).join(" ") ||
+        other.publicName ||
+        other.name ||
+        null
+      : null;
+
+    return {
+      ...c,
+      otherUser: other
+        ? {
+            ...other,
+            name: fullName ?? other.name,
+          }
+        : null,
+    };
+  });
+
+  return NextResponse.json(enriched);
 }

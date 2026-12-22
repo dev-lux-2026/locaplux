@@ -9,16 +9,15 @@ type Message = {
   text: string | null;
   createdAt: string;
   senderId: string;
+  read?: boolean;
 };
 
 type Conversation = {
   id: string;
   order: { id: string };
   messages: Message[];
-  otherUser?: {
-    publicName: string | null;
-    name: string | null;
-  };
+  otherUser?: { id?: string; firstName?: string | null; lastName?: string | null; publicName: string | null; name: string | null; } | null;
+  buyer?: { id?: string; firstName?: string | null; lastName?: string | null; publicName?: string | null; name?: string | null; } | null;
 };
 
 export default function PartnerMessagesPage() {
@@ -88,7 +87,7 @@ export default function PartnerMessagesPage() {
 
           {conversations.map((c) => {
             const last = c.messages?.[0];
-            const isUnread = last && last.senderId !== currentUserId;
+            const isUnread = Boolean(last && last.senderId !== currentUserId && last.read === false);
 
             return (
               <Link
@@ -101,7 +100,9 @@ export default function PartnerMessagesPage() {
                   {/* Infos client */}
                   <div className="space-y-1">
                     <p className="text-lg font-semibold text-gray-900">
-                      {c.otherUser?.publicName ||
+                      {[c.buyer?.firstName, c.buyer?.lastName].filter(Boolean).join(" ") ||
+                        [c.otherUser?.firstName, c.otherUser?.lastName].filter(Boolean).join(" ") ||
+                        c.otherUser?.publicName ||
                         c.otherUser?.name ||
                         "Client"}
                     </p>
