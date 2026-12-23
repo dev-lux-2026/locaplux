@@ -1,0 +1,317 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  clearVisitorLocation,
+  getVisitorLocation,
+  setVisitorLocation,
+  VISITOR_LOCATION_EVENT,
+  type VisitorLocationZone,
+} from "@/lib/visitorLocation";
+
+const COUNTRY_PRESETS: Array<{
+  value: string;
+  label: string;
+  lat: number;
+  lng: number;
+}> = [
+  { value: "Luxembourg", label: "Luxembourg (LU)", lat: 49.6116, lng: 6.1319 },
+  { value: "Belgium", label: "Belgique (BE)", lat: 50.6326, lng: 5.5797 },
+  { value: "France", label: "France (FR)", lat: 49.1193, lng: 6.1757 },
+  { value: "Germany", label: "Allemagne (DE)", lat: 49.2401, lng: 6.9969 },
+];
+
+function formatZoneLabel(zone: VisitorLocationZone | null): string | null {
+  if (!zone) return null;
+  const parts = [zone.postal, zone.city, zone.country].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
+export default function SearchLocationBar({
+  locale,
+  placeholder = "Rechercher une pièce, une marque, un modèle d'expo...",
+  submitLabel = "Rechercher",
+}: {
+  locale: string;
+  placeholder?: string;
+  submitLabel?: string;
+}) {
+  const router = useRouter();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const [query, setQuery] = useState("");
+  const [zone, setZone] = useState<VisitorLocationZone | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<string | null>(null);
+
+  const [country, setCountry] = useState("Luxembourg");
+  const [postal, setPostal] = useState("");
+  const [city, setCity] = useState("");
+
+  useEffect(() => {
+    const sync = () => {
+      const current = getVisitorLocation();
+      setZone(current);
+      if (current) {
+        setCountry(current.country || "Luxembourg");
+        setPostal(current.postal || "");
+        setCity(current.city || "");
+      }
+    };
+    sync();
+    window.addEventListener(VISITOR_LOCATION_EVENT, sync);
+    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, sync);
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [menuOpen]);
+
+  const handleApplyZone = (e: React.FormEvent) => {
+    e.preventDefault();
+    const preset = COUNTRY_PRESETS.find((c) => c.value === country);
+    const saved = setVisitorLocation({
+      street: zone?.street || "",
+      number: zone?.number || "",
+      country,
+      postal: postal.trim(),
+      city: city.trim(),
+      lat: typeof zone?.lat === "number" ? zone.lat : preset?.lat,
+      lng: typeof zone?.lng === "number" ? zone.lng : preset?.lng,
+    });
+    setZone(saved);
+    setGeoNotice(null);
+    setMenuOpen(false);
+  };
+
+  const handleClearZone = () => {
+    clearVisitorLocation();
+    setZone(null);
+    setPostal("");
+    setCity("");
+    setGeoNotice(null);
+    setMenuOpen(false);
+  };
+
+  const handleGeoLocate = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeoNotice("Géolocalisation indisponible : saisissez votre zone.");
+      return;
+    }
+    setLocating(true);
+    setGeoNotice(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const saved = setVisitorLocation({
+          street: zone?.street || "",
+          number: zone?.number || "",
+          country: country || "Luxembourg",
+          postal: postal.trim(),
+          city: city.trim() || "Position actuelle",
+          lat: Number(latitude.toFixed(4)),
+          lng: Number(longitude.toFixed(4)),
+        });
+        setZone(saved);
+        setCity(saved?.city || "");
+        setLocating(false);
+        setMenuOpen(false);
+      },
+      () => {
+        setLocating(false);
+        setGeoNotice("Autorisation refusée : choisissez un pays ou code postal.");
+      },
+      { timeout: 7000 }
+    );
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (zone?.country) params.set("country", zone.country);
+    if (zone?.postal) params.set("postal", zone.postal);
+    if (zone?.city) params.set("city", zone.city);
+    if (typeof zone?.lat === "number") params.set("lat", String(zone.lat));
+    if (typeof zone?.lng === "number") params.set("lng", String(zone.lng));
+    const qs = params.toString();
+    router.push(qs ? `/${locale}/search?${qs}` : `/${locale}/search`);
+  };
+
+  const zoneLabel = formatZoneLabel(zone);
+
+  return (
+    <div ref={containerRef} className="relative mx-auto w-full max-w-4xl">
+      <form
+        onSubmit={handleSearch}
+        className="flex flex-col sm:flex-row items-stretch sm:items-center rounded-2xl sm:rounded-full border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#141417] p-1.5 shadow-sm focus-within:border-neutral-400 dark:focus-within:border-white/30 transition"
+      >
+        {/* Bloc gauche : Zone / Localisation */}
+        <div className="relative flex items-center justify-between sm:justify-start gap-2 rounded-xl sm:rounded-full bg-neutral-100/80 dark:bg-white/[0.06] px-3.5 py-2 sm:py-2.5 sm:min-w-[230px] sm:max-w-[280px]">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="flex items-center gap-2 text-left min-w-0 flex-1"
+            aria-expanded={menuOpen}
+          >
+            <span
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                zoneLabel
+                  ? "bg-emerald-600 dark:bg-emerald-400"
+                  : "bg-amber-500"
+              }`}
+            />
+            <span className="truncate text-xs font-medium text-neutral-900 dark:text-white">
+              {zoneLabel ? zoneLabel : "Zone : non définie"}
+            </span>
+            <span className="text-[10px] text-neutral-500 shrink-0">▾</span>
+          </button>
+
+          <div className="relative group/zinfo inline-flex items-center shrink-0">
+            <button
+              type="button"
+              aria-describedby="hero-zone-tooltip"
+              aria-label="À quoi sert la zone de recherche ?"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-neutral-300 dark:border-white/20 text-[10px] font-semibold text-neutral-600 dark:text-neutral-300 cursor-help"
+            >
+              i
+            </button>
+            <div
+              id="hero-zone-tooltip"
+              role="tooltip"
+              className="pointer-events-none opacity-0 translate-y-1 group-hover/zinfo:opacity-100 group-focus-within/zinfo:opacity-100 group-hover/zinfo:translate-y-0 transition-all duration-150 absolute left-0 top-full mt-3 z-50 w-80 rounded-2xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-neutral-900 p-3.5 text-[11px] leading-relaxed text-neutral-700 dark:text-neutral-200 shadow-xl"
+            >
+              <p className="font-semibold text-neutral-900 dark:text-white mb-1">
+                Recherche &amp; proximité transfrontalière
+              </p>
+              <p>
+                Sans zone, le catalogue n&apos;est pas trié par proximité.
+                Définissez votre pays, code postal ou ville pour estimer les
+                distances de retrait, filtrer les livraisons et prioriser les
+                mises en avant locales — sans modifier les prix.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Séparateur vertical desktop */}
+        <div className="hidden sm:block h-6 w-px bg-neutral-200 dark:bg-white/10 mx-2" />
+
+        {/* Bloc droit : Champ de recherche raccourci */}
+        <div className="flex flex-1 items-center gap-2 pl-2 sm:pl-1">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={placeholder}
+            className="w-full bg-transparent px-2 py-2 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="shrink-0 rounded-full bg-black dark:bg-white text-white dark:text-black px-5 py-2.5 text-xs sm:text-sm font-semibold hover:opacity-90 transition"
+          >
+            {submitLabel}
+          </button>
+        </div>
+      </form>
+
+      {/* Sous-menu déroulant de zone */}
+      {menuOpen && (
+        <div className="absolute left-0 top-full mt-2 z-50 w-full max-w-md rounded-2xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-[#141417] p-4 shadow-2xl text-left">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <p className="text-xs font-semibold text-neutral-900 dark:text-white">
+                Lieu de recherche &amp; retrait
+              </p>
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                {zoneLabel
+                  ? `Actif : ${zoneLabel}`
+                  : "Catalogue global non trié par zone"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleGeoLocate}
+              disabled={locating}
+              className="rounded-full border border-neutral-300 dark:border-white/15 px-3 py-1 text-[11px] font-medium text-neutral-800 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-white/10 transition disabled:opacity-50"
+            >
+              {locating ? "Localisation..." : "Me localiser"}
+            </button>
+          </div>
+
+          <form onSubmit={handleApplyZone} className="space-y-2.5">
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              aria-label="Pays"
+              className="w-full rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
+            >
+              {COUNTRY_PRESETS.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={postal}
+                onChange={(e) => setPostal(e.target.value)}
+                placeholder="Code postal (ex. 5318)"
+                className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
+              />
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Ville (ex. Contern)"
+                className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
+              />
+            </div>
+
+            {geoNotice && (
+              <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                {geoNotice}
+              </p>
+            )}
+
+            <div className="flex items-center justify-between pt-1">
+              {zoneLabel ? (
+                <button
+                  type="button"
+                  onClick={handleClearZone}
+                  className="text-[11px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white transition"
+                >
+                  Effacer la zone
+                </button>
+              ) : (
+                <span className="text-[11px] text-neutral-400">
+                  Optionnel
+                </span>
+              )}
+              <button
+                type="submit"
+                className="rounded-xl bg-[#1A3A5F] dark:bg-white text-white dark:text-black px-4 py-1.5 text-xs font-semibold hover:opacity-90 transition"
+              >
+                Appliquer
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}

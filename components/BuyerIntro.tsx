@@ -1,23 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import SearchLocationBar from "@/components/SearchLocationBar";
 
 export default function BuyerIntro() {
   const params = useParams();
-  const router = useRouter();
   const locale = String(params?.locale || "fr");
-  const [query, setQuery] = useState("");
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed) {
-      router.push(`/${locale}/search?q=${encodeURIComponent(trimmed)}`);
-    } else {
-      router.push(`/${locale}/search`);
-    }
-  };
 
   return (
     <section className="w-full bg-white dark:bg-[#0B0B0C] pt-7 pb-4 px-4 transition-colors">
@@ -32,25 +20,14 @@ export default function BuyerIntro() {
           l’on ne découvre d’ordinaire que par hasard.
         </p>
 
-        {/* BARRE DE RECHERCHE FINE */}
-        <form
-          onSubmit={handleSearch}
-          className="w-full max-w-xl mt-1 flex items-center bg-gray-50 dark:bg-[#141417] border border-gray-300/90 dark:border-white/15 rounded-full p-1.5 shadow-sm focus-within:border-black dark:focus-within:border-white/40 transition"
-        >
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+        {/* BARRE DE RECHERCHE + SÉLECTEUR DE ZONE */}
+        <div className="w-full mt-1">
+          <SearchLocationBar
+            locale={locale}
             placeholder="Rechercher une pièce, une marque, un modèle d’expo..."
-            className="flex-1 bg-transparent px-4 py-1.5 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none"
+            submitLabel="Rechercher"
           />
-          <button
-            type="submit"
-            className="px-5 py-2 rounded-full bg-black dark:bg-white text-white dark:text-black text-xs sm:text-sm font-medium hover:bg-gray-800 dark:hover:bg-gray-200 transition shrink-0"
-          >
-            Rechercher
-          </button>
-        </form>
+        </div>
       </div>
     </section>
   );
