@@ -11,6 +11,10 @@ import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
 import { useAdminQuickAction } from "@/lib/adminQuickAction";
 import Container from "@/components/Container";
 import SectionTitle from "@/components/SectionTitle";
+import {
+  getVisitorLocation,
+  VISITOR_LOCATION_EVENT,
+} from "@/lib/visitorLocation";
 
 interface Category {
   id: string;
@@ -145,11 +149,27 @@ export default function HomePageClient({
       .then((data) => setLatestProducts(Array.isArray(data) ? data : []))
       .catch(() => setLatestProducts([]));
 
-    fetch("/api/products/featured", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => setFeaturedProducts(Array.isArray(data) ? data : []))
-      .catch(() => setFeaturedProducts([]))
-      .finally(() => setFeaturedLoading(false));
+    const loadFeatured = () => {
+      const loc = getVisitorLocation();
+      const qs = new URLSearchParams();
+      if (loc?.country) qs.set("country", loc.country);
+      if (typeof loc?.lat === "number") qs.set("lat", String(loc.lat));
+      if (typeof loc?.lng === "number") qs.set("lng", String(loc.lng));
+
+      const url = qs.toString()
+        ? `/api/products/featured?${qs.toString()}`
+        : "/api/products/featured";
+
+      fetch(url, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => setFeaturedProducts(Array.isArray(data) ? data : []))
+        .catch(() => setFeaturedProducts([]))
+        .finally(() => setFeaturedLoading(false));
+    };
+
+    loadFeatured();
+    window.addEventListener(VISITOR_LOCATION_EVENT, loadFeatured);
+    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, loadFeatured);
 
     fetch("/api/partner/featured", { cache: "no-store" })
       .then((res) => res.json())

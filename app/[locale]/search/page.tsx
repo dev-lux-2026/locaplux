@@ -3,6 +3,10 @@
 import { useState, useEffect, useMemo, Suspense } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  getVisitorLocation,
+  VISITOR_LOCATION_EVENT,
+} from "@/lib/visitorLocation";
 
 type Category = {
   id: string;
@@ -26,6 +30,15 @@ type SearchResultItem = {
   category?: {
     id: string;
     name: string;
+  } | null;
+  fulfillment?: {
+    deliveryEnabled?: boolean;
+    pickupEnabled?: boolean;
+    canDeliverToZone?: boolean;
+    deliveryCountries?: string[];
+    originCity?: string | null;
+    originCountry?: string | null;
+    distanceKm?: number | null;
   } | null;
 };
 
@@ -51,9 +64,11 @@ function SearchContent() {
 
   const queryParam = searchParams.get("q") || "";
   const categoryParam = searchParams.get("category") || "";
+  const onlyFulfillableParam = searchParams.get("onlyFulfillable") === "1";
 
   const [query, setQuery] = useState(queryParam);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
+  const [onlyFulfillable, setOnlyFulfillable] = useState(onlyFulfillableParam);
   const [sortMode, setSortMode] = useState<SortMode>("relevance");
   const [categories, setCategories] = useState<Category[]>([]);
   const [allResults, setAllResults] = useState<SearchResultItem[]>([]);
@@ -75,19 +90,32 @@ function SearchContent() {
   useEffect(() => {
     setQuery(queryParam);
     setSelectedCategory(categoryParam);
-  }, [queryParam, categoryParam]);
+    setOnlyFulfillable(onlyFulfillableParam);
+  }, [queryParam, categoryParam, onlyFulfillableParam]);
 
   // Recherche réactive (debounce léger pour éviter les appels inutiles à chaque frappe)
   useEffect(() => {
     const trimmed = query.trim();
     const timer = setTimeout(() => {
-      executeSearch(trimmed, selectedCategory);
+      executeSearch(trimmed, selectedCategory, onlyFulfillable);
     }, 240);
 
     return () => clearTimeout(timer);
-  }, [query, selectedCategory]);
+  }, [query, selectedCategory, onlyFulfillable]);
 
-  async function executeSearch(searchQuery: string, catId: string) {
+  useEffect(() => {
+    const onLocationUpdate = () => {
+      executeSearch(query.trim(), selectedCategory, onlyFulfillable);
+    };
+    window.addEventListener(VISITOR_LOCATION_EVENT, onLocationUpdate);
+    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, onLocationUpdate);
+  }, [query, selectedCategory, onlyFulfillable]);
+
+  async function executeSearch(
+    searchQuery: string,
+    catId: string,
+    fulfillableOnly: boolean
+  ) {
     setLoading(true);
     try {
       const params = new URLSearchParams();
@@ -95,6 +123,11 @@ function SearchContent() {
       // Si un mot-clé est saisi, on charge tous les résultats correspondants pour calculer
       // les facettes par catégorie et permettre un filtrage instantané sans cul-de-sac
       if (searchQuery.length < 2 && catId) params.set("category", catId);
+      if (fulfillableOnly) params.set("onlyFulfillable", "1");
+      const loc = getVisitorLocation();
+      if (loc?.country) params.set("country", loc.country);
+      if (typeof loc?.lat === "number") params.set("lat", String(loc.lat));
+      if (typeof loc?.lng === "number") params.set("lng", String(loc.lng));
 
       const url = params.toString() ? `/api/search?${params.toString()}` : `/api/search`;
       const res = await fetch(url, { cache: "no-store" });
@@ -108,10 +141,15 @@ function SearchContent() {
     }
   }
 
-  function syncUrl(nextQuery: string, nextCategory: string) {
+  function syncUrl(
+    nextQuery: string,
+    nextCategory: string,
+    nextOnlyFulfillable: boolean
+  ) {
     const params = new URLSearchParams();
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextCategory) params.set("category", nextCategory);
+    if (nextOnlyFulfillable) params.set("onlyFulfillable", "1");
     const qs = params.toString();
     router.replace(qs ? `/${locale}/search?${qs}` : `/${locale}/search`);
   }
@@ -119,18 +157,24 @@ function SearchContent() {
   function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = query.trim();
-    syncUrl(trimmed, selectedCategory);
-    executeSearch(trimmed, selectedCategory);
+    syncUrl(trimmed, selectedCategory, onlyFulfillable);
+    executeSearch(trimmed, selectedCategory, onlyFulfillable);
   }
 
   function handleSelectCategory(catId: string) {
     setSelectedCategory(catId);
-    syncUrl(query, catId);
+    syncUrl(query, catId, onlyFulfillable);
+  }
+
+  function handleToggleFulfillable(checked: boolean) {
+    setOnlyFulfillable(checked);
+    syncUrl(query, selectedCategory, checked);
   }
 
   function handleClearAll() {
     setQuery("");
     setSelectedCategory("");
+    setOnlyFulfillable(false);
     setSortMode("relevance");
     router.replace(`/${locale}/search`);
   }
@@ -203,7 +247,7 @@ function SearchContent() {
               onChange={(e) => {
                 const next = e.target.value;
                 setQuery(next);
-                syncUrl(next, selectedCategory);
+                syncUrl(next, selectedCategory, onlyFulfillable);
               }}
               placeholder="Un produit, une marque, une matière... (ex. chaise, table, luminaire)"
               className="w-full border rounded-2xl pl-4 pr-10 py-3.5 bg-white dark:bg-[#161619] border-gray-300 dark:border-white/15 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-black dark:focus:ring-white"
@@ -214,7 +258,7 @@ function SearchContent() {
                 aria-label="Effacer la recherche"
                 onClick={() => {
                   setQuery("");
-                  syncUrl("", selectedCategory);
+                  syncUrl("", selectedCategory, onlyFulfillable);
                 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-200 dark:bg-white/15 text-gray-700 dark:text-gray-200 text-xs flex items-center justify-center hover:opacity-80"
               >
@@ -240,7 +284,7 @@ function SearchContent() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               Explorer par catégorie
             </h2>
-            {(selectedCategory || hasKeyword) && (
+            {(selectedCategory || hasKeyword || onlyFulfillable) && (
               <button
                 type="button"
                 onClick={handleClearAll}
@@ -327,7 +371,7 @@ function SearchContent() {
         </div>
       )}
 
-      {/* EN-TÊTE DES RÉSULTATS + TRI */}
+      {/* EN-TÊTE DES RÉSULTATS + FILTRE ZONE + TRI */}
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-white/10 pb-3">
           <div>
@@ -345,21 +389,37 @@ function SearchContent() {
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
-            <label htmlFor="sort-select" className="text-xs text-gray-500 dark:text-gray-400">
-              Trier par :
-            </label>
-            <select
-              id="sort-select"
-              value={sortMode}
-              onChange={(e) => setSortMode(e.target.value as SortMode)}
-              className="text-xs rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#161619] px-3 py-2 text-gray-800 dark:text-gray-200"
+          <div className="flex flex-wrap items-center gap-3">
+            <label
+              htmlFor="only-fulfillable-toggle"
+              className="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-300 cursor-pointer select-none px-3 py-2 rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#161619] hover:bg-gray-50 dark:hover:bg-white/5 transition"
             >
-              <option value="relevance">Pertinence</option>
-              <option value="price_asc">Prix croissant</option>
-              <option value="price_desc">Prix décroissant</option>
-              <option value="newest">Plus récents</option>
-            </select>
+              <input
+                id="only-fulfillable-toggle"
+                type="checkbox"
+                checked={onlyFulfillable}
+                onChange={(e) => handleToggleFulfillable(e.target.checked)}
+                className="rounded border-gray-300 text-black focus:ring-black dark:border-white/25 dark:bg-[#222226]"
+              />
+              <span>Disponibles dans ma zone</span>
+            </label>
+
+            <div className="flex items-center gap-2">
+              <label htmlFor="sort-select" className="text-xs text-gray-500 dark:text-gray-400">
+                Trier par :
+              </label>
+              <select
+                id="sort-select"
+                value={sortMode}
+                onChange={(e) => setSortMode(e.target.value as SortMode)}
+                className="text-xs rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#161619] px-3 py-2 text-gray-800 dark:text-gray-200"
+              >
+                <option value="relevance">Pertinence</option>
+                <option value="price_asc">Prix croissant</option>
+                <option value="price_desc">Prix décroissant</option>
+                <option value="newest">Plus récents</option>
+              </select>
+            </div>
           </div>
         </div>
 
@@ -397,20 +457,35 @@ function SearchContent() {
         {!loading && allResults.length === 0 && (
           <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#161619] p-8 text-center space-y-3">
             <p className="text-base font-medium text-gray-900 dark:text-white">
-              Aucun produit trouvé pour cette recherche.
+              {onlyFulfillable
+                ? "Aucun produit éligible trouvé avec le filtre « Disponibles dans ma zone »."
+                : "Aucun produit trouvé pour cette recherche."}
             </p>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-              Essayez un mot plus général ou parcourez directement nos catégories ci-dessus.
+              {onlyFulfillable
+                ? "Désactivez ce filtre pour voir tout le catalogue (retrait sur place ou autres zones)."
+                : "Essayez un mot plus général ou parcourez directement nos catégories ci-dessus."}
             </p>
-            {(hasKeyword || selectedCategory) && (
-              <button
-                type="button"
-                onClick={handleClearAll}
-                className="mt-2 px-5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition"
-              >
-                Réinitialiser la recherche
-              </button>
-            )}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {onlyFulfillable && (
+                <button
+                  type="button"
+                  onClick={() => handleToggleFulfillable(false)}
+                  className="px-5 py-2.5 rounded-xl bg-black text-white dark:bg-white dark:text-black text-xs font-semibold hover:opacity-90 transition"
+                >
+                  Afficher tout le catalogue
+                </button>
+              )}
+              {(hasKeyword || selectedCategory) && (
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  className="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-white/20 text-gray-800 dark:text-gray-200 text-xs font-semibold hover:bg-gray-50 dark:hover:bg-white/5 transition"
+                >
+                  Réinitialiser la recherche
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -452,12 +527,37 @@ function SearchContent() {
                             {item.category.name}
                           </span>
                         )}
-                        {item.stock === 1 && (<span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
+                        {item.stock === 1 && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400 text-black shadow-sm">
+                            Pièce unique
+                          </span>
+                        )}
                         {isOutOfStock && (
                           <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">
                             Rupture de stock
                           </span>
                         )}
+                        {item.fulfillment?.canDeliverToZone && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/40">
+                            Livraison dispo
+                          </span>
+                        )}
+                        {item.fulfillment?.pickupEnabled && (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/40">
+                            {typeof item.fulfillment.distanceKm === "number"
+                              ? `Retrait • ${item.fulfillment.distanceKm} km`
+                              : item.fulfillment.originCity
+                                ? `Retrait : ${item.fulfillment.originCity}`
+                                : "Retrait sur place"}
+                          </span>
+                        )}
+                        {item.fulfillment &&
+                          !item.fulfillment.canDeliverToZone &&
+                          !item.fulfillment.pickupEnabled && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-400">
+                              Hors zone
+                            </span>
+                          )}
                       </div>
 
                       {item.description && (

@@ -3,6 +3,35 @@ export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
 
+function normalizeCountry(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const v = raw.trim().toLowerCase();
+  if (["lu", "lux", "luxembourg", "l"].includes(v)) return "LU";
+  if (["be", "bel", "belgique", "belgium", "b"].includes(v)) return "BE";
+  if (["fr", "fra", "france", "f"].includes(v)) return "FR";
+  if (["de", "deu", "germany", "allemagne", "d"].includes(v)) return "DE";
+  return v.toUpperCase();
+}
+
+function toRad(deg: number): number {
+  return (deg * Math.PI) / 180;
+}
+
+function haversineKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
 function buildTrigrams(input: string): string[] {
   const normalized = input.trim().toLowerCase();
   const fragments: string[] = [];
@@ -90,6 +119,17 @@ export async function GET(req: Request) {
   const rawQ = searchParams.get("q") || searchParams.get("query") || "";
   const rawCategory = searchParams.get("category") || "";
   const onlyFulfillable = searchParams.get("onlyFulfillable") === "1";
+  const visitorCountry = normalizeCountry(searchParams.get("country"));
+  const latParam = searchParams.get("lat");
+  const lngParam = searchParams.get("lng");
+  const visitorLat =
+    latParam !== null && Number.isFinite(Number(latParam))
+      ? Number(latParam)
+      : null;
+  const visitorLng =
+    lngParam !== null && Number.isFinite(Number(lngParam))
+      ? Number(lngParam)
+      : null;
 
   const query = rawQ.trim();
   const categoryId = rawCategory.trim();
@@ -113,6 +153,8 @@ export async function GET(req: Request) {
     stock: true,
     description: true,
     createdAt: true,
+    pickup_available: true,
+    delivery_available: true,
     category: {
       select: {
         id: true,
@@ -120,29 +162,98 @@ export async function GET(req: Request) {
         name_fr: true,
       },
     },
+    partner: {
+      select: {
+        country: true,
+        city: true,
+        lat: true,
+        lng: true,
+        pickup_country: true,
+        pickup_city: true,
+        pickup_lat: true,
+        pickup_lng: true,
+        delivery_allowed_countries: true,
+        delivery_max_km: true,
+        default_pickup_available: true,
+        default_delivery_available: true,
+      },
+    },
   } as const;
 
   try {
     const boostedIds = await getActiveBoostedProductIds();
 
-    const mapProduct = (p: any) => ({
-      id: p.id,
-      name: p.name,
-      images: p.images,
-      prix_locaplux: p.prix_locaplux,
-      prix_normal: p.prix_normal,
-      condition: p.condition,
-      stock: p.stock,
-      description: p.description,
-      createdAt: p.createdAt,
-      category: p.category
-        ? {
-            id: p.category.id,
-            name: p.category.name_fr || p.category.name,
-          }
-        : null,
-      isBoosted: boostedIds.has(p.id),
-    });
+    const mapProduct = (p: any) => {
+      const partner = p.partner || {};
+      const originLat = partner.pickup_lat ?? partner.lat ?? null;
+      const originLng = partner.pickup_lng ?? partner.lng ?? null;
+      const originCountry = normalizeCountry(partner.pickup_country ?? partner.country);
+      const originCity = partner.pickup_city || partner.city || null;
+
+      const distanceKm =
+        visitorLat !== null &&
+        visitorLng !== null &&
+        typeof originLat === "number" &&
+        typeof originLng === "number"
+          ? Math.round(haversineKm(visitorLat, visitorLng, originLat, originLng) * 10) / 10
+          : null;
+
+      const deliveryEnabled =
+        p.delivery_available === true ||
+        (p.delivery_available === null && partner.default_delivery_available === true);
+
+      const pickupEnabled =
+        p.pickup_available === true ||
+        (p.pickup_available === null && partner.default_pickup_available !== false);
+
+      const allowedCountries = Array.isArray(partner.delivery_allowed_countries)
+        ? partner.delivery_allowed_countries.map(normalizeCountry).filter(Boolean)
+        : [];
+
+      const maxDeliveryKm =
+        partner.delivery_max_km !== null && partner.delivery_max_km !== undefined
+          ? Number(partner.delivery_max_km)
+          : null;
+
+      const canDeliverToZone =
+        deliveryEnabled &&
+        (!visitorCountry ||
+          (allowedCountries.length > 0
+            ? allowedCountries.includes(visitorCountry)
+            : originCountry === visitorCountry)) &&
+        (distanceKm === null ||
+          maxDeliveryKm === null ||
+          !Number.isFinite(maxDeliveryKm) ||
+          distanceKm <= maxDeliveryKm);
+
+      return {
+        id: p.id,
+        name: p.name,
+        images: p.images,
+        prix_locaplux: p.prix_locaplux,
+        prix_normal: p.prix_normal,
+        condition: p.condition,
+        stock: p.stock,
+        description: p.description,
+        createdAt: p.createdAt,
+        category: p.category
+          ? {
+              id: p.category.id,
+              name: p.category.name_fr || p.category.name,
+            }
+          : null,
+        isBoosted: boostedIds.has(p.id),
+        fulfillment: {
+          deliveryEnabled,
+          pickupEnabled,
+          canDeliverToZone,
+          deliveryCountries: allowedCountries,
+          originCity,
+          originCountry: originCountry || null,
+          distanceKm,
+        },
+      };
+    };
 
     // Mode 1 : Aucun mot-clé et aucune catégorie -> suggestions récentes (boostés en premier)
     if (query.length < 2 && !categoryId) {
@@ -157,8 +268,7 @@ export async function GET(req: Request) {
         take: 24,
       });
 
-      const mapped = recent.map(mapProduct);
-      return NextResponse.json(mapped);
+      return NextResponse.json(recent.map(mapProduct));
     }
 
     // Mode 2 : Navigation par catégorie seule (sans mot-clé)
@@ -175,8 +285,7 @@ export async function GET(req: Request) {
         take: 40,
       });
 
-      const mapped = byCategory.map(mapProduct);
-      return NextResponse.json(mapped);
+      return NextResponse.json(byCategory.map(mapProduct));
     }
 
     // Mode 3 : Recherche par mot-clé (avec ou sans catégorie)
@@ -206,7 +315,10 @@ export async function GET(req: Request) {
 
     const allMatches = allMatchesRaw
       .map(mapProduct)
-      .sort((a, b) => scoreProduct(b, query, fragments) - scoreProduct(a, query, fragments));
+      .sort(
+        (a, b) =>
+          scoreProduct(b, query, fragments) - scoreProduct(a, query, fragments)
+      );
 
     if (!categoryId) {
       return NextResponse.json(allMatches);

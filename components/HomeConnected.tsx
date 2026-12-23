@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter, useParams } from "next/navigation";
+import {
+  getVisitorLocation,
+  VISITOR_LOCATION_EVENT,
+} from "@/lib/visitorLocation";
 
 interface ProductItem {
   id: string;
@@ -41,12 +45,26 @@ export default function HomeConnected({
   useEffect(() => {
     let active = true;
 
+    function buildFeaturedUrl() {
+      const loc = getVisitorLocation();
+      const qs = new URLSearchParams();
+      if (loc?.country) qs.set("country", loc.country);
+      if (typeof loc?.lat === "number") qs.set("lat", String(loc.lat));
+      if (typeof loc?.lng === "number") qs.set("lng", String(loc.lng));
+      return qs.toString()
+        ? `/api/products/featured?${qs.toString()}`
+        : "/api/products/featured";
+    }
+
     async function loadProducts() {
       try {
+        const featuredUrl = buildFeaturedUrl();
         const responses = await Promise.all([
           fetch("/api/products/popular").then((r) => (r.ok ? r.json() : [])),
           fetch("/api/products/latest").then((r) => (r.ok ? r.json() : [])),
-          fetch("/api/products/featured").then((r) => (r.ok ? r.json() : [])),
+          fetch(featuredUrl, { cache: "no-store" }).then((r) =>
+            r.ok ? r.json() : []
+          ),
         ]);
 
         const merged: ProductItem[] = responses.flatMap((list) =>
@@ -70,8 +88,13 @@ export default function HomeConnected({
     }
 
     loadProducts();
+    const handleLocationUpdate = () => {
+      if (active) loadProducts();
+    };
+    window.addEventListener(VISITOR_LOCATION_EVENT, handleLocationUpdate);
     return () => {
       active = false;
+      window.removeEventListener(VISITOR_LOCATION_EVENT, handleLocationUpdate);
     };
   }, []);
 
@@ -204,7 +227,6 @@ export default function HomeConnected({
                     className="w-full h-full object-contain group-hover:scale-105 transition-all duration-500"
                   />
                 )}
-                {typeof product?.stock === "number" && product.stock === 1 && (<span className="pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                 {typeof product?.stock === "number" && product.stock === 1 && (<span className="pointer-events-none absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">Pièce unique</span>)}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
