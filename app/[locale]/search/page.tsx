@@ -4,8 +4,10 @@ import { useState, useEffect, useMemo, Suspense } from "react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  DEFAULT_PICKUP_RADIUS_KM,
   getVisitorLocation,
   VISITOR_LOCATION_EVENT,
+  type VisitorLocationZone,
 } from "@/lib/visitorLocation";
 
 type Category = {
@@ -42,7 +44,7 @@ type SearchResultItem = {
   } | null;
 };
 
-type SortMode = "relevance" | "price_asc" | "price_desc" | "newest";
+type SortMode = "relevance" | "distance_asc" | "price_asc" | "price_desc" | "newest";
 
 function getResultImage(item: SearchResultItem): string {
   if (Array.isArray(item.images) && typeof item.images[0] === "string" && item.images[0].trim()) {
@@ -65,6 +67,12 @@ function SearchContent() {
   const queryParam = searchParams.get("q") || "";
   const categoryParam = searchParams.get("category") || "";
   const onlyFulfillableParam = searchParams.get("onlyFulfillable") === "1";
+  const countryParam = searchParams.get("country") || "";
+  const postalParam = searchParams.get("postal") || "";
+  const cityParam = searchParams.get("city") || "";
+  const latParam = searchParams.get("lat");
+  const lngParam = searchParams.get("lng");
+  const radiusParam = searchParams.get("radius");
 
   const [query, setQuery] = useState(queryParam);
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
@@ -73,6 +81,7 @@ function SearchContent() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [allResults, setAllResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [activeZone, setActiveZone] = useState<VisitorLocationZone | null>(null);
 
   useEffect(() => {
     async function loadCategories() {
@@ -103,13 +112,61 @@ function SearchContent() {
     return () => clearTimeout(timer);
   }, [query, selectedCategory, onlyFulfillable]);
 
-  useEffect(() => {
-    const onLocationUpdate = () => {
-      executeSearch(query.trim(), selectedCategory, onlyFulfillable);
+  const effectiveZone = useMemo<VisitorLocationZone | null>(() => {
+    const stored = getVisitorLocation();
+    const parsedLat = latParam !== null ? Number(latParam) : undefined;
+    const parsedLng = lngParam !== null ? Number(lngParam) : undefined;
+    const parsedRadius = radiusParam !== null ? Number(radiusParam) : undefined;
+
+    const hasUrlZone = Boolean(
+      countryParam ||
+        postalParam ||
+        cityParam ||
+        (typeof parsedLat === "number" && Number.isFinite(parsedLat)) ||
+        (typeof parsedLng === "number" && Number.isFinite(parsedLng))
+    );
+
+    if (!hasUrlZone && !stored) return activeZone;
+
+    return {
+      street: stored?.street || "",
+      number: stored?.number || "",
+      country: countryParam || stored?.country || "",
+      postal: postalParam || stored?.postal || "",
+      city: cityParam || stored?.city || "",
+      lat:
+        typeof parsedLat === "number" && Number.isFinite(parsedLat)
+          ? parsedLat
+          : stored?.lat,
+      lng:
+        typeof parsedLng === "number" && Number.isFinite(parsedLng)
+          ? parsedLng
+          : stored?.lng,
+      radiusKm:
+        typeof parsedRadius === "number" && Number.isFinite(parsedRadius) && parsedRadius >= 0
+          ? Math.round(parsedRadius)
+          : typeof stored?.radiusKm === "number"
+            ? stored.radiusKm
+            : DEFAULT_PICKUP_RADIUS_KM,
     };
-    window.addEventListener(VISITOR_LOCATION_EVENT, onLocationUpdate);
-    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, onLocationUpdate);
-  }, [query, selectedCategory, onlyFulfillable]);
+  }, [
+    activeZone,
+    countryParam,
+    postalParam,
+    cityParam,
+    latParam,
+    lngParam,
+    radiusParam,
+  ]);
+
+  useEffect(() => {
+    const syncZone = () => {
+      setActiveZone(getVisitorLocation());
+    };
+    syncZone();
+    window.addEventListener(VISITOR_LOCATION_EVENT, syncZone);
+    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, syncZone);
+  }, []);
 
   async function executeSearch(
     searchQuery: string,
@@ -124,10 +181,13 @@ function SearchContent() {
       // les facettes par catégorie et permettre un filtrage instantané sans cul-de-sac
       if (searchQuery.length < 2 && catId) params.set("category", catId);
       if (fulfillableOnly) params.set("onlyFulfillable", "1");
-      const loc = getVisitorLocation();
+      const loc = effectiveZone ?? getVisitorLocation();
       if (loc?.country) params.set("country", loc.country);
+      if (loc?.postal) params.set("postal", loc.postal);
+      if (loc?.city) params.set("city", loc.city);
       if (typeof loc?.lat === "number") params.set("lat", String(loc.lat));
       if (typeof loc?.lng === "number") params.set("lng", String(loc.lng));
+      if (typeof loc?.radiusKm === "number") params.set("radius", String(loc.radiusKm));
 
       const url = params.toString() ? `/api/search?${params.toString()}` : `/api/search`;
       const res = await fetch(url, { cache: "no-store" });
@@ -200,14 +260,38 @@ function SearchContent() {
     return Array.from(counts.values());
   }, [allResults]);
 
+  const activeRadiusKm =
+    typeof effectiveZone?.radiusKm === "number"
+      ? effectiveZone.radiusKm
+      : DEFAULT_PICKUP_RADIUS_KM;
+
   const filteredAndSortedResults = useMemo(() => {
-    const base =
+    let base =
       hasKeyword && selectedCategory
         ? allResults.filter((item) => item.category?.id === selectedCategory)
         : allResults;
 
+    if (onlyFulfillable) {
+      base = base.filter((item) => {
+        const f = item.fulfillment;
+        if (!f) return false;
+        const canDeliver = Boolean(f.canDeliverToZone);
+        const dist = typeof f.distanceKm === "number" ? f.distanceKm : null;
+        const pickupOk =
+          Boolean(f.pickupEnabled) &&
+          (activeRadiusKm === 0 || (dist !== null && dist <= activeRadiusKm));
+        return canDeliver || pickupOk;
+      });
+    }
+
     const list = [...base];
-    if (sortMode === "price_asc") {
+    if (sortMode === "distance_asc") {
+      list.sort((a, b) => {
+        const da = typeof a.fulfillment?.distanceKm === "number" ? a.fulfillment.distanceKm : Number.POSITIVE_INFINITY;
+        const db = typeof b.fulfillment?.distanceKm === "number" ? b.fulfillment.distanceKm : Number.POSITIVE_INFINITY;
+        return da - db;
+      });
+    } else if (sortMode === "price_asc") {
       list.sort((a, b) => Number(a.prix_locaplux ?? 0) - Number(b.prix_locaplux ?? 0));
     } else if (sortMode === "price_desc") {
       list.sort((a, b) => Number(b.prix_locaplux ?? 0) - Number(a.prix_locaplux ?? 0));
@@ -218,7 +302,7 @@ function SearchContent() {
       );
     }
     return list;
-  }, [allResults, hasKeyword, selectedCategory, sortMode]);
+  }, [allResults, hasKeyword, selectedCategory, onlyFulfillable, activeRadiusKm, sortMode]);
 
   const selectedCategoryName =
     categoryFacets.find((c) => c.id === selectedCategory)?.name ||
@@ -415,6 +499,7 @@ function SearchContent() {
                 className="text-xs rounded-xl border border-gray-200 dark:border-white/15 bg-white dark:bg-[#161619] px-3 py-2 text-gray-800 dark:text-gray-200"
               >
                 <option value="relevance">Pertinence</option>
+                  <option value="distance_asc">Plus proches (retrait)</option>
                 <option value="price_asc">Prix croissant</option>
                 <option value="price_desc">Prix décroissant</option>
                 <option value="newest">Plus récents</option>

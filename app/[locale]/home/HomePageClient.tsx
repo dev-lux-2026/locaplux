@@ -346,27 +346,6 @@ const goToNext = () => {
 
       {/* 2. VITRINE BOOSTÉE — PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
       <Container>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.03] px-4 py-2 text-xs text-neutral-600 dark:text-neutral-300">
-          <span>
-            {visitorZoneLabel ? (
-              <>
-                Zone active : <strong className="text-neutral-900 dark:text-white">{visitorZoneLabel}</strong>
-              </>
-            ) : (
-              <>
-                Catalogue non trié par zone — <strong className="text-neutral-900 dark:text-white">zone non définie</strong>
-              </>
-            )}
-          </span>
-          <Link
-            href={`/${locale}/search`}
-            className="font-medium text-[#1A3A5F] dark:text-[#D4AF37] hover:underline"
-          >
-            Filtrer / définir ma zone →
-          </Link>
-        </div>
-      </Container>
-      <Container>
         {featuredLoading ? (
           <section className="relative w-full -mt-1 mb-10 rounded-3xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/40 dark:bg-white/[0.02] p-2 sm:p-2.5">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

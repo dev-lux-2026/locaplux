@@ -1,3 +1,5 @@
+export const DEFAULT_PICKUP_RADIUS_KM = 50;
+
 export interface VisitorLocationZone {
   street: string;
   number: string;
@@ -6,6 +8,8 @@ export interface VisitorLocationZone {
   country: string;
   lat?: number;
   lng?: number;
+  /** Rayon max (en km) souhaité par l'acheteur pour le retrait en boutique (0 = sans limite). */
+  radiusKm?: number;
 }
 
 export interface TemporaryDeliveryAddress extends VisitorLocationZone {
@@ -34,6 +38,9 @@ function normalizeAddress(
   }
   if (typeof input.lng === "number" && Number.isFinite(input.lng)) {
     normalized.lng = input.lng;
+  }
+  if (typeof input.radiusKm === "number" && Number.isFinite(input.radiusKm) && input.radiusKm >= 0) {
+    normalized.radiusKm = Math.round(input.radiusKm);
   }
   if (typeof input.label === "string" && input.label.trim()) {
     normalized.label = input.label.trim();

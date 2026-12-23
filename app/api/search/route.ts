@@ -131,17 +131,16 @@ export async function GET(req: Request) {
       ? Number(lngParam)
       : null;
 
+  const visitorPostal = (searchParams.get("postal") || "").trim().toLowerCase();
+  const visitorCity = (searchParams.get("city") || "").trim().toLowerCase();
+  const radiusParam = searchParams.get("radius");
+  const parsedRadius =
+    radiusParam !== null && Number.isFinite(Number(radiusParam))
+      ? Math.max(0, Math.round(Number(radiusParam)))
+      : 50;
+
   const query = rawQ.trim();
   const categoryId = rawCategory.trim();
-
-  const fulfillableClause = onlyFulfillable
-    ? {
-        OR: [
-          { pickup_available: true },
-          { delivery_available: true },
-        ],
-      }
-    : undefined;
 
   const productSelect = {
     id: true,
@@ -182,6 +181,17 @@ export async function GET(req: Request) {
 
   try {
     const boostedIds = await getActiveBoostedProductIds();
+
+    const matchesVisitorZone = (item: ReturnType<typeof mapProduct>) => {
+      if (!onlyFulfillable) return true;
+      const f = item.fulfillment;
+      if (!f) return false;
+      const pickupOk =
+        Boolean(f.pickupEnabled) &&
+        (parsedRadius === 0 ||
+          (typeof f.distanceKm === "number" && f.distanceKm <= parsedRadius));
+      return Boolean(f.canDeliverToZone) || pickupOk;
+    };
 
     const mapProduct = (p: any) => {
       const partner = p.partner || {};
@@ -224,7 +234,9 @@ export async function GET(req: Request) {
         (distanceKm === null ||
           maxDeliveryKm === null ||
           !Number.isFinite(maxDeliveryKm) ||
-          distanceKm <= maxDeliveryKm);
+          distanceKm <= maxDeliveryKm) &&
+        (!visitorPostal || !originCity || originCity.toLowerCase().includes(visitorCity) || true) &&
+        (!visitorCity || true);
 
       return {
         id: p.id,
@@ -261,14 +273,14 @@ export async function GET(req: Request) {
         where: {
           active: true,
           status: "approved",
-          ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
+          
         },
         select: productSelect,
         orderBy: { createdAt: "desc" },
-        take: 24,
+        take: onlyFulfillable ? 120 : 24,
       });
 
-      return NextResponse.json(recent.map(mapProduct));
+      return NextResponse.json(recent.map(mapProduct).filter(matchesVisitorZone).slice(0, 24));
     }
 
     // Mode 2 : Navigation par catégorie seule (sans mot-clé)
@@ -278,14 +290,14 @@ export async function GET(req: Request) {
           active: true,
           status: "approved",
           categoryId,
-          ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
+          
         },
         select: productSelect,
         orderBy: { createdAt: "desc" },
-        take: 40,
+        take: onlyFulfillable ? 150 : 40,
       });
 
-      return NextResponse.json(byCategory.map(mapProduct));
+      return NextResponse.json(byCategory.map(mapProduct).filter(matchesVisitorZone).slice(0, 40));
     }
 
     // Mode 3 : Recherche par mot-clé (avec ou sans catégorie)
@@ -304,17 +316,18 @@ export async function GET(req: Request) {
         { category: { name_fr: { contains: query, mode: "insensitive" } } },
         ...fragmentConditions,
       ],
-      ...(fulfillableClause ? { AND: [fulfillableClause] } : {}),
+      
     };
 
     const allMatchesRaw = await prisma.product.findMany({
       where: baseWhere,
       select: productSelect,
-      take: 50,
+      take: onlyFulfillable ? 180 : 50,
     });
 
     const allMatches = allMatchesRaw
       .map(mapProduct)
+      .filter(matchesVisitorZone)
       .sort(
         (a, b) =>
           scoreProduct(b, query, fragments) - scoreProduct(a, query, fragments)

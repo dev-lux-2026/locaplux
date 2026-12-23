@@ -7,6 +7,7 @@ import {
   getVisitorLocation,
   setVisitorLocation,
   VISITOR_LOCATION_EVENT,
+  DEFAULT_PICKUP_RADIUS_KM,
   type VisitorLocationZone,
 } from "@/lib/visitorLocation";
 
@@ -49,6 +50,7 @@ export default function SearchLocationBar({
   const [country, setCountry] = useState("Luxembourg");
   const [postal, setPostal] = useState("");
   const [city, setCity] = useState("");
+  const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_PICKUP_RADIUS_KM);
 
   useEffect(() => {
     const sync = () => {
@@ -58,6 +60,11 @@ export default function SearchLocationBar({
         setCountry(current.country || "Luxembourg");
         setPostal(current.postal || "");
         setCity(current.city || "");
+        setRadiusKm(
+          typeof current.radiusKm === "number"
+            ? current.radiusKm
+            : DEFAULT_PICKUP_RADIUS_KM
+        );
       }
     };
     sync();
@@ -90,6 +97,7 @@ export default function SearchLocationBar({
       city: city.trim(),
       lat: typeof zone?.lat === "number" ? zone.lat : preset?.lat,
       lng: typeof zone?.lng === "number" ? zone.lng : preset?.lng,
+      radiusKm,
     });
     setZone(saved);
     setGeoNotice(null);
@@ -123,6 +131,7 @@ export default function SearchLocationBar({
           city: city.trim() || "Position actuelle",
           lat: Number(latitude.toFixed(4)),
           lng: Number(longitude.toFixed(4)),
+          radiusKm,
         });
         setZone(saved);
         setCity(saved?.city || "");
@@ -146,6 +155,9 @@ export default function SearchLocationBar({
     if (zone?.city) params.set("city", zone.city);
     if (typeof zone?.lat === "number") params.set("lat", String(zone.lat));
     if (typeof zone?.lng === "number") params.set("lng", String(zone.lng));
+    if (typeof zone?.radiusKm === "number") {
+      params.set("radius", String(zone.radiusKm));
+    }
     const qs = params.toString();
     router.push(qs ? `/${locale}/search?${qs}` : `/${locale}/search`);
   };
@@ -194,13 +206,33 @@ export default function SearchLocationBar({
               className="pointer-events-none opacity-0 translate-y-1 group-hover/zinfo:opacity-100 group-focus-within/zinfo:opacity-100 group-hover/zinfo:translate-y-0 transition-all duration-150 absolute left-0 top-full mt-3 z-50 w-80 rounded-2xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-neutral-900 p-3.5 text-[11px] leading-relaxed text-neutral-700 dark:text-neutral-200 shadow-xl"
             >
               <p className="font-semibold text-neutral-900 dark:text-white mb-1">
-                Recherche &amp; proximité transfrontalière
+                Évitez les mauvaises surprises sur le retrait et la livraison
               </p>
-              <p>
-                Sans zone, le catalogue n&apos;est pas trié par proximité.
-                Définissez votre pays, code postal ou ville pour estimer les
-                distances de retrait, filtrer les livraisons et prioriser les
-                mises en avant locales — sans modifier les prix.
+              <p className="mb-1.5">
+                Sans zone, le catalogue n&apos;est pas trié par proximité : vous
+                voyez l&apos;ensemble des pièces, mais vous risquez de découvrir
+                trop tard qu&apos;un article n&apos;est pas livrable ou trop loin
+                pour un retrait. Indiquer votre pays, code postal ou ville (ou
+                utiliser « Me localiser ») vous évite d&apos;être bloqué ou
+                frustré.
+              </p>
+              <p className="text-neutral-500 dark:text-neutral-400">
+                Astuce : sur la page de recherche, cochez{" "}
+                <strong className="text-neutral-700 dark:text-neutral-200">
+                  « Disponibles dans ma zone »
+                </strong>{" "}
+                pour filtrer selon votre secteur, puis repérez les badges{" "}
+                <strong className="text-neutral-700 dark:text-neutral-200">
+                  « Retrait »
+                </strong>{" "}
+                (à emporter) et{" "}
+                <strong className="text-neutral-700 dark:text-neutral-200">
+                  « Livraison dispo »
+                </strong>
+                . Vous pouvez aussi tester un autre lieu de livraison, un pays
+                frontalier (LU, BE, FR, DE) ou élargir votre recherche si vous
+                êtes prêt à vous déplacer et que les kilomètres ne vous font pas
+                peur — vous aurez ainsi accès à davantage d&apos;offres.
               </p>
             </div>
           </div>
@@ -280,6 +312,27 @@ export default function SearchLocationBar({
                 placeholder="Ville (ex. Contern)"
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
               />
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <label
+                htmlFor="hero-zone-radius"
+                className="text-[11px] font-medium text-neutral-600 dark:text-neutral-300"
+              >
+                Rayon de retrait (à emporter)
+              </label>
+              <select
+                id="hero-zone-radius"
+                value={radiusKm}
+                onChange={(e) => setRadiusKm(Number(e.target.value))}
+                className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-2.5 py-1.5 text-xs text-neutral-900 dark:text-white"
+              >
+                <option value={15}>15 km</option>
+                <option value={30}>30 km</option>
+                <option value={50}>50 km</option>
+                <option value={100}>100 km</option>
+                <option value={0}>Sans limite</option>
+              </select>
             </div>
 
             {geoNotice && (
