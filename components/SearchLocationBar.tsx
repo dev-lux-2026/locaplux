@@ -51,20 +51,20 @@ export default function SearchLocationBar({
   const [country, setCountry] = useState("");
   const [postal, setPostal] = useState("");
   const [city, setCity] = useState("");
-  const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_PICKUP_RADIUS_KM);
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
 
   useEffect(() => {
     const sync = () => {
       const current = getVisitorLocation();
       setZone(current);
       if (current) {
-        setCountry(current.country || "Luxembourg");
+        setCountry(current.country || "");
         setPostal(current.postal || "");
         setCity(current.city || "");
         setRadiusKm(
-          typeof current.radiusKm === "number"
+          typeof current.radiusKm === "number" && Number.isFinite(current.radiusKm) && current.radiusKm > 0
             ? current.radiusKm
-            : DEFAULT_PICKUP_RADIUS_KM
+            : null
         );
       }
     };
@@ -105,7 +105,7 @@ export default function SearchLocationBar({
       city: city.trim(),
       lat: preset?.lat,
       lng: preset?.lng,
-      radiusKm,
+      radiusKm: radiusKm ?? undefined,
     });
     setZone(saved);
     setGeoNotice(null);
@@ -139,7 +139,7 @@ export default function SearchLocationBar({
           city: city.trim() || "Position actuelle",
           lat: Number(latitude.toFixed(4)),
           lng: Number(longitude.toFixed(4)),
-          radiusKm,
+          radiusKm: radiusKm ?? undefined,
         });
         setZone(saved);
         setCity(saved?.city || "");
@@ -338,7 +338,7 @@ export default function SearchLocationBar({
               </label>
               <select
                 id="hero-zone-radius"
-                value={radiusKm}
+                value={radiusKm ?? ""}
                 onChange={(e) => setRadiusKm(Number(e.target.value))}
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-2.5 py-1.5 text-xs text-neutral-900 dark:text-white"
               >

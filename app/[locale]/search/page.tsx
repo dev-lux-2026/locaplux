@@ -145,11 +145,11 @@ function SearchContent() {
           ? parsedLng
           : stored?.lng,
       radiusKm:
-        typeof parsedRadius === "number" && Number.isFinite(parsedRadius) && parsedRadius >= 0
+        typeof parsedRadius === "number" && Number.isFinite(parsedRadius) && parsedRadius > 0
           ? Math.round(parsedRadius)
-          : typeof stored?.radiusKm === "number"
+          : typeof stored?.radiusKm === "number" && Number.isFinite(stored.radiusKm) && stored.radiusKm > 0
             ? stored.radiusKm
-            : DEFAULT_PICKUP_RADIUS_KM,
+            : undefined,
     };
   }, [
     activeZone,
@@ -285,9 +285,9 @@ useEffect(() => {
   }, [allResults]);
 
   const activeRadiusKm =
-    typeof effectiveZone?.radiusKm === "number"
+    typeof effectiveZone?.radiusKm === "number" && effectiveZone.radiusKm > 0
       ? effectiveZone.radiusKm
-      : DEFAULT_PICKUP_RADIUS_KM;
+      : null;
 
   const filteredAndSortedResults = useMemo(() => {
     let base =
@@ -303,7 +303,7 @@ useEffect(() => {
         const dist = typeof f.distanceKm === "number" ? f.distanceKm : null;
         const pickupOk =
           Boolean(f.pickupEnabled) &&
-          (activeRadiusKm === 0 || (dist !== null && dist <= activeRadiusKm));
+          (activeRadiusKm === null || activeRadiusKm === 0 || (dist !== null && dist <= activeRadiusKm));
         return canDeliver || pickupOk;
       });
     }
