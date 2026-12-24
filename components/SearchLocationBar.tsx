@@ -341,14 +341,22 @@ export default function SearchLocationBar({
               <select
                 id="hero-zone-radius"
                 value={radiusKm ?? ""}
-                onChange={(e) => setRadiusKm(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === "" || val === "0") {
+                    setRadiusKm(null);
+                  } else {
+                    const num = Number(val);
+                    setRadiusKm(Number.isFinite(num) && num > 0 ? num : null);
+                  }
+                }}
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-2.5 py-1.5 text-xs text-neutral-900 dark:text-white"
               >
+                <option value="">Sans limite</option>
                 <option value={15}>15 km</option>
                 <option value={30}>30 km</option>
                 <option value={50}>50 km</option>
                 <option value={100}>100 km</option>
-                <option value={0}>Sans limite</option>
               </select>
             </div>
 
