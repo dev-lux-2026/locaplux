@@ -78,6 +78,7 @@ function SearchContent() {
   const [selectedCategory, setSelectedCategory] = useState(categoryParam);
   const [onlyFulfillable, setOnlyFulfillable] = useState(onlyFulfillableParam);
   const [sortMode, setSortMode] = useState<SortMode>("relevance");
+  const [userPickedSort, setUserPickedSort] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [allResults, setAllResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -158,6 +159,14 @@ function SearchContent() {
     lngParam,
     radiusParam,
   ]);
+  useEffect(() => {
+    if (userPickedSort) return;
+    const hasCoords =
+      typeof effectiveZone?.lat === "number" && typeof effectiveZone?.lng === "number";
+    if (hasCoords && sortMode === "relevance") {
+      setSortMode("distance_asc");
+    }
+  }, [effectiveZone, sortMode, userPickedSort]);
 
   useEffect(() => {
     const syncZone = () => {

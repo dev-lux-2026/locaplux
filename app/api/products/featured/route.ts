@@ -237,14 +237,16 @@ export async function GET(req: NextRequest) {
         )
       : validBoostProducts;
 
-    // Repli : évite un carrousel vide si aucun boost n'est éligible (sauf strictZone=1)
-    const finalProducts = (
-      eligibleProducts.length > 0 || strictZone
+    const zoneFallbackNotice = hasZoneFilter && eligibleProducts.length === 0 && !strictZone;
+    const baseList = strictZone
+      ? eligibleProducts
+      : eligibleProducts.length > 0
         ? eligibleProducts
-        : validBoostProducts
-    )
+        : validBoostProducts;
+
+    const finalProducts = baseList
       .slice(0, 10)
-      .map(({ partner: _partner, ...rest }) => rest);
+      .map(({ partner: _partner, ...rest }) => ({ ...rest, zoneFallbackNotice }));
 
     return NextResponse.json(finalProducts);
   } catch (error) {

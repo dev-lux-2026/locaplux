@@ -171,6 +171,9 @@ export default function HomePageClient({
       if (loc?.country) qs.set("country", loc.country);
       if (typeof loc?.lat === "number") qs.set("lat", String(loc.lat));
       if (typeof loc?.lng === "number") qs.set("lng", String(loc.lng));
+      if (loc?.country || (typeof loc?.lat === "number" && typeof loc?.lng === "number")) {
+        qs.set("strictZone", "1");
+      }
 
       const url = qs.toString()
         ? `/api/products/featured?${qs.toString()}`

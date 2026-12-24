@@ -17,6 +17,7 @@ const COUNTRY_PRESETS: Array<{
   lat: number;
   lng: number;
 }> = [
+  { value: "", label: "Pas de localisation (tout voir)", lat: 0, lng: 0 },
   { value: "Luxembourg", label: "Luxembourg (LU)", lat: 49.6116, lng: 6.1319 },
   { value: "Belgium", label: "Belgique (BE)", lat: 50.6326, lng: 5.5797 },
   { value: "France", label: "France (FR)", lat: 49.1193, lng: 6.1757 },
@@ -47,7 +48,7 @@ export default function SearchLocationBar({
   const [locating, setLocating] = useState(false);
   const [geoNotice, setGeoNotice] = useState<string | null>(null);
 
-  const [country, setCountry] = useState("Luxembourg");
+  const [country, setCountry] = useState("");
   const [postal, setPostal] = useState("");
   const [city, setCity] = useState("");
   const [radiusKm, setRadiusKm] = useState<number>(DEFAULT_PICKUP_RADIUS_KM);
@@ -88,15 +89,22 @@ export default function SearchLocationBar({
 
   const handleApplyZone = (e: React.FormEvent) => {
     e.preventDefault();
-    const preset = COUNTRY_PRESETS.find((c) => c.value === country);
+    if (!country && !postal.trim() && !city.trim()) {
+      clearVisitorLocation();
+      setZone(null);
+      setGeoNotice(null);
+      setMenuOpen(false);
+      return;
+    }
+    const preset = COUNTRY_PRESETS.find((c) => c.value === country && c.value !== "");
     const saved = setVisitorLocation({
       street: zone?.street || "",
       number: zone?.number || "",
       country,
       postal: postal.trim(),
       city: city.trim(),
-      lat: typeof zone?.lat === "number" ? zone.lat : preset?.lat,
-      lng: typeof zone?.lng === "number" ? zone.lng : preset?.lng,
+      lat: preset?.lat,
+      lng: preset?.lng,
       radiusKm,
     });
     setZone(saved);
@@ -126,7 +134,7 @@ export default function SearchLocationBar({
         const saved = setVisitorLocation({
           street: zone?.street || "",
           number: zone?.number || "",
-          country: country || "Luxembourg",
+          country: country || "",
           postal: postal.trim(),
           city: city.trim() || "Position actuelle",
           lat: Number(latitude.toFixed(4)),
