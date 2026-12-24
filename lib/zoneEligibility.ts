@@ -21,7 +21,7 @@ export type ParsedZoneParams = {
   visitorCountry: string;
   visitorLat: number | null;
   visitorLng: number | null;
-  maxPickupKm: number;
+  maxPickupKm: number | null;
   strictZone: boolean;
   hasZoneFilter: boolean;
 };
@@ -60,11 +60,26 @@ export function parseZoneParams(searchParams: URLSearchParams): ParsedZoneParams
   const visitorCountry = normalizeCountry(searchParams.get("country"));
   const latParam = searchParams.get("lat");
   const lngParam = searchParams.get("lng");
+  const radiusParam = searchParams.get("radius");
+
   const visitorLat =
-    latParam !== null && Number.isFinite(Number(latParam)) ? Number(latParam) : null;
+    latParam !== null && latParam !== "" && Number.isFinite(Number(latParam))
+      ? Number(latParam)
+      : null;
   const visitorLng =
-    lngParam !== null && Number.isFinite(Number(lngParam)) ? Number(lngParam) : null;
-  const maxPickupKm = Math.max(1, Number(searchParams.get("radius")) || 50);
+    lngParam !== null && lngParam !== "" && Number.isFinite(Number(lngParam))
+      ? Number(lngParam)
+      : null;
+
+  const parsedRadius =
+    radiusParam !== null && radiusParam !== "" && radiusParam !== "unlimited"
+      ? Number(radiusParam)
+      : null;
+  const maxPickupKm =
+    parsedRadius !== null && Number.isFinite(parsedRadius) && parsedRadius > 0
+      ? parsedRadius
+      : null;
+
   const strictZone = searchParams.get("strictZone") === "1";
   const hasZoneFilter =
     Boolean(visitorCountry) || (visitorLat !== null && visitorLng !== null);
@@ -93,13 +108,19 @@ export function isProductEligibleForZone(
   const originLng = partner.pickup_lng ?? partner.lng;
   const originCountry = normalizeCountry(partner.pickup_country ?? partner.country);
 
-  const distanceKm =
+  const hasCoords =
     visitorLat !== null &&
     visitorLng !== null &&
     typeof originLat === "number" &&
-    typeof originLng === "number"
-      ? haversineKm(visitorLat, visitorLng, originLat, originLng)
-      : null;
+    typeof originLng === "number";
+
+  const distanceKm = hasCoords
+    ? haversineKm(visitorLat, visitorLng, originLat, originLng)
+    : null;
+
+  if (maxPickupKm !== null && distanceKm !== null && distanceKm <= maxPickupKm) {
+    return true;
+  }
 
   if (p.delivery_available) {
     const allowedCountries = (partner.delivery_allowed_countries || []).map(normalizeCountry);
@@ -122,8 +143,10 @@ export function isProductEligibleForZone(
   }
 
   if (partner.default_pickup_available) {
-    if (distanceKm !== null) return distanceKm <= maxPickupKm;
-    if (visitorCountry && originCountry) return visitorCountry === originCountry;
+    if (distanceKm !== null) {
+      return maxPickupKm === null ? true : distanceKm <= maxPickupKm;
+    }
+    return maxPickupKm === null || Boolean(visitorCountry && originCountry);
   }
 
   return false;
