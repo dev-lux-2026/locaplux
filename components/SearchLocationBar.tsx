@@ -115,8 +115,10 @@ export default function SearchLocationBar({
   const handleClearZone = () => {
     clearVisitorLocation();
     setZone(null);
+    setCountry("");
     setPostal("");
     setCity("");
+    setRadiusKm(null);
     setGeoNotice(null);
     setMenuOpen(false);
   };
