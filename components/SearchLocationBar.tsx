@@ -294,7 +294,14 @@ export default function SearchLocationBar({
           <form onSubmit={handleApplyZone} className="space-y-2.5">
             <select
               value={country}
-              onChange={(e) => setCountry(e.target.value)}
+              onChange={(e) => {
+              const next = e.target.value;
+              setCountry(next);
+              if (!next) {
+                setPostal("");
+                setCity("");
+              }
+            }}
               aria-label="Pays"
               className="w-full rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
             >

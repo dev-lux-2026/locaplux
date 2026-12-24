@@ -79,6 +79,7 @@ function SearchContent() {
   const [onlyFulfillable, setOnlyFulfillable] = useState(onlyFulfillableParam);
   const [sortMode, setSortMode] = useState<SortMode>("relevance");
   const [userPickedSort, setUserPickedSort] = useState(false);
+  const [showNoZoneHint, setShowNoZoneHint] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [allResults, setAllResults] = useState<SearchResultItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,7 +160,14 @@ function SearchContent() {
     lngParam,
     radiusParam,
   ]);
-  useEffect(() => {
+    const hasActiveZone = Boolean(
+    effectiveZone?.country ||
+      effectiveZone?.postal ||
+      effectiveZone?.city ||
+      (typeof effectiveZone?.lat === "number" && typeof effectiveZone?.lng === "number")
+  );
+
+useEffect(() => {
     if (userPickedSort) return;
     const hasCoords =
       typeof effectiveZone?.lat === "number" && typeof effectiveZone?.lng === "number";
@@ -236,6 +244,13 @@ function SearchContent() {
   }
 
   function handleToggleFulfillable(checked: boolean) {
+    if (checked && !hasActiveZone) {
+      setShowNoZoneHint(true);
+      setOnlyFulfillable(false);
+      syncUrl(query, selectedCategory, false);
+      return;
+    }
+    setShowNoZoneHint(false);
     setOnlyFulfillable(checked);
     syncUrl(query, selectedCategory, checked);
   }
@@ -580,6 +595,20 @@ function SearchContent() {
                 </button>
               )}
             </div>
+          </div>
+        )}
+
+                {showNoZoneHint && !hasActiveZone && (
+          <div className="mb-4 rounded-2xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/80 dark:bg-amber-950/20 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-sm text-gray-800 dark:text-gray-200">
+              Aucune localisation n&apos;est définie. Indiquez votre adresse sur la page d&apos;accueil pour filtrer les produits disponibles dans votre zone.
+            </p>
+            <Link
+              href={`/${locale}/home`}
+              className="shrink-0 inline-flex items-center justify-center rounded-xl bg-black dark:bg-white text-white dark:text-black px-3.5 py-2 text-xs font-medium hover:opacity-90"
+            >
+              Définir ma localisation
+            </Link>
           </div>
         )}
 

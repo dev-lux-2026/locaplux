@@ -150,20 +150,42 @@ export default function HomePageClient({
   ];
 
   useEffect(() => {
-    fetch("/api/categories/list", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => setCategories(Array.isArray(data) ? data : []))
-      .catch(() => setCategories([]));
+    const buildZoneQs = () => {
+      const loc = getVisitorLocation();
+      const qs = new URLSearchParams();
+      if (loc?.country) qs.set("country", loc.country);
+      if (loc?.postal) qs.set("postal", loc.postal);
+      if (loc?.city) qs.set("city", loc.city);
+      if (typeof loc?.lat === "number") qs.set("lat", String(loc.lat));
+      if (typeof loc?.lng === "number") qs.set("lng", String(loc.lng));
+      if (typeof loc?.radiusKm === "number") qs.set("radius", String(loc.radiusKm));
+      if (loc?.country || (typeof loc?.lat === "number" && typeof loc?.lng === "number")) {
+        qs.set("strictZone", "1");
+      }
+      const s = qs.toString();
+      return s ? `?${s}` : "";
+    };
 
-    fetch("/api/products/popular", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => setPopularProducts(Array.isArray(data) ? data : []))
-      .catch(() => setPopularProducts([]));
+    const loadCatalogSections = () => {
+      const zq = buildZoneQs();
+      fetch(`/api/categories/list${zq}`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => setCategories(Array.isArray(data) ? data : []))
+        .catch(() => setCategories([]));
 
-    fetch("/api/products/latest", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => setLatestProducts(Array.isArray(data) ? data : []))
-      .catch(() => setLatestProducts([]));
+      fetch(`/api/products/popular${zq}`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => setPopularProducts(Array.isArray(data) ? data : []))
+        .catch(() => setPopularProducts([]));
+
+      fetch(`/api/products/latest${zq}`, { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => setLatestProducts(Array.isArray(data) ? data : []))
+        .catch(() => setLatestProducts([]));
+    };
+
+    loadCatalogSections();
+    window.addEventListener(VISITOR_LOCATION_EVENT, loadCatalogSections);
 
     const loadFeatured = () => {
       const loc = getVisitorLocation();
@@ -188,7 +210,7 @@ export default function HomePageClient({
 
     loadFeatured();
     window.addEventListener(VISITOR_LOCATION_EVENT, loadFeatured);
-    return () => window.removeEventListener(VISITOR_LOCATION_EVENT, loadFeatured);
+    return () => { window.removeEventListener(VISITOR_LOCATION_EVENT, loadFeatured); window.removeEventListener(VISITOR_LOCATION_EVENT, loadCatalogSections); };
   }, []);
 
   useEffect(() => {
