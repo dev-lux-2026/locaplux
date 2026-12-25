@@ -56,15 +56,11 @@ export async function GET(req: Request) {
           ? c.products.filter((p) => isProductEligibleForZone(p, zone))
           : c.products;
 
-        const pool = zone.strictZone
-          ? eligibleProducts
-          : eligibleProducts.length > 0
-          ? eligibleProducts
-          : c.products;
+        const strict = zone.strictZone || zone.hasZoneFilter;
+        if (strict && eligibleProducts.length === 0) return null;
 
-        if (zone.strictZone && eligibleProducts.length === 0) return null;
-
-        const imgProduct = pool.find((p) => Array.isArray(p.images) && p.images[0]) ?? c.products[0];
+        const pool = strict ? eligibleProducts : c.products;
+        const imgProduct = pool.find((p) => Array.isArray(p.images) && p.images[0]) ?? pool[0];
         return {
           id: c.id,
           name:

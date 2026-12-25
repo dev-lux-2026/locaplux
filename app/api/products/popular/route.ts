@@ -53,11 +53,8 @@ export async function GET(req: Request) {
       ? products.filter((p) => isProductEligibleForZone(p, zone))
       : products;
 
-    const baseList = zone.strictZone
-      ? eligible
-      : eligible.length > 0
-      ? eligible
-      : products;
+    const baseList =
+      zone.strictZone || zone.hasZoneFilter ? eligible : products;
 
     const finalList = sortProductsByZone(baseList, zone)
       .slice(0, 20)
