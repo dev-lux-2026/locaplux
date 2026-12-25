@@ -173,8 +173,9 @@ export function isProductEligibleForZone(
 
   // 2. Retrait (à emporter) : transfrontalier si coords + rayon X km, sinon pays seul ou sans limite
   const pickupEnabled =
-    p.pickup_available === true ||
-    (p.pickup_available == null && partner.default_pickup_available !== false);
+    p.pickup_available === false
+      ? false
+      : p.pickup_available === true || partner.default_pickup_available !== false;
 
   if (pickupEnabled) {
     if (maxPickupKm === null) return true; // "Sans limite" avec zone définie

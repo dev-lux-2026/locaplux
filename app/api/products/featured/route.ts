@@ -114,8 +114,9 @@ function isBoostEligibleForZone(
 
   // 2. Sinon : retrait sur place à proximité (ou même pays si pas de GPS)
   const pickupEnabled =
-    p.pickup_available === true ||
-    (p.pickup_available === null && partner.default_pickup_available !== false);
+    p.pickup_available === false
+      ? false
+      : p.pickup_available === true || partner.default_pickup_available !== false;
 
   if (pickupEnabled) {
     if (maxPickupKm === null) { return true; }
