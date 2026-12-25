@@ -61,6 +61,7 @@ export default function SearchLocationBar({
   const [showCityInput, setShowCityInput] = useState(false);
   const [postalSuggestions, setPostalSuggestions] = useState<Array<{ postal: string; city: string; country: string; lat?: number; lng?: number }>>([]);
   const [loadingPostal, setLoadingPostal] = useState(false);
+  const [postalLookupFailed, setPostalLookupFailed] = useState(false);
   useEffect(() => {
     const sync = () => {
       const current = getVisitorLocation();
@@ -125,7 +126,7 @@ export default function SearchLocationBar({
     setZone(null);
     setCountry("");
     setPostal("");
-    setCity(""); setCityTouchedManually(false); setPostalSuggestions([]);
+    setCity(""); setCityTouchedManually(false); setPostalSuggestions([]); setPostalLookupFailed(false);
     setRadiusKm(null);
     setGeoNotice(null);
     setMenuOpen(false);
@@ -309,7 +310,7 @@ export default function SearchLocationBar({
               setCountry(next);
               if (!next) {
                 setPostal("");
-                setCity(""); setCityTouchedManually(false); setPostalSuggestions([]);
+                setCity(""); setCityTouchedManually(false); setPostalSuggestions([]); setPostalLookupFailed(false);
               }
             }}
               aria-label="Pays"
@@ -326,17 +327,19 @@ export default function SearchLocationBar({
               <input
                 type="text"
                 value={postal}
+                disabled={!country}
                 onChange={(e) => { setCityTouchedManually(false); setPostal(e.target.value); }}
                 placeholder="Code postal (ex. 5318)"
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
               />
-              {showCityInput || postalSuggestions.length > 1 || loadingPostal ? (
+              {showCityInput || postalSuggestions.length > 1 || postalLookupFailed || loadingPostal ? (
                 <div className="space-y-1.5">
                   <input
                     type="text"
                     value={city}
                     onChange={(e) => { setCityTouchedManually(true); setCity(e.target.value); }}
                     placeholder={loadingPostal ? "Recherche de la ville..." : "Ville (ex. Contern)"}
+                    disabled={loadingPostal}
                     className="w-full rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
                   />
                   {postalSuggestions.length > 1 && (

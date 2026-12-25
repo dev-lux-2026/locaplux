@@ -226,16 +226,9 @@ export default function HomePageClient({
   );
 
   const productsToShow = useMemo(() => {
-    if (featuredLoading) return [];
-    if (featuredProducts.length >= 3) {
-      return featuredProducts;
-    }
-    const neededFallbackCount = Math.max(0, 3 - featuredProducts.length);
-    return [
-      ...featuredProducts,
-      ...DEMO_FALLBACK_SLIDES.slice(0, neededFallbackCount),
-    ];
-  }, [featuredLoading, featuredProducts]);
+  if (featuredLoading) return [];
+  return featuredProducts;
+}, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
   // Défilement actif uniquement si > 3 produits boostés réels

@@ -63,7 +63,7 @@ function isBoostEligibleForZone(
   visitorCountry: string,
   visitorLat: number | null,
   visitorLng: number | null,
-  maxPickupKm: number
+  maxPickupKm: number | null
 ): boolean {
   if (!visitorCountry && (visitorLat === null || visitorLng === null)) {
     return true;
@@ -118,9 +118,8 @@ function isBoostEligibleForZone(
     (p.pickup_available === null && partner.default_pickup_available !== false);
 
   if (pickupEnabled) {
-    if (distanceKm !== null) {
-      return distanceKm <= maxPickupKm;
-    }
+    if (maxPickupKm === null) { return true; }
+    if (distanceKm !== null) { return distanceKm <= maxPickupKm; }
     if (visitorCountry && originCountry) {
       return visitorCountry === originCountry;
     }
@@ -145,10 +144,9 @@ export async function GET(req: NextRequest) {
       lngParam !== null && Number.isFinite(Number(lngParam))
         ? Number(lngParam)
         : null;
-    const maxPickupKm = Math.max(
-      1,
-      Math.min(200, Number(searchParams.get("maxPickupKm") ?? 30) || 30)
-    );
+    const rawMaxPickup = searchParams.get("maxPickupKm");
+    const unlimitedRadius = searchParams.get("unlimitedRadius") === "1" || rawMaxPickup === "0" || rawMaxPickup === "unlimited";
+    const maxPickupKm: number | null = unlimitedRadius ? null : Math.max(1, Math.min(200, Number(rawMaxPickup ?? 30) || 30));
     const strictZone = searchParams.get("strictZone") === "1";
 
     const boosts = await prisma.boost.findMany({
