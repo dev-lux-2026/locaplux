@@ -276,8 +276,13 @@ export default function HomePageClient({
   }, [latestProducts]);
 
   const prioritizedPopularProducts = useMemo(() => {
-    return popularProducts;
-  }, [popularProducts]);
+    if (popularProducts.length <= 3 || latestProducts.length === 0) {
+      return popularProducts;
+    }
+    const latestIds = new Set(latestProducts.slice(0, 6).map((p) => p.id));
+    const deduped = popularProducts.filter((p) => !latestIds.has(p.id));
+    return deduped.length >= 3 ? deduped : popularProducts;
+  }, [popularProducts, latestProducts]);
 
   const draggedRef = useRef(false);
   const startXRef = useRef(0);
