@@ -10,10 +10,12 @@ export interface VisitorLocationZone {
   lng?: number;
   /** Rayon max (en km) souhaité par l'acheteur pour le retrait en boutique (0 = sans limite). */
   radiusKm?: number;
+  source?: "manual" | "account";
 }
 
 export interface TemporaryDeliveryAddress extends VisitorLocationZone {
   label?: string;
+  source?: "manual" | "account";
 }
 
 const STORAGE_KEY = "locaplux_visitor_location_v1";
@@ -45,6 +47,7 @@ function normalizeAddress(
   if (typeof input.label === "string" && input.label.trim()) {
     normalized.label = input.label.trim();
   }
+  if (input.source === "manual" || input.source === "account") { normalized.source = input.source; }
 
   return normalized;
 }
@@ -130,4 +133,59 @@ export function setTemporaryDeliveryAddress(
 
 export function clearTemporaryDeliveryAddress() {
   clearStorage(TEMP_ADDRESS_STORAGE_KEY, VISITOR_TEMPORARY_ADDRESS_EVENT);
+}
+
+export interface AccountLocationInput {
+  street?: string | null;
+  number?: string | null;
+  postal?: string | null;
+  city?: string | null;
+  country?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+}
+
+export function syncAccountLocationToVisitorZone(
+  account: AccountLocationInput | null | undefined
+): VisitorLocationZone | null {
+  if (typeof window === "undefined" || !account) return null;
+
+  const hasAddress = Boolean(
+    account.postal?.trim() || account.city?.trim() || account.country?.trim()
+  );
+  if (!hasAddress) return null;
+
+  const existing = readStorage(STORAGE_KEY);
+  if (existing && existing.source !== "account") {
+    return existing;
+  }
+
+  const nextZone: VisitorLocationZone = {
+    street: account.street?.trim() || "",
+    number: account.number?.trim() || "",
+    postal: account.postal?.trim() || "",
+    city: account.city?.trim() || "",
+    country: account.country?.trim() || "",
+    source: "account",
+  };
+
+  if (typeof account.lat === "number" && Number.isFinite(account.lat)) {
+    nextZone.lat = account.lat;
+  }
+  if (typeof account.lng === "number" && Number.isFinite(account.lng)) {
+    nextZone.lng = account.lng;
+  }
+  if (existing && typeof existing.radiusKm === "number") {
+    nextZone.radiusKm = existing.radiusKm;
+  }
+
+  return writeStorage(STORAGE_KEY, VISITOR_LOCATION_EVENT, nextZone);
+}
+
+export function clearAccountLocationIfSourceAccount(): void {
+  if (typeof window === "undefined") return;
+  const existing = readStorage(STORAGE_KEY);
+  if (existing?.source === "account") {
+    clearStorage(STORAGE_KEY, VISITOR_LOCATION_EVENT);
+  }
 }

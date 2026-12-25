@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   clearVisitorLocation,
   getVisitorLocation,
   setVisitorLocation,
   VISITOR_LOCATION_EVENT,
   DEFAULT_PICKUP_RADIUS_KM,
+  syncAccountLocationToVisitorZone,
+  clearAccountLocationIfSourceAccount,
   type VisitorLocationZone,
 } from "@/lib/visitorLocation";
 
@@ -53,6 +56,10 @@ export default function SearchLocationBar({
   const [city, setCity] = useState("");
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
 
+  const { data: session, status: sessionStatus } = useSession();
+  const [cityTouchedManually, setCityTouchedManually] = useState(false);
+  const [postalSuggestions, setPostalSuggestions] = useState<Array<{ postal: string; city: string; country: string; lat?: number; lng?: number }>>([]);
+  const [loadingPostal, setLoadingPostal] = useState(false);
   useEffect(() => {
     const sync = () => {
       const current = getVisitorLocation();
@@ -117,7 +124,7 @@ export default function SearchLocationBar({
     setZone(null);
     setCountry("");
     setPostal("");
-    setCity("");
+    setCity(""); setCityTouchedManually(false); setPostalSuggestions([]);
     setRadiusKm(null);
     setGeoNotice(null);
     setMenuOpen(false);
@@ -301,7 +308,7 @@ export default function SearchLocationBar({
               setCountry(next);
               if (!next) {
                 setPostal("");
-                setCity("");
+                setCity(""); setCityTouchedManually(false); setPostalSuggestions([]);
               }
             }}
               aria-label="Pays"
@@ -325,7 +332,7 @@ export default function SearchLocationBar({
               <input
                 type="text"
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
+                onChange={(e) => { setCityTouchedManually(true); setCity(e.target.value); }}
                 placeholder="Ville (ex. Contern)"
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
               />
