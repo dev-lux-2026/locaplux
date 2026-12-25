@@ -31,6 +31,7 @@ export async function GET(req: Request) {
         images: true,
         stock: true,
         delivery_available: true,
+        pickup_available: true,
         partner: {
           select: {
             country: true,
