@@ -58,6 +58,7 @@ export default function SearchLocationBar({
 
   const { data: session, status: sessionStatus } = useSession();
   const [cityTouchedManually, setCityTouchedManually] = useState(false);
+  const [showCityInput, setShowCityInput] = useState(false);
   const [postalSuggestions, setPostalSuggestions] = useState<Array<{ postal: string; city: string; country: string; lat?: number; lng?: number }>>([]);
   const [loadingPostal, setLoadingPostal] = useState(false);
   useEffect(() => {
@@ -325,17 +326,46 @@ export default function SearchLocationBar({
               <input
                 type="text"
                 value={postal}
-                onChange={(e) => setPostal(e.target.value)}
+                onChange={(e) => { setCityTouchedManually(false); setPostal(e.target.value); }}
                 placeholder="Code postal (ex. 5318)"
                 className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
               />
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => { setCityTouchedManually(true); setCity(e.target.value); }}
-                placeholder="Ville (ex. Contern)"
-                className="rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
-              />
+              {showCityInput || postalSuggestions.length > 1 || loadingPostal ? (
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={city}
+                    onChange={(e) => { setCityTouchedManually(true); setCity(e.target.value); }}
+                    placeholder={loadingPostal ? "Recherche de la ville..." : "Ville (ex. Contern)"}
+                    className="w-full rounded-xl border border-neutral-300 dark:border-white/15 bg-neutral-50 dark:bg-[#0B0B0C] px-3 py-2 text-xs text-neutral-900 dark:text-white"
+                  />
+                  {postalSuggestions.length > 1 && (
+                    <div className="flex flex-wrap gap-1">
+                      {postalSuggestions.map((s) => (
+                        <button
+                          key={`${s.postal}-${s.city}`}
+                          type="button"
+                          onClick={() => {
+                            setCity(s.city);
+                            setCityTouchedManually(true);
+                          }}
+                          className="rounded-full border border-neutral-200 dark:border-white/15 px-2 py-0.5 text-[10px] text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10"
+                        >
+                          {s.city}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCityInput(true)}
+                  className="rounded-xl border border-dashed border-neutral-300 dark:border-white/15 px-3 py-2 text-left text-xs text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5"
+                >
+                  {city ? `Ville : ${city} (modifier)` : "Préciser la ville"}
+                </button>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-0.5">
