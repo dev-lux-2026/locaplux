@@ -158,7 +158,11 @@ export default function HomePageClient({
       if (loc?.city) qs.set("city", loc.city);
       if (typeof loc?.lat === "number") qs.set("lat", String(loc.lat));
       if (typeof loc?.lng === "number") qs.set("lng", String(loc.lng));
-      if (typeof loc?.radiusKm === "number") qs.set("radius", String(loc.radiusKm));
+      if (typeof loc?.radiusKm === "number" && loc.radiusKm > 0) {
+        qs.set("radius", String(loc.radiusKm));
+      } else {
+        qs.set("unlimitedRadius", "1");
+      }
       if (loc?.country || (typeof loc?.lat === "number" && typeof loc?.lng === "number")) {
         qs.set("strictZone", "1");
       }
