@@ -211,7 +211,7 @@ export default function PartnerProducts() {
       });
     } else {
       setToast({
-        message: "Erreur lors de la mise Ã  jour du statut",
+        message: "Erreur lors de la mise à jour du statut",
         type: "error",
       });
     }

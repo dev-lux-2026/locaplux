@@ -809,7 +809,7 @@ const goToNext = () => {
         {prioritizedPopularProducts.length === 0 && popularProducts.length > 0 ? (
           <div className="mt-4 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] px-5 py-4 flex items-center justify-between gap-4">
             <p className="text-sm text-gray-600 dark:text-gray-400">
-              Les articles populaires de votre zone figurent d?j? dans les nouveaut?s.
+              Les articles populaires de votre zone figurent déjà dans les nouveautés.
             </p>
             <Link
               href={`/${locale}/search`}
