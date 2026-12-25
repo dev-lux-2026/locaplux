@@ -276,12 +276,24 @@ export default function HomePageClient({
   }, [latestProducts]);
 
   const prioritizedPopularProducts = useMemo(() => {
-    if (popularProducts.length <= 3 || latestProducts.length === 0) {
+    if (popularProducts.length === 0 || latestProducts.length === 0) {
       return popularProducts;
     }
+
     const latestIds = new Set(latestProducts.slice(0, 6).map((p) => p.id));
     const deduped = popularProducts.filter((p) => !latestIds.has(p.id));
-    return deduped.length >= 3 ? deduped : popularProducts;
+
+    if (deduped.length === 0) {
+      return [];
+    }
+
+    if (deduped.length < 3) {
+      const seen = new Set(deduped.map((p) => p.id));
+      const filler = popularProducts.filter((p) => !seen.has(p.id));
+      return [...deduped, ...filler];
+    }
+
+    return deduped;
   }, [popularProducts, latestProducts]);
 
   const draggedRef = useRef(false);
@@ -794,6 +806,19 @@ const goToNext = () => {
           </Link>
         </div>
 
+        {prioritizedPopularProducts.length === 0 && popularProducts.length > 0 ? (
+          <div className="mt-4 rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/[0.03] px-5 py-4 flex items-center justify-between gap-4">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Les articles populaires de votre zone figurent d?j? dans les nouveaut?s.
+            </p>
+            <Link
+              href={`/${locale}/search`}
+              className="shrink-0 text-sm font-medium text-gray-900 dark:text-white underline underline-offset-4"
+            >
+              Explorer le catalogue ?
+            </Link>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
           {prioritizedPopularProducts.slice(0, 10).map((p, index) => {
             const isLastPiece = typeof p.stock === "number" && p.stock === 1;
@@ -849,6 +874,7 @@ const goToNext = () => {
             );
           })}
         </div>
+        )}
       </Container>
 
       {/* 7. GARANTIES ACHETEURS */}
