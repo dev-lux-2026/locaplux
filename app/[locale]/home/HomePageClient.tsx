@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
@@ -51,15 +51,15 @@ const DEMO_FALLBACK_SLIDES: Product[] = [
   {
     id: "demo-1",
     slug: "demo-1",
-    name: "Produit Démo 1",
-    description: "Description de test pour vérifier le carrousel.",
+    name: "Produit DÃ©mo 1",
+    description: "Description de test pour vÃ©rifier le carrousel.",
     images: ["/images/slide1.JPG"],
     isDemoFallback: true,
   },
   {
     id: "demo-2",
     slug: "demo-2",
-    name: "Produit Démo 2",
+    name: "Produit DÃ©mo 2",
     description: "Encore un produit de test.",
     images: ["/images/slide2.JPG"],
     isDemoFallback: true,
@@ -67,8 +67,8 @@ const DEMO_FALLBACK_SLIDES: Product[] = [
   {
     id: "demo-3",
     slug: "demo-3",
-    name: "Produit Démo 3",
-    description: "Troisième produit pour tester le défilement.",
+    name: "Produit DÃ©mo 3",
+    description: "TroisiÃ¨me produit pour tester le dÃ©filement.",
     images: ["/images/slide3.JPG"],
     isDemoFallback: true,
   },
@@ -121,7 +121,7 @@ export default function HomePageClient({
         return;
       }
       const parts = [loc.postal, loc.city, loc.country].filter(Boolean);
-      setVisitorZoneLabel(parts.join(" • "));
+      setVisitorZoneLabel(parts.join(" â€¢ "));
     };
     syncZone();
     window.addEventListener(VISITOR_LOCATION_EVENT, syncZone);
@@ -132,19 +132,19 @@ export default function HomePageClient({
     {
       id: "p1",
       slug: "partner-demo-1",
-      publicName: "Partenaire Démo 1",
+      publicName: "Partenaire DÃ©mo 1",
       avatar: null,
     },
     {
       id: "p2",
       slug: "partner-demo-2",
-      publicName: "Partenaire Démo 2",
+      publicName: "Partenaire DÃ©mo 2",
       avatar: null,
     },
     {
       id: "p3",
       slug: "partner-demo-3",
-      publicName: "Partenaire Démo 3",
+      publicName: "Partenaire DÃ©mo 3",
       avatar: null,
     },
   ];
@@ -231,7 +231,7 @@ export default function HomePageClient({
 }, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
-  // Défilement actif uniquement si > 3 produits boostés réels
+  // DÃ©filement actif uniquement si > 3 produits boostÃ©s rÃ©els
   const shouldScroll = featuredProducts.length > CARDS_PER_PAGE;
   const safeIndex = totalSlides > 0 ? carouselIndex % totalSlides : 0;
 
@@ -355,14 +355,14 @@ const goToNext = () => {
         </div>
       )}
 
-      {/* 1. ACCROCHE ÉLÉGANTE + RECHERCHE + CONNEXION/INSCRIPTION */}
+      {/* 1. ACCROCHE Ã‰LÃ‰GANTE + RECHERCHE + CONNEXION/INSCRIPTION */}
       {session ? (
         <HomeConnected userName={session.user?.name || ""} />
       ) : (
         <BuyerIntro />
       )}
 
-      {/* 2. VITRINE BOOSTÉE — PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
+      {/* 2. VITRINE BOOSTÃ‰E â€” PLEIN CADRE SANS BORD, ADAPTATIF PC & MOBILE */}
       <Container>
         {featuredLoading ? (
           <section className="relative w-full -mt-1 mb-10 rounded-3xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/40 dark:bg-white/[0.02] p-2 sm:p-2.5">
@@ -378,7 +378,7 @@ const goToNext = () => {
         ) : (
           visibleSlides.length > 0 && (
             <section
-              aria-label="Sélection à la une"
+              aria-label="SÃ©lection Ã  la une"
               className="relative w-full -mt-1 mb-10 rounded-3xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/40 dark:bg-white/[0.02] p-2 sm:p-2.5"
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={handleMouseLeave}
@@ -387,7 +387,7 @@ const goToNext = () => {
             >
 
 
-              {/* Mobile : défilement tactile natif fluide */}
+              {/* Mobile : dÃ©filement tactile natif fluide */}
               <div
                 ref={mobileTrackRef}
                 className="flex md:hidden gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [-webkit-overflow-scrolling:touch]"
@@ -433,7 +433,7 @@ const goToNext = () => {
                         </h2>
                         {typeof slide.prix_locaplux === "number" && (
                           <span className="text-sm font-bold shrink-0 drop-shadow">
-                            {slide.prix_locaplux} €
+                            {slide.prix_locaplux} â‚¬
                           </span>
                         )}
                       </div>
@@ -502,7 +502,7 @@ const goToNext = () => {
                         </h2>
                         {typeof slide.prix_locaplux === "number" && (
                           <span className="text-sm lg:text-base font-bold shrink-0 drop-shadow">
-                            {slide.prix_locaplux} €
+                            {slide.prix_locaplux} â‚¬
                           </span>
                         )}
                       </div>
@@ -516,10 +516,10 @@ const goToNext = () => {
                   <button
                     type="button"
                     onClick={goToPrev}
-                    aria-label="Précédent"
+                    aria-label="PrÃ©cÃ©dent"
                     className="h-7 w-7 rounded-full border border-neutral-300/80 dark:border-white/15 flex items-center justify-center text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10 transition"
                   >
-                    ‹
+                    â€¹
                   </button>
 
                   <div className="flex items-center gap-2">
@@ -554,7 +554,7 @@ const goToNext = () => {
                     aria-label="Suivant"
                     className="h-7 w-7 rounded-full border border-neutral-300/80 dark:border-white/15 flex items-center justify-center text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-white/10 transition"
                   >
-                    ›
+                    â€º
                   </button>
                 </div>
               )}
@@ -565,14 +565,14 @@ const goToNext = () => {
                     aria-describedby="sponsor-tooltip-desc"
                     className="text-[11px] font-medium tracking-wide text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200 transition-colors cursor-help"
                   >
-                    Sponsorisé
+                    SponsorisÃ©
                   </button>
                   <div
                     id="sponsor-tooltip-desc"
                     role="tooltip"
                     className="pointer-events-none opacity-0 translate-y-1 group-hover/sponsor:opacity-100 group-focus-within/sponsor:opacity-100 group-hover/sponsor:translate-y-0 transition-all duration-150 absolute bottom-full right-0 mb-2 z-40 w-72 rounded-xl border border-neutral-200 dark:border-white/15 bg-white dark:bg-neutral-900 px-3 py-2 text-[11px] leading-relaxed text-neutral-700 dark:text-neutral-200 shadow-lg"
                   >
-                    Mise en avant payée par un vendeur professionnel. Cet emplacement n&apos;altère ni le prix ni les conditions de vente.
+                    Mise en avant payÃ©e par un vendeur professionnel. Cet emplacement n&apos;altÃ¨re ni le prix ni les conditions de vente.
                   </div>
                 </div>
               </div>
@@ -580,17 +580,17 @@ const goToNext = () => {
           )
         )}
 
-        {/* 3. MAISONS & COMMERÇANTS PARTENAIRES */}
+        {/* 3. MAISONS & COMMERÃ‡ANTS PARTENAIRES */}
         <section className="mb-12">
           <div className="flex items-center justify-between mb-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Maisons & commerçants partenaires
+              Maisons & commerÃ§ants partenaires
             </p>
             <Link
               href={`/${locale}/search`}
               className="text-xs font-medium text-gray-700 dark:text-gray-300 hover:underline"
             >
-              Tout voir →
+              Tout voir â†’
             </Link>
           </div>
 
@@ -660,7 +660,7 @@ const goToNext = () => {
         </section>
       </Container>
 
-      {/* 4. CATÉGORIES */}
+      {/* 4. CATÃ‰GORIES */}
       <Container>
         <div className="flex items-baseline justify-between">
           <SectionTitle>{t("categories")}</SectionTitle>
@@ -668,7 +668,7 @@ const goToNext = () => {
             href={`/${locale}/categories`}
             className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
           >
-            Toutes les catégories →
+            Toutes les catÃ©gories â†’
           </Link>
         </div>
 
@@ -699,7 +699,7 @@ const goToNext = () => {
         </div>
       </Container>
 
-      {/* 5. NOUVEAUTÉS */}
+      {/* 5. NOUVEAUTÃ‰S */}
       <Container>
         <div className="flex items-baseline justify-between mt-4">
           <SectionTitle>{t("newProducts")}</SectionTitle>
@@ -707,7 +707,7 @@ const goToNext = () => {
             href={`/${locale}/search`}
             className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
           >
-            Voir tout →
+            Voir tout â†’
           </Link>
         </div>
 
@@ -738,7 +738,7 @@ const goToNext = () => {
                     />
                     {isLastPiece ? (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
-                        Pièce unique
+                        PiÃ¨ce unique
                       </span>
                     ) : null}
                   </div>
@@ -756,10 +756,10 @@ const goToNext = () => {
 
                 <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
                   <span className="text-gray-950 dark:text-white font-semibold text-sm">
-                    {p.prix_locaplux} €
+                    {p.prix_locaplux} â‚¬
                   </span>
                   <span className="text-[11px] text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition">
-                    Voir →
+                    Voir â†’
                   </span>
                 </div>
               </Link>
@@ -776,7 +776,7 @@ const goToNext = () => {
             href={`/${locale}/search`}
             className="text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white transition"
           >
-            Explorer le catalogue →
+            Explorer le catalogue â†’
           </Link>
         </div>
 
@@ -807,7 +807,7 @@ const goToNext = () => {
                     />
                     {isLastPiece ? (
                       <span className="absolute top-2 left-2 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-400 text-black shadow-sm">
-                        Pièce unique
+                        PiÃ¨ce unique
                       </span>
                     ) : null}
                   </div>
@@ -825,10 +825,10 @@ const goToNext = () => {
 
                 <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
                   <span className="text-gray-950 dark:text-white font-semibold text-sm">
-                    {p.prix_locaplux} €
+                    {p.prix_locaplux} â‚¬
                   </span>
                   <span className="text-[11px] text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition">
-                    Voir →
+                    Voir â†’
                   </span>
                 </div>
               </Link>
@@ -879,15 +879,15 @@ const goToNext = () => {
         >
           <div className="max-w-2xl">
             <span className="inline-block text-xs font-semibold uppercase tracking-widest text-[#D4AF37]">
-              Espace Commerçants & Professionnels
+              Espace CommerÃ§ants & Professionnels
             </span>
             <h2 className="text-2xl md:text-3xl font-semibold text-white mt-1.5">
               {t("partnerTitle")}
             </h2>
             <p className="mt-2 text-sm md:text-base text-neutral-300 leading-relaxed">
-              Libérez de l’espace pour vos nouvelles collections et valorisez
-              vos fins de série, modèles d’exposition et pièces uniques auprès
-              d’une clientèle exigeante.
+              LibÃ©rez de lâ€™espace pour vos nouvelles collections et valorisez
+              vos fins de sÃ©rie, modÃ¨les dâ€™exposition et piÃ¨ces uniques auprÃ¨s
+              dâ€™une clientÃ¨le exigeante.
             </p>
           </div>
 
@@ -896,7 +896,7 @@ const goToNext = () => {
               href={`/${locale}/partner`}
               className="px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-neutral-200 transition shadow-sm"
             >
-              Découvrir l’offre partenaires
+              DÃ©couvrir lâ€™offre partenaires
             </Link>
             {partnerRole === "partner" ? (
               <Link
@@ -950,3 +950,4 @@ const goToNext = () => {
     </div>
   );
 }
+

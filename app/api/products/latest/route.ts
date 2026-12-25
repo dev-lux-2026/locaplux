@@ -1,34 +1,27 @@
-export const dynamic = "force-dynamic";
-import prisma from "@/lib/prisma";
-import { NextResponse } from "next/server";
-import { isProductEligibleForZone, parseZoneParams } from "@/lib/zoneEligibility";
+﻿import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import {
+  parseZoneParams,
+  isProductEligibleForZone,
+  sortProductsByZone,
+} from "@/lib/zoneEligibility";
 
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
-    const zone = parseZoneParams(new URL(req.url).searchParams);
-
+    const zone = parseZoneParams(req.nextUrl.searchParams);
     const products = await prisma.product.findMany({
       where: {
         active: true,
-        status: "approved",
         stock: { gt: 0 },
-        images: { isEmpty: false },
-        prix_locaplux: { not: null },
-        category: { isNot: null },
+        OR: [{ pickup_available: true }, { delivery_available: true }],
       },
       orderBy: { createdAt: "desc" },
-      take: 60,
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        prix_locaplux: true,
-        prix_normal: true,
-        images: true,
-        stock: true,
-        delivery_available: true,
+      take: 80,
+      include: {
         partner: {
           select: {
+            id: true,
+            name: true,
             country: true,
             city: true,
             lat: true,
@@ -40,21 +33,26 @@ export async function GET(req: Request) {
             delivery_allowed_countries: true,
             delivery_max_km: true,
             default_pickup_available: true,
+            default_delivery_available: true,
           },
         },
       },
     });
 
-    const eligible = zone.hasZoneFilter
+    const filtered = zone.hasZoneFilter
       ? products.filter((p) => isProductEligibleForZone(p, zone))
       : products;
 
-    const finalList = (zone.strictZone ? eligible : eligible.length > 0 ? eligible : products)
+    const baseList =
+      zone.strictZone || zone.hasZoneFilter ? filtered : products;
+
+    const finalList = sortProductsByZone(baseList, zone)
       .slice(0, 20)
-      .map(({ partner: _partner, delivery_available: _d, ...rest }) => rest);
+      .map(({ partner: _partner, ...rest }) => rest);
 
     return NextResponse.json(finalList);
-  } catch {
-    return NextResponse.json({ error: "Erreur lors du chargement des produits." }, { status: 500 });
+  } catch (err) {
+    console.error("GET /api/products/latest error:", err);
+    return NextResponse.json([], { status: 200 });
   }
 }

@@ -1,7 +1,11 @@
-export const dynamic = "force-dynamic";
+﻿export const dynamic = "force-dynamic";
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { isProductEligibleForZone, parseZoneParams } from "@/lib/zoneEligibility";
+import {
+  isProductEligibleForZone,
+  parseZoneParams,
+  sortProductsByZone,
+} from "@/lib/zoneEligibility";
 
 export async function GET(req: Request) {
   try {
@@ -49,12 +53,21 @@ export async function GET(req: Request) {
       ? products.filter((p) => isProductEligibleForZone(p, zone))
       : products;
 
-    const finalList = (zone.strictZone ? eligible : eligible.length > 0 ? eligible : products)
+    const baseList = zone.strictZone
+      ? eligible
+      : eligible.length > 0
+      ? eligible
+      : products;
+
+    const finalList = sortProductsByZone(baseList, zone)
       .slice(0, 20)
       .map(({ partner: _partner, delivery_available: _d, ...rest }) => rest);
 
     return NextResponse.json(finalList);
   } catch {
-    return NextResponse.json({ error: "Erreur lors du chargement des produits populaires." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Erreur lors du chargement des produits populaires." },
+      { status: 500 }
+    );
   }
 }
