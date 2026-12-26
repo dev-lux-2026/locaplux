@@ -10,6 +10,11 @@ export async function POST(req: Request) {
 
     const email = body.email;
     const password = body.password;
+    const rawCallback = typeof body.callbackUrl === "string" ? body.callbackUrl.trim() : "";
+    const safeCallbackUrl =
+      rawCallback.startsWith("/") && !rawCallback.startsWith("//") && !rawCallback.includes("\\")
+        ? rawCallback
+        : "";
     const acceptTerms = body.acceptTerms;
     const firstName = body.firstName || "";
     const lastName = body.lastName || "";
@@ -69,7 +74,9 @@ export async function POST(req: Request) {
     });
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_URL || "http://localhost:3000";
-    const verifyUrl = `${appUrl}/fr/verify-email?token=${token}`;
+    const verifyUrl = safeCallbackUrl
+      ? `${appUrl}/fr/verify-email?token=${token}&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+      : `${appUrl}/fr/verify-email?token=${token}`;
 
     if (process.env.RESEND_API_KEY) {
       try {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import Link from "next/link";
 
@@ -9,6 +9,9 @@ export default function RegisterPage() {
   const router = useRouter();
   const params = useParams();
   const locale = params?.locale || "fr";
+  const searchParams = useSearchParams();
+  const rawCallback = searchParams.get("callbackUrl") || "";
+  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "";
 
   const [form, setForm] = useState({
     firstName: "",
@@ -83,7 +86,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, ...(callbackUrl ? { callbackUrl } : {}) }),
       });
 
       const data = await res.json();
@@ -97,13 +100,19 @@ export default function RegisterPage() {
       // ✨ Redirection corrigée vers la route unique du projet : app/[locale]/verify-email/page.tsx
       if (data.requiresVerification) {
         toast.success("Compte initialisé ! Veuillez vérifier vos e-mails.");
-        router.push(`/${locale}/verify-email?email=${encodeURIComponent(data.email)}`);
+        const q = new URLSearchParams({ email: data.email });
+        if (callbackUrl) q.set("callbackUrl", callbackUrl);
+        router.push(`/${locale}/verify-email?${q.toString()}`);
         return;
       }
 
       // Fallback historique si la vérification forcée n'est pas activée par l'API
       toast.success("Compte créé avec succès !");
-      router.push(`/${locale}/account/onboarding/address`);
+      if (callbackUrl) {
+        router.push(callbackUrl);
+      } else {
+        router.push(`/${locale}/account/onboarding/address`);
+      }
     } catch (err) {
       setLoading(false);
       toast.error("Une erreur technique est survenue. Veuillez réessayer.");

@@ -6,6 +6,11 @@ import { randomUUID } from "crypto";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const email = url.searchParams.get("email");
+  const rawCallback = (url.searchParams.get("callbackUrl") || "").trim();
+  const safeCallbackUrl =
+    rawCallback.startsWith("/") && !rawCallback.startsWith("//") && !rawCallback.includes("\\")
+      ? rawCallback
+      : "";
 
   if (!email) {
     return NextResponse.json({ error: "Email manquant" }, { status: 400 });
@@ -26,7 +31,9 @@ export async function GET(req: Request) {
     },
   });
 
-  const verifyUrl = `${process.env.NEXT_PUBLIC_APP_URL}/verify-email?token=${token}`;
+  const verifyUrl = safeCallbackUrl
+    ? `${process.env.NEXT_PUBLIC_APP_URL}/verify-email?token=${token}&callbackUrl=${encodeURIComponent(safeCallbackUrl)}`
+    : `${process.env.NEXT_PUBLIC_APP_URL}/verify-email?token=${token}`;
 
   await fetch("https://api.resend.com/emails", {
     method: "POST",
