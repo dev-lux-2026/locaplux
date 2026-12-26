@@ -1,7 +1,8 @@
 "use client";
+import Link from "next/link";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, useParams } from "next/navigation";
 import Container from "@/components/Container";
 import { CART_UNRESERVED_WARNING, getCart, CartItem } from "@/lib/cart";
 
@@ -10,8 +11,11 @@ export default function CheckoutPage() {
   const searchParams = useSearchParams();
 
   const [cart, setCart] = useState<CartItem[]>([]);
+  const params = useParams();
+  const locale = String(params?.locale || "fr");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [needsAuth, setNeedsAuth] = useState(false);
 
   const [delivery, setDelivery] = useState<number>(0);
   const [distance, setDistance] = useState<number | null>(null);
@@ -205,6 +209,7 @@ export default function CheckoutPage() {
 
     setLoading(true);
     setError("");
+    setNeedsAuth(false);
 
     try {
       const normalizedItems = cart.map((item) => {
@@ -242,6 +247,9 @@ export default function CheckoutPage() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
+        if (res.status === 401) {
+          setNeedsAuth(true);
+        }
         setError(data.error || "Erreur lors du paiement");
         setLoading(false);
         return;
@@ -376,7 +384,27 @@ export default function CheckoutPage() {
             qualité d&apos;intermédiaire transparent.
           </div>
 
-          {error && <p className="text-red-600 text-sm">{error}</p>}
+          {error && (
+            <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 dark:border-red-900/50 p-4">
+              <p className="text-red-700 dark:text-red-300 text-sm font-medium">{error}</p>
+              {needsAuth && (
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <Link
+                    href={`/${locale}/login?callbackUrl=${encodeURIComponent(`/${locale}/checkout`)}`}
+                    className="inline-flex items-center justify-center rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-black"
+                  >
+                    Se connecter
+                  </Link>
+                  <Link
+                    href={`/${locale}/register?callbackUrl=${encodeURIComponent(`/${locale}/checkout`)}`}
+                    className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-white/20 dark:bg-transparent dark:text-white"
+                  >
+                    Créer un compte
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
           <button
             type="button"
