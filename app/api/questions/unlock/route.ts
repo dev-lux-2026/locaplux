@@ -17,11 +17,17 @@ export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
 
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Non autorisé." }, { status: 401 });
+      return NextResponse.json({ unlocked: false }, { status: 200 });
     }
 
-    const { productId } = await req.json();
+    let body: { productId?: unknown } | null = null;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Corps JSON invalide." }, { status: 400 });
+    }
 
+    const productId = typeof body?.productId === "string" ? body.productId.trim() : "";
     if (!productId) {
       return NextResponse.json({ error: "Produit requis." }, { status: 400 });
     }
@@ -42,7 +48,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ unlocked: false }, { status: 200 });
     }
 
-    // RGPD : partenaire supprimé / anonymisé
     if (!order.partner) {
       return NextResponse.json({
         unlocked: true,
@@ -67,6 +72,6 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error("Erreur API /questions/unlock :", error);
-    return NextResponse.json({ error: "Erreur serveur." }, { status: 500 });
+    return NextResponse.json({ unlocked: false, error: "Erreur serveur." }, { status: 500 });
   }
 }
