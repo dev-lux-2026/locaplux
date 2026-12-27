@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
@@ -68,7 +68,7 @@ export default function CartPage() {
 
   if (loading) return <p className="py-10 text-center">Chargement...</p>;
 
-  const hasOutOfStockItem = cart.some((item) => {
+  const hasOutOfStockItem = cart.some((item) => { const syncItem = item as { unavailable?: boolean; unavailableReason?: string }; if (syncItem.unavailable) return true;
     const stock = getItemStock(item);
     return stock !== undefined && stock <= 0;
   });
@@ -120,6 +120,18 @@ export default function CartPage() {
             const lineDelivery = isPickup ? 0 : Number(item.deliveryPrice || 0);
             const stock = getItemStock(item);
             const isOutOfStock = stock !== undefined && stock <= 0;
+              const syncItem = item as { unavailable?: boolean; unavailableReason?: string };
+              const isUnavailable = Boolean(syncItem.unavailable) || isOutOfStock;
+              const unavailableLabel =
+                syncItem.unavailableReason === "sold_out"
+                  ? "Vendu / épuisé"
+                  : syncItem.unavailableReason === "inactive"
+                  ? "Annonce inactive"
+                  : syncItem.unavailableReason === "insufficient_stock"
+                  ? "Stock insuffisant"
+                  : isOutOfStock
+                  ? "Rupture de stock"
+                  : null;
             const atMaxStock = stock !== undefined && stock > 0 && item.quantity >= stock;
 
             return (
@@ -144,19 +156,19 @@ export default function CartPage() {
                     </h2>
 
                     <p className="text-gray-700 dark:text-gray-300 mt-1">
-                      {item.price} € × {item.quantity} ={" "}
-                      <strong>{item.price * item.quantity} €</strong>
+                      {item.price} � � {item.quantity} ={" "}
+                      <strong>{item.price * item.quantity} �</strong>
                     </p>
 
                     <div className="mt-2 text-xs">
                       {isPickup ? (
                         <span className="inline-block px-2.5 py-1 rounded-lg bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 font-medium">
-                          Retrait sur place — 0 €
+                          Retrait sur place � 0 �
                         </span>
                       ) : (
                         <div className="space-y-0.5 text-gray-600 dark:text-gray-400">
                           <span className="inline-block px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 font-medium">
-                            Livraison — {lineDelivery} €
+                            Livraison � {lineDelivery} �
                           </span>
                           {item.deliveryLabel && (
                             <p className="pt-1">Adresse : {item.deliveryLabel}</p>
@@ -167,13 +179,13 @@ export default function CartPage() {
 
                     {(item as any).condition && (
                       <p className="text-sm text-gray-500 mt-2">
-                        État : {(item as any).condition}
+                        �tat : {(item as any).condition}
                       </p>
                     )}
 
                     {(item as any).reference && (
                       <p className="text-sm text-gray-500">
-                        Référence : {(item as any).reference}
+                        R�f�rence : {(item as any).reference}
                       </p>
                     )}
 
@@ -192,14 +204,14 @@ export default function CartPage() {
                     )}
                   </div>
 
-                  {/* QUANTITÉ */}
+                  {/* QUANTIT� */}
                   <div className="flex items-center gap-3 mt-4">
                     <button
                       type="button"
                       onClick={() => updateQuantity(rowKey, -1)}
                       className="w-8 h-8 flex items-center justify-center border border-gray-300 dark:border-white/20 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition"
                     >
-                      –
+                      �
                     </button>
 
                     <span className="w-10 text-center font-medium text-gray-900 dark:text-white">
@@ -224,17 +236,17 @@ export default function CartPage() {
                   className="text-gray-400 hover:text-red-500 transition self-start"
                   aria-label="Supprimer l'article"
                 >
-                  ✕
+                  ?
                 </button>
               </div>
             );
           })}
         </div>
 
-        {/* RÉSUMÉ */}
+        {/* R�SUM� */}
         <div className="bg-white dark:bg-[#18181A] border border-gray-200 dark:border-white/10 rounded-2xl p-6 shadow-sm h-fit space-y-4">
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-            Résumé de commande
+            R�sum� de commande
           </h2>
 
           <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300">
@@ -244,24 +256,24 @@ export default function CartPage() {
           <div className="space-y-2 text-gray-700 dark:text-gray-300">
             <p className="flex justify-between">
               <span>Sous-total articles</span>
-              <span>{subtotal} €</span>
+              <span>{subtotal} �</span>
             </p>
 
             <p className="flex justify-between">
               <span>{cartFulfillmentLabel}</span>
-              <span>{deliveryTotal === 0 ? "0 €" : `${deliveryTotal} €`}</span>
+              <span>{deliveryTotal === 0 ? "0 �" : `${deliveryTotal} �`}</span>
             </p>
 
             <p className="flex justify-between text-xs text-gray-500">
-              <span>Délai indicatif</span>
-              <span>2–4 jours ouvrés</span>
+              <span>D�lai indicatif</span>
+              <span>2�4 jours ouvr�s</span>
             </p>
 
             <hr className="my-3 border-gray-200 dark:border-white/10" />
 
             <p className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white">
               <span>Total</span>
-              <span>{grandTotal} €</span>
+              <span>{grandTotal} �</span>
             </p>
           </div>
 

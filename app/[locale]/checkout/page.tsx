@@ -59,7 +59,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
     setCart(parsed);
 
     if (!parsed || parsed.length === 0) {
-      router.push("/cart");
+      router.push(`/${locale}/cart`);
       return;
     }
 
@@ -199,9 +199,11 @@ const [cart, setCart] = useState<CartItem[]>([]);
   /* FORM VALIDATION                                        */
   /* ------------------------------------------------------ */
   const hasDeliveryItem = cart.some((item) => item.deliveryMode === "delivery");
-  const hasOutOfStockItem = cart.some(
-    (item) => typeof item.stock === "number" && item.stock <= 0
-  );
+  const hasOutOfStockItem = cart.some((item) => {
+    const syncItem = item as CartItem & { unavailable?: boolean; unavailableReason?: string };
+    if (syncItem.unavailable) return true;
+    return typeof item.stock === "number" && item.stock <= 0;
+  });
 
   const isFormValid =
     !hasOutOfStockItem &&
@@ -379,7 +381,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
 
           {hasOutOfStockItem && (
             <p className="text-sm text-red-600">
-              Un ou plusieurs articles du panier sont en rupture de stock. Retournez au panier pour les retirer.
+              Un ou plusieurs articles du panier ne sont plus disponibles (vendus, inactifs ou en rupture). Retournez au panier pour les retirer.
             </p>
           )}
 

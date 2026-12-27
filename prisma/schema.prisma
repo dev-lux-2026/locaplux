@@ -11,38 +11,38 @@ datasource db {
 }
 
 model User {
-  id                         String                     @id @default(cuid())
+  id                         String                      @id @default(cuid())
   name                       String?
-  email                      String?                    @unique
+  email                      String?                     @unique
   password                   String?
   emailVerified              DateTime?
   image                      String?
-  role                       Role                       @default(user)
-  status                     PartnerStatus              @default(pending)
+  role                       Role                        @default(user)
+  status                     PartnerStatus               @default(pending)
   avatar                     String?
   address                    String?
   website                    String?
   description                String?
   deliveryRadius             Int?
   stripeAccountId            String?
-  slug                       String?                    @unique
+  slug                       String?                     @unique
   folderUrl                  String?
   folderUpdatedAt            DateTime?
-  freeProductLimit           Int?                       @default(0)
+  freeProductLimit           Int?                        @default(0)
   freeUntil                  DateTime?
   commissionRate             Float?
   freeDaysLimit              Int?
-  createdAt                  DateTime                   @default(now())
-  updatedAt                  DateTime                   @updatedAt
+  createdAt                  DateTime                    @default(now())
+  updatedAt                  DateTime                    @updatedAt
   city                       String?
   company                    String?
-  eprDeclarationAccepted Boolean   @default(false)
-  eprFranceId            String?
-  eprGermanyLucid        String?
-  eprGermanyWeee         String?
-  eprLuxembourgId        String?
-  eprNotes               String?
-  eprUpdatedAt           DateTime?
+  eprDeclarationAccepted     Boolean                     @default(false)
+  eprFranceId                String?
+  eprGermanyLucid            String?
+  eprGermanyWeee             String?
+  eprLuxembourgId            String?
+  eprNotes                   String?
+  eprUpdatedAt               DateTime?
   legalForm                  String?
   country                    String?
   firstName                  String?
@@ -59,25 +59,25 @@ model User {
   offerId                    String?
   bannerUrl                  String?
   averageResponseTime        Int?
-  responseTimeUpdatedAt      DateTime?                  @default(now()) @db.Timestamptz(6)
-  preferredLanguage          String?                    @default("fr")
-  acceptedTermsAt            DateTime?                  @default(now()) @db.Timestamp(6)
-  acceptedPartnerTermsAt     DateTime?                  @db.Timestamp(6)
-  termsVersion               Int?                       @default(1)
-  partnerTermsVersion        Int?                       @default(1)
-  vatCheckFailed             Boolean                    @default(false)
-  delivery_price_per_km      Decimal?                   @db.Decimal
-  delivery_min_price         Decimal?                   @db.Decimal
-  delivery_max_price         Decimal?                   @db.Decimal
-  delivery_max_km            Decimal?                   @db.Decimal
+  responseTimeUpdatedAt      DateTime?                   @default(now()) @db.Timestamptz(6)
+  preferredLanguage          String?                     @default("fr")
+  acceptedTermsAt            DateTime?                   @default(now()) @db.Timestamp(6)
+  acceptedPartnerTermsAt     DateTime?                   @db.Timestamp(6)
+  termsVersion               Int?                        @default(1)
+  partnerTermsVersion        Int?                        @default(1)
+  vatCheckFailed             Boolean                     @default(false)
+  delivery_price_per_km      Decimal?                    @db.Decimal
+  delivery_min_price         Decimal?                    @db.Decimal
+  delivery_max_price         Decimal?                    @db.Decimal
+  delivery_max_km            Decimal?                    @db.Decimal
   delivery_allowed_countries String[]
-  default_pickup_available   Boolean?                   @default(true)
-  default_delivery_available Boolean?                   @default(true)
+  default_pickup_available   Boolean?                    @default(true)
+  default_delivery_available Boolean?                    @default(true)
   lat                        Float?
   lng                        Float?
-  deletedAt                  DateTime?                  @db.Timestamptz(6)
+  deletedAt                  DateTime?                   @db.Timestamptz(6)
   preferences                Json?
-  freeBoostCredits           Int                        @default(0)
+  freeBoostCredits           Int                         @default(0)
   pickup_street              String?
   pickup_number              String?
   pickup_postal              String?
@@ -86,37 +86,38 @@ model User {
   pickup_lat                 Float?
   pickup_lng                 Float?
   addresses                  Address[]
-  adminLogs                  AdminLog[]                 @relation("AdminLogs")
-  partnerLogs                AdminLog[]                 @relation("PartnerLogs")
+  adminLogs                  AdminLog[]                  @relation("AdminLogs")
+  partnerLogs                AdminLog[]                  @relation("PartnerLogs")
   boosts                     Boost[]
   commissions                Commission[]
-  conversationsAsBuyer       Conversation[]             @relation("ConversationBuyer")
-  conversationsAsPartner     Conversation[]             @relation("ConversationPartner")
+  conversationsAsBuyer       Conversation[]              @relation("ConversationBuyer")
+  conversationsAsPartner     Conversation[]              @relation("ConversationPartner")
   fraudAttempts              FraudAttempt[]
   invoices                   Invoice[]
-  messages                   Message[]                  @relation("MessageSender")
-  ordersAsPartner            Order[]                    @relation("OrderPartner")
-  ordersAsBuyer              Order[]                    @relation("OrderBuyer")
+  messages                   Message[]                   @relation("MessageSender")
+  ordersAsPartner            Order[]                     @relation("OrderPartner")
+  ordersAsBuyer              Order[]                     @relation("OrderBuyer")
   partnerApplication         PartnerApplication?
   products                   Product[]
   ProductValidationHistory   ProductValidationHistory[]
-  buyerQuestions             Question[]                 @relation("BuyerQuestions")
-  partnerQuestions           Question[]                 @relation("PartnerQuestions")
+  buyerQuestions             Question[]                  @relation("BuyerQuestions")
+  partnerQuestions           Question[]                  @relation("PartnerQuestions")
   supportTickets             SupportTicket[]
-  offer                      Offer?                     @relation(fields: [offerId], references: [id])
+  offer                      Offer?                      @relation(fields: [offerId], references: [id])
   Wishlist                   Wishlist[]
   passwordResetTokens        PasswordResetToken[]
   registrationNumber         String?
   taxId                      String?
   taxIdCountry               String?
-  birthDate                  DateTime?                  @db.Date
+  birthDate                  DateTime?                   @db.Date
   birthPlace                 String?
-  dsaSelfCertifiedAt         DateTime?                  @db.Timestamptz(6)
-  dac7ReminderCount          Int                        @default(0)
-  dac7LastReminderAt         DateTime?                  @db.Timestamptz(6)
-  productReports             ProductReport[]            @relation("ProductReportReporter")
-  withdrawalRequests         WithdrawalRequest[]        @relation("WithdrawalBuyer")
+  dsaSelfCertifiedAt         DateTime?                   @db.Timestamptz(6)
+  dac7ReminderCount          Int                         @default(0)
+  dac7LastReminderAt         DateTime?                   @db.Timestamptz(6)
+  productReports             ProductReport[]             @relation("ProductReportReporter")
+  withdrawalRequests         WithdrawalRequest[]         @relation("WithdrawalBuyer")
   gpsrPresets                PartnerManufacturerPreset[]
+  userCart                   UserCart?
 
   @@schema("public")
 }
@@ -1149,6 +1150,16 @@ model PartnerManufacturerPreset {
   partner User @relation(fields: [partnerId], references: [id], onDelete: Cascade)
 
   @@index([partnerId])
+  @@schema("public")
+}
+
+model UserCart {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  items     Json
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@schema("public")
 }
 

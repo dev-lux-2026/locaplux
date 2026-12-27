@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getCart } from "@/lib/cart";
 
 export default function CartBadge() {
+  const [hydrated, setHydrated] = useState(false);
   const [count, setCount] = useState(0);
 
   useEffect(() => {
@@ -18,6 +19,7 @@ export default function CartBadge() {
       }
     };
 
+    setHydrated(true);
     sync();
     window.addEventListener("cart:updated", sync);
     window.addEventListener("storage", sync);
@@ -26,6 +28,10 @@ export default function CartBadge() {
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  if (!hydrated || count <= 0) {
+    return null;
+  }
 
   return (
     <Link
@@ -48,11 +54,9 @@ export default function CartBadge() {
         <path d="M3 6h18" />
         <path d="M16 10a4 4 0 0 1-8 0" />
       </svg>
-      {count > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-black">
-          {count}
-        </span>
-      )}
+      <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-black">
+        {count}
+      </span>
     </Link>
   );
 }

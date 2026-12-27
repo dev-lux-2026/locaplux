@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import CartBadge from "@/components/CartBadge";
+import {
+  clearCartOwner,
+  clearLocalCart,
+  flushCartToServer,
+  syncCartForUser,
+} from "@/lib/cart";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
@@ -89,6 +95,13 @@ export default function Header() {
     };
   }, [session?.user, pathname]);
 
+
+  const sessionUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
+
+  useEffect(() => {
+    if (!sessionUserId) return;
+    void syncCartForUser(sessionUserId);
+  }, [sessionUserId]);
   const totalNotifs =
     counts.unreadMessages + counts.unreadQuestions + counts.newOrders;
 
@@ -111,6 +124,13 @@ export default function Header() {
       ? `/${locale}/partner/dashboard/questions`
       : `/${locale}/account/questions`;
 
+  const handleLogout = async () => {
+    setOpenMenu(false);
+    await flushCartToServer(false);
+    clearLocalCart();
+    clearCartOwner();
+    await signOut({ callbackUrl: `/${locale}/home?logout=1` });
+  };
   return (
     <header
       id="main-header"
@@ -509,7 +529,7 @@ export default function Header() {
 
                   <button
                     className="w-full text-left px-3 py-2 hover:bg-gray-100 dark:hover:bg-white/5 border-t border-gray-200 dark:border-white/10 text-red-600"
-                    onClick={() => signOut({ callbackUrl: `/${locale}/home?logout=1` })}
+                    onClick={handleLogout}
                   >
                     {t("logout")}
                   </button>

@@ -239,3 +239,100 @@ export function getCartGrandTotal(cart: CartItem[] = getCart()): number {
 export function clearCart() {
   saveCart([]);
 }
+
+export type CartUnavailableReason =
+  | "sold_out"
+  | "inactive"
+  | "insufficient_stock"
+  | null;
+
+export interface CartSyncItem extends CartItem {
+  productId?: string;
+  unavailable?: boolean;
+  unavailableReason?: CartUnavailableReason;
+  availableStock?: number;
+}
+
+const CART_OWNER_KEY = "cart_owner_id";
+
+export function clearLocalCart() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("cart");
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith("cart:"))
+    .forEach((key) => localStorage.removeItem(key));
+  window.dispatchEvent(new Event("cart:updated"));
+}
+
+export async function flushCartToServer(forceEmpty = false) {
+  if (typeof window === "undefined") return;
+  const items = getCart();
+  try {
+    await fetch("/api/cart", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({ items, forceEmpty }),
+    });
+  } catch {
+    // ignore network/auth errors during logout flush
+  }
+}
+
+export async function syncCartForUser(
+  userId: string | null
+): Promise<CartSyncItem[]> {
+  if (typeof window === "undefined") return getCart();
+  if (!userId) return getCart();
+
+  const previousOwner = localStorage.getItem(CART_OWNER_KEY);
+  if (previousOwner && previousOwner !== userId) {
+    clearLocalCart();
+  }
+  localStorage.setItem(CART_OWNER_KEY, userId);
+
+  try {
+    const res = await fetch("/api/cart", { cache: "no-store" });
+    if (!res.ok) return getCart();
+    const data = await res.json();
+    const serverItems: CartSyncItem[] = Array.isArray(data?.items)
+      ? data.items.map((item: Record<string, unknown>) => {
+          const normalizedId = String(item.productId || item.id || "");
+          return {
+            ...(item as unknown as CartItem),
+            id: normalizedId,
+            _id: String(item._id || normalizedId),
+            quantity: Math.max(1, Math.floor(Number(item.quantity) || 1)),
+            price: toSafeNonNegativeNumber(item.price, 0),
+            unavailable: Boolean(item.unavailable),
+            unavailableReason:
+              (item.unavailableReason as CartUnavailableReason) ?? null,
+            availableStock:
+              typeof item.availableStock === "number"
+                ? item.availableStock
+                : undefined,
+          };
+        })
+      : [];
+
+    const localItems = getCart();
+    if (serverItems.length === 0 && localItems.length > 0) {
+      await fetch("/api/cart", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: localItems, forceEmpty: false }),
+      });
+      return localItems;
+    }
+
+    saveCart(serverItems);
+    return serverItems;
+  } catch {
+    return getCart();
+  }
+}
+
+export function clearCartOwner() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem(CART_OWNER_KEY);
+}
