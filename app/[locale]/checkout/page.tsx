@@ -11,12 +11,20 @@ export default function CheckoutPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [cart, setCart] = useState<CartItem[]>([]);
+  function isValidPhone(raw: string): boolean {
+  const cleaned = raw.trim();
+  if (!/^[+\d\s().-]+$/.test(cleaned)) return false;
+  const digits = cleaned.replace(/\D/g, "");
+  return digits.length >= 6 && digits.length <= 15;
+}
+
+const [cart, setCart] = useState<CartItem[]>([]);
   const params = useParams();
   const locale = String(params?.locale || "fr");
   const { status: sessionStatus } = useSession();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [previewDeliveryTotal, setPreviewDeliveryTotal] = useState<number | null>(null);
   const [needsAuth, setNeedsAuth] = useState(false);
 
   const [delivery, setDelivery] = useState<number>(0);
@@ -138,6 +146,9 @@ export default function CheckoutPage() {
         });
 
         const data = await res.json().catch(() => ({}));
+        if (res.ok && data?.delivery && typeof data.delivery.price === "number") {
+          setPreviewDeliveryTotal(Number(data.delivery.price));
+        }
         if (res.ok && data?.delivery) {
           setDelivery(Number(data.delivery.price ?? storedDelivery));
           setDistance(
@@ -236,7 +247,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           buyerId,
           items: normalizedItems,
-          deliveryFee: Number(delivery || 0),
+          deliveryFee: Number(previewDeliveryTotal ?? delivery ?? 0),
           deliveryDistanceKm: hasDeliveryItem ? distance ?? null : 0,
           customer: {
             ...customer,

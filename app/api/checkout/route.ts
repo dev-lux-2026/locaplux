@@ -72,7 +72,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Panier vide" }, { status: 400 });
     }
 
-    if (!firstName || !lastName || !phone) {
+    const phoneDigits = String(phone || "").replace(/\D/g, "");
+    const phoneValid = /^[+\d\s().-]+$/.test(String(phone || "").trim()) && phoneDigits.length >= 6 && phoneDigits.length <= 15;
+    if (!firstName || !lastName || !phone || !phoneValid) {
       return NextResponse.json(
         { error: "Informations client incomplètes" },
         { status: 400 }
