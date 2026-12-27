@@ -5,12 +5,10 @@ import prisma from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 
 const AFTER_PAYMENT_STATUSES = [
-  "paid",
-  "processing",
+  "confirmed",
   "shipped",
   "delivered",
-  "completed",
-];
+] as const;
 
 export async function POST(req: Request) {
   try {
@@ -38,10 +36,26 @@ export async function POST(req: Request) {
         items: { some: { productId } },
         OR: [
           { paidAt: { not: null } },
-          { status: { in: AFTER_PAYMENT_STATUSES as any } },
+          { status: { in: [...AFTER_PAYMENT_STATUSES] } },
         ],
       },
-      include: { partner: true },
+      include: {
+        partner: {
+          select: {
+            id: true,
+            name: true,
+            company: true,
+            publicName: true,
+            email: true,
+            phone: true,
+            address: true,
+            city: true,
+            country: true,
+            vat: true,
+            vatCheckFailed: true,
+          },
+        },
+      },
     });
 
     if (!order) {
