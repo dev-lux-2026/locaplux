@@ -88,6 +88,15 @@ export default function CartPage() {
     router.push(`/${locale}/checkout`);
   };
 
+  const cartHasDelivery = cart.some((i: any) => i.deliveryMode === "delivery");
+  const cartHasPickup = cart.some((i: any) => i.deliveryMode !== "delivery");
+  const cartFulfillmentLabel =
+    cartHasDelivery && cartHasPickup
+      ? "Frais de livraison / retrait"
+      : cartHasDelivery
+        ? "Frais de livraison"
+        : "Retrait sur place";
+
   return (
     <Container>
       <div className="py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -239,7 +248,7 @@ export default function CartPage() {
             </p>
 
             <p className="flex justify-between">
-              <span>Frais de livraison / retrait</span>
+              <span>{cartFulfillmentLabel}</span>
               <span>{deliveryTotal === 0 ? "0 €" : `${deliveryTotal} €`}</span>
             </p>
 
