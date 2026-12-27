@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CartBadge from "@/components/CartBadge";
 import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
@@ -168,8 +169,9 @@ export default function Header() {
               >
                 Devenir partenaire
               </Link>
-            )
+)
           )}
+          <CartBadge />
 
           {!session && (
             <>

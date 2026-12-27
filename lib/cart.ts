@@ -107,6 +107,7 @@ export function getCart(): CartItem[] {
 export function saveCart(cart: CartItem[]) {
   if (typeof window === "undefined") return;
   localStorage.setItem("cart", JSON.stringify(cart));
+  window.dispatchEvent(new Event("cart:updated"));
 }
 
 export function addToCart(
