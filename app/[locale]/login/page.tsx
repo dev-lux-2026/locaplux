@@ -10,7 +10,9 @@ function LoginContent() {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
-  const locale = params?.locale || "fr";
+  const locale = String(params?.locale || "fr");
+  const rawCallback = searchParams.get("callbackUrl") || "";
+  const callbackUrl = rawCallback.startsWith("/") && !rawCallback.startsWith("//") ? rawCallback : "";
 
   const [form, setForm] = useState({
     email: "",
@@ -90,7 +92,9 @@ function LoginContent() {
       setLoading(false);
 
       // 🚀 REDIRECTION CONVIVIALE MARKETPLACE
-      if (user?.firstName && user?.lastName && user?.address) {
+      if (callbackUrl) {
+        router.push(callbackUrl);
+      } else if (user?.firstName && user?.lastName && user?.address) {
         router.push(`/${locale}`);
       } else {
         router.push(`/${locale}/account/profile`);

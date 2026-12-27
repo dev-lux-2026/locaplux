@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams } from "next/navigation";
 import Container from "@/components/Container";
 import {
   CART_UNRESERVED_WARNING,
@@ -27,6 +27,8 @@ function getItemStock(item: CartItem): number | undefined {
 
 export default function CartPage() {
   const router = useRouter();
+  const params = useParams();
+  const locale = String(params?.locale || "fr");
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +85,7 @@ export default function CartPage() {
       );
       return;
     }
-    router.push("/checkout");
+    router.push(`/${locale}/checkout`);
   };
 
   return (

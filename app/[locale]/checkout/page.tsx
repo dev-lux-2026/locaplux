@@ -1,4 +1,5 @@
 "use client";
+import { useSession } from "next-auth/react";
 import Link from "next/link";
 
 import { useState, useEffect, useCallback } from "react";
@@ -13,6 +14,7 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const params = useParams();
   const locale = String(params?.locale || "fr");
+  const { status: sessionStatus } = useSession();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [needsAuth, setNeedsAuth] = useState(false);
@@ -273,6 +275,44 @@ export default function CheckoutPage() {
   /* ------------------------------------------------------ */
   /* UI                                                     */
   /* ------------------------------------------------------ */
+  if (sessionStatus === "loading") {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16 text-center text-sm text-gray-500">
+        Chargement...
+      </div>
+    );
+  }
+
+  if (sessionStatus === "unauthenticated") {
+    const callback = encodeURIComponent(`/${locale}/checkout`);
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16">
+        <div className="rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-zinc-900 p-8 text-center shadow-sm">
+          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
+            Connectez-vous pour finaliser votre commande
+          </h1>
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+            Votre panier est conservé. Connectez-vous ou créez un compte en quelques secondes pour procéder au paiement.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              href={`/${locale}/login?callbackUrl=${callback}`}
+              className="inline-flex items-center justify-center rounded-lg bg-black px-5 py-2.5 text-sm font-medium text-white hover:bg-gray-800 dark:bg-white dark:text-black"
+            >
+              Se connecter
+            </Link>
+            <Link
+              href={`/${locale}/register?callbackUrl=${callback}`}
+              className="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-900 hover:bg-gray-50 dark:border-white/20 dark:bg-transparent dark:text-white"
+            >
+              Créer un compte
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Container>
       <div className="py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">

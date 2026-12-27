@@ -6,6 +6,7 @@ type VerifyEmailProps = {
   searchParams: Promise<{
     token?: string;
     email?: string;
+    callbackUrl?: string;
   }>;
   params: Promise<{
     locale: string;
@@ -21,6 +22,14 @@ export default async function VerifyEmailPage(props: VerifyEmailProps) {
   const { locale } = resolvedParams;
   const token = resolvedSearchParams.token;
   const email = resolvedSearchParams.email || "";
+  const rawCallback = resolvedSearchParams.callbackUrl || "";
+  const safeCallback =
+    rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+      ? rawCallback
+      : "";
+  const loginBase = safeCallback
+    ? `/${locale}/login?callbackUrl=${encodeURIComponent(safeCallback)}`
+    : `/${locale}/login`;
 
   // 📬 CAS 1 : Aucun jeton dans l'URL -> Affichage de l'écran d'attente graphique
   if (!token) {
@@ -50,7 +59,7 @@ export default async function VerifyEmailPage(props: VerifyEmailProps) {
 
           <div className="w-full space-y-3">
             <Link
-              href={`/${locale}/login`}
+              href={loginBase}
               className="block w-full text-center px-4 py-2.5 bg-black text-white dark:bg-white dark:text-black rounded-md hover:bg-gray-900 dark:hover:bg-gray-100 transition text-sm font-medium"
             >
               Retour à la page de connexion
@@ -75,7 +84,7 @@ export default async function VerifyEmailPage(props: VerifyEmailProps) {
       <div className="max-w-md mx-auto mt-20 text-center p-6 bg-white rounded-xl shadow-sm border text-black">
         <h1 className="text-xl font-bold text-red-600 mb-2">Lien expiré ou invalide</h1>
         <p className="text-gray-600 mb-4">Le jeton de validation a expiré ou a déjà été validé.</p>
-        <Link href={`/${locale}/login`} className="text-black underline font-medium text-sm">
+        <Link href={loginBase} className="text-black underline font-medium text-sm">
           Retour à la page de connexion
         </Link>
       </div>
@@ -94,5 +103,8 @@ export default async function VerifyEmailPage(props: VerifyEmailProps) {
   });
 
   // Redirection propre vers la page de connexion avec les drapeaux de succès
-  redirect(`/${locale}/login?verified=true&email=${encodeURIComponent(user.email || "")}`);
+  const loginUrl = safeCallback
+    ? `/${locale}/login?verified=true&email=${encodeURIComponent(user.email || "")}&callbackUrl=${encodeURIComponent(safeCallback)}`
+    : `/${locale}/login?verified=true&email=${encodeURIComponent(user.email || "")}`;
+  redirect(loginUrl);
 }
