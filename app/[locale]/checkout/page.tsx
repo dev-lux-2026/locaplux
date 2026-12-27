@@ -354,6 +354,14 @@ const [cart, setCart] = useState<CartItem[]>([]);
     refreshDelivery(nextCart, customer);
   };
 
+  const hasPickupItem = cart.some((i: any) => i.deliveryMode !== "delivery");
+  const summaryFulfillmentLabel =
+    hasDeliveryItem && hasPickupItem
+      ? "{summaryFulfillmentLabel}"
+      : hasDeliveryItem
+        ? "Livraison"
+        : "Retrait sur place";
+
   return (
     <Container>
       <div className="py-10 grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -534,7 +542,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
                 ? "Calcul de la livraison..."
                 : distance !== null && hasDeliveryItem
                 ? `Livraison (${distance} km)`
-                : "Livraison / retrait"}
+                : "{summaryFulfillmentLabel}"}
             </span>
             <span>{delivery === 0 ? "0 €" : `${delivery} €`}</span>
           </p>
