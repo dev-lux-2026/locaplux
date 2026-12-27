@@ -30,6 +30,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
   const [delivery, setDelivery] = useState<number>(0);
   const [distance, setDistance] = useState<number | null>(null);
   const [calculatingDelivery, setCalculatingDelivery] = useState(false);
+  const [deliveryError, setDeliveryError] = useState<string | null>(null);
 
   const [buyerId, setBuyerId] = useState<string | null>(null);
   const [buyerCoords, setBuyerCoords] = useState<{
@@ -140,6 +141,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            items: currentCart,
             cart: currentCart,
             address: addr,
           }),
@@ -151,6 +153,10 @@ const [cart, setCart] = useState<CartItem[]>([]);
         }
         if (res.ok && data?.delivery) {
           setDelivery(Number(data.delivery.price ?? storedDelivery));
+          const blockedItem = Array.isArray(data?.items)
+            ? data.items.find((i: any) => i.mode === "delivery" && i.delivery && !i.delivery.eligible)
+            : null;
+          setDeliveryError(blockedItem?.delivery?.reason || null);
           setDistance(
             typeof data.delivery.distanceKm === "number"
               ? data.delivery.distanceKm
@@ -201,7 +207,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
     (!hasDeliveryItem ||
       (Boolean(customer.street.trim()) &&
         Boolean(customer.postal.trim()) &&
-        Boolean(customer.city.trim())));
+        Boolean(customer.city.trim()))) && !deliveryError;
 
   const update = (field: string, value: string) => {
     setCustomer((prev) => ({ ...prev, [field]: value }));
@@ -212,7 +218,8 @@ const [cart, setCart] = useState<CartItem[]>([]);
     0
   );
 
-  const total = subtotal + Number(delivery || 0);
+  const effectiveDelivery = Number(previewDeliveryTotal ?? delivery ?? 0);
+  const total = subtotal + effectiveDelivery;
 
   /* ------------------------------------------------------ */
   /* PAY (STRIPE CHECKOUT)                                  */
