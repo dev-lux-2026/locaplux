@@ -355,9 +355,9 @@ const [cart, setCart] = useState<CartItem[]>([]);
   };
 
   const hasPickupItem = cart.some((i: any) => i.deliveryMode !== "delivery");
-  const summaryFulfillmentLabel =
+    const summaryFulfillmentLabel: string =
     hasDeliveryItem && hasPickupItem
-      ? "{summaryFulfillmentLabel}"
+      ? "Livraison / retrait"
       : hasDeliveryItem
         ? "Livraison"
         : "Retrait sur place";
@@ -542,7 +542,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
                 ? "Calcul de la livraison..."
                 : distance !== null && hasDeliveryItem
                 ? `Livraison (${distance} km)`
-                : "{summaryFulfillmentLabel}"}
+                : summaryFulfillmentLabel}
             </span>
             <span>{delivery === 0 ? "0 €" : `${delivery} €`}</span>
           </p>
