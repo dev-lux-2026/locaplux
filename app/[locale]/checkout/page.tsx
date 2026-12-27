@@ -31,6 +31,7 @@ const [cart, setCart] = useState<CartItem[]>([]);
   const [distance, setDistance] = useState<number | null>(null);
   const [calculatingDelivery, setCalculatingDelivery] = useState(false);
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
+  const [outOfRangeItems, setOutOfRangeItems] = useState<any[]>([]);
 
   const [buyerId, setBuyerId] = useState<string | null>(null);
   const [buyerCoords, setBuyerCoords] = useState<{
@@ -156,7 +157,11 @@ const [cart, setCart] = useState<CartItem[]>([]);
           const blockedItem = Array.isArray(data?.items)
             ? data.items.find((i: any) => i.mode === "delivery" && i.delivery && !i.delivery.eligible)
             : null;
-          setDeliveryError(blockedItem?.delivery?.reason || null);
+          const blocked = Array.isArray(data?.items)
+            ? data.items.filter((i: any) => i.mode === "delivery" && i.delivery && !i.delivery.eligible)
+            : [];
+          setOutOfRangeItems(blocked);
+          setDeliveryError(blocked[0]?.delivery?.reason || null);
           setDistance(
             typeof data.delivery.distanceKm === "number"
               ? data.delivery.distanceKm
@@ -330,6 +335,24 @@ const [cart, setCart] = useState<CartItem[]>([]);
       </div>
     );
   }
+
+  const switchOutOfRangeToPickup = () => {
+    const blockedIds = new Set(outOfRangeItems.map((i: any) => String(i.productId || i.id || "")));
+    const nextCart = cart.map((item: any) => {
+      const id = String(item.productId || item.id || item.product_id || "");
+      if (item.deliveryMode === "delivery" && (blockedIds.size === 0 || blockedIds.has(id))) {
+        return { ...item, deliveryMode: "pickup", deliveryPrice: 0 };
+      }
+      return item;
+    });
+    setCart(nextCart);
+    try {
+      localStorage.setItem("cart", JSON.stringify(nextCart));
+    } catch {}
+    setDeliveryError(null);
+    setOutOfRangeItems([]);
+    refreshDelivery(nextCart, customer);
+  };
 
   return (
     <Container>
@@ -515,6 +538,34 @@ const [cart, setCart] = useState<CartItem[]>([]);
             </span>
             <span>{delivery === 0 ? "0 €" : `${delivery} €`}</span>
           </p>
+
+          
+          {(deliveryError || (hasDeliveryItem && delivery === 0 && !calculatingDelivery && customer.postal.trim())) && (
+            <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="font-medium">
+                {deliveryError || "Livraison indisponible pour cette adresse (hors zone ou non ?ligible)."}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById("delivery-address-section");
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                  className="rounded border border-amber-400 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                >
+                  Choisir une autre adresse
+                </button>
+                <button
+                  type="button"
+                  onClick={switchOutOfRangeToPickup}
+                  className="rounded bg-amber-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-800"
+                >
+                  Passer en retrait sur place
+                </button>
+              </div>
+            </div>
+          )}
 
           <p className="flex justify-between text-lg font-semibold text-gray-900 dark:text-white mt-4">
             <span>Total</span>
