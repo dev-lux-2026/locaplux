@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { signOut } from "next-auth/react";
+import { clearCartOwner, clearLocalCart } from "@/lib/cart";
 import { useRouter } from "next/navigation";
 
 export default function DeleteAccountPage() {
@@ -27,6 +28,8 @@ export default function DeleteAccountPage() {
   }
 
   // Déconnexion
+  clearLocalCart();
+  clearCartOwner();
   await signOut({ redirect: false });
 
   // Redirection
