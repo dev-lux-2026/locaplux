@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
@@ -210,11 +210,13 @@ export default function HomePageClient({
         ? `/api/products/featured?${qs.toString()}`
         : "/api/products/featured";
 
-      fetch(url, { cache: "no-store" })
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      fetch(url, { cache: "no-store", signal: controller.signal })
         .then((res) => res.json())
         .then((data) => setFeaturedProducts(Array.isArray(data) ? data : []))
         .catch(() => setFeaturedProducts([]))
-        .finally(() => setFeaturedLoading(false));
+        .finally(() => { clearTimeout(timeoutId); setFeaturedLoading(false); });
     };
 
     loadFeatured();
@@ -235,9 +237,12 @@ export default function HomePageClient({
   );
 
   const productsToShow = useMemo(() => {
-  if (featuredLoading) return [];
-  return featuredProducts;
-}, [featuredLoading, featuredProducts]);
+    if (featuredLoading) return [];
+    if (featuredProducts.length >= CARDS_PER_PAGE) return featuredProducts;
+    const existingIds = new Set(featuredProducts.map((p) => p.id));
+    const fillers = DEMO_FALLBACK_SLIDES.filter((d) => !existingIds.has(d.id));
+    return [...featuredProducts, ...fillers].slice(0, CARDS_PER_PAGE);
+  }, [featuredLoading, featuredProducts]);
 
   const totalSlides = productsToShow.length;
   // Défilement actif uniquement si > 3 produits boostés réels
@@ -261,12 +266,7 @@ export default function HomePageClient({
     });
   }, [productsToShow, safeIndex, totalSlides, shouldScroll]);
 
-  const gridColsClass =
-    visibleSlides.length === 2
-      ? "md:grid-cols-2"
-      : visibleSlides.length >= 4
-        ? "md:grid-cols-2 lg:grid-cols-4"
-        : "md:grid-cols-3";
+  const gridColsClass = "grid-cols-1 md:grid-cols-3";
 
   const partnersToShow =
     featuredPartners.length > 0 ? featuredPartners : demoFeaturedPartners;
