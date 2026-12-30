@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import InvoicesTable from "@/components/dashboard/InvoicesTable";
+import PartnerOfferCard from "@/components/partner/PartnerOfferCard";
 
 export default function PartnerDashboardPage() {
   const params = useParams<{ locale?: string }>();
@@ -209,6 +210,9 @@ export default function PartnerDashboardPage() {
           <p>Visites du mois : {analytics.monthlyVisits}</p>
           <p>Conversions : {analytics.conversionRate}%</p>
         </div>
+      </section>
+      <section className="mt-6">
+        <PartnerOfferCard />
       </section>
     </div>
   );

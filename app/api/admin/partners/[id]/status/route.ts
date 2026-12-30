@@ -8,7 +8,6 @@ import {
 } from "@/lib/emails/partner/sendPartnerEmails";
 
 import { createPartnerActivationToken } from "@/lib/auth/createPartnerActivationToken";
-import { handlePartnerStatusChange } from "@/lib/events/partnerEvents";
 
 export async function PATCH(
   req: Request,
@@ -39,6 +38,15 @@ export async function PATCH(
     );
   }
 
+  if (status === "approved" && partner.vatCheckFailed) {
+    return NextResponse.json(
+      {
+        error:
+          "Approbation bloquée : la TVA n'est pas validée. Confirmez la TVA manuellement ou demandez une correction au partenaire avant d'approuver.",
+      },
+      { status: 409 }
+    );
+  }
   const updated = await prisma.user.update({
     where: { id },
     data: { status },
@@ -83,7 +91,6 @@ export async function PATCH(
   }
 
   // 🔥 Appeler les événements partenaires (emails, workflows, etc.)
-  await handlePartnerStatusChange(updated);
 
   return NextResponse.json(updated);
 }

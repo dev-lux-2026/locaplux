@@ -1,3 +1,6 @@
+import React from "react";
+import { sendTemplatedEmail } from "@/lib/emails/sendTemplatedEmail";
+import { logAdminAction } from "@/lib/logAdminAction";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -255,6 +258,136 @@ export async function GET(
     );
   } catch (error) {
     console.error("Erreur API check-vat :", error);
+    return NextResponse.json(
+      { error: "Erreur interne du serveur." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const body = await req.json().catch(() => ({}));
+    const action = String(body?.action ?? "").trim().toLowerCase();
+    const comment =
+      typeof body?.comment === "string" && body.comment.trim()
+        ? body.comment.trim().slice(0, 500)
+        : null;
+
+    if (!["confirm_manual", "request_correction"].includes(action)) {
+      return NextResponse.json(
+        { error: "Action invalide (confirm_manual ou request_correction)." },
+        { status: 400 }
+      );
+    }
+
+    const partner = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        email: true,
+        publicName: true,
+        company: true,
+        vat: true,
+        vatCheckFailed: true,
+      },
+    });
+
+    if (!partner) {
+      return NextResponse.json(
+        { error: "Partenaire introuvable." },
+        { status: 404 }
+      );
+    }
+
+    if (action === "confirm_manual") {
+      await prisma.user.update({
+        where: { id },
+        data: { vatCheckFailed: false },
+      });
+
+      await logAdminAction({
+        partnerId: id,
+        action: "vat:confirm_manual",
+        comment: comment || "TVA confirmée manuellement par l'administrateur.",
+      });
+
+      return NextResponse.json({
+        status: "valid",
+        vatCheckFailed: false,
+        message: "TVA confirmée manuellement. L'approbation KYC est débloquée.",
+      });
+    }
+
+    await prisma.user.update({
+      where: { id },
+      data: { vatCheckFailed: true },
+    });
+
+    await logAdminAction({
+      partnerId: id,
+      action: "vat:request_correction",
+      comment: comment || "Demande de correction TVA envoyée au partenaire.",
+    });
+
+    if (partner.email) {
+      const displayName =
+        partner.publicName || partner.company || partner.email || "";
+      const baseUrl =
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.NEXTAUTH_URL ||
+        "https://locaplux.com";
+
+      await sendTemplatedEmail({
+        to: partner.email,
+        subject: "Action requise : vérification de votre numéro de TVA",
+        title: "Vérification de votre numéro de TVA",
+        content: React.createElement(
+          "div",
+          null,
+          React.createElement("p", null, `Bonjour ${displayName},`),
+          React.createElement(
+            "p",
+            null,
+            "Nous n'avons pas pu valider votre numéro de TVA",
+            partner.vat ? ` (${partner.vat})` : "",
+            " lors de la vérification de votre dossier partenaire."
+          ),
+          comment
+            ? React.createElement(
+                "p",
+                null,
+                React.createElement("strong", null, "Message de l'équipe : "),
+                comment
+              )
+            : null,
+          React.createElement(
+            "p",
+            null,
+            "Merci de vérifier ou corriger vos informations depuis votre espace partenaire : ",
+            React.createElement(
+              "a",
+              { href: `${baseUrl}/partner/account` },
+              `${baseUrl}/partner/account`
+            ),
+            "."
+          ),
+          React.createElement("p", null, "L'équipe Locaplux")
+        ),
+      });
+    }
+
+    return NextResponse.json({
+      status: "correction_requested",
+      vatCheckFailed: true,
+      message: "Demande de correction TVA envoyée au partenaire.",
+    });
+  } catch (error) {
+    console.error("Erreur PATCH /api/admin/partners/[id]/vat :", error);
     return NextResponse.json(
       { error: "Erreur interne du serveur." },
       { status: 500 }

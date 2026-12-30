@@ -118,6 +118,10 @@ model User {
   withdrawalRequests         WithdrawalRequest[]         @relation("WithdrawalBuyer")
   gpsrPresets                PartnerManufacturerPreset[]
   userCart                   UserCart?
+  pendingOfferId          String?
+  pendingOfferEffectiveAt DateTime? @db.Timestamptz(6)
+  goldRequestStatus       String?   @default("none") // "none" | "pending" | "approved" | "rejected"
+  goldRequestNote         String?
 
   @@schema("public")
 }

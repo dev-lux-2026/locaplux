@@ -47,6 +47,16 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     );
   }
 
+  // Garde-fou TVA : bloquer l'approbation tant que la TVA n'est pas validée ou confirmée manuellement
+  if (status === "approved" && partner.vatCheckFailed) {
+    return NextResponse.json(
+      {
+        error:
+          "Approbation bloquée : la TVA n'est pas validée. Confirmez la TVA manuellement ou demandez une correction au partenaire avant d'approuver.",
+      },
+      { status: 409 }
+    );
+  }
   // Mise à jour de la demande KYC
   const application = await prisma.partnerApplication.update({
     where: { userId: id },
