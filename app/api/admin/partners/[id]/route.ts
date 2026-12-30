@@ -83,7 +83,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  let activationEmailSent: boolean | undefined;
+  return NextResponse.json(partner);
 }
 
 // PATCH — Mise à jour du statut et/ou de l'offre & taux de commission
