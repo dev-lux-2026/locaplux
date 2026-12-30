@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { logAdminAction } from "@/lib/logAdminAction";
+import { createPartnerActivationToken } from "@/lib/auth/createPartnerActivationToken";
 
 // ✔️ Nouveau système email premium
 import {
@@ -74,7 +75,12 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const displayName = partner.publicName || partner.company || partner.email || "";
 
   if (status === "approved") {
-    const createPasswordUrl = `${process.env.NEXT_PUBLIC_URL}/create-password?user=${id}`;
+    const token = await createPartnerActivationToken(partner.id);
+    const baseUrl =
+      process.env.NEXT_PUBLIC_APP_URL ||
+      process.env.NEXTAUTH_URL ||
+      "https://locaplux.com";
+    const createPasswordUrl = `${baseUrl}/auth/create-password?token=${token}`;
 
     await sendPartnerKycApprovedEmail(
       partner.email ?? "",

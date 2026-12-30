@@ -27,14 +27,20 @@ export async function sendTemplatedEmail({
       <EmailTemplate title={title}>{content}</EmailTemplate>
     );
 
-    await resend.emails.send({
+    const { data, error } = await resend.emails.send({
       from: "Locaplux <noreply@locaplux.com>",
       to,
       subject,
       html,
     });
 
-    return { success: true };
+    if (error) {
+      console.error("Resend API error:", error);
+      return { success: false, error };
+    }
+
+    console.log("Email sent via Resend:", { id: data?.id, to, subject });
+    return { success: true, id: data?.id };
   } catch (error) {
     console.error("Email error:", error);
     return { success: false, error };
