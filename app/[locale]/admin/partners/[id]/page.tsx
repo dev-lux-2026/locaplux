@@ -798,6 +798,42 @@ export default function AdminPartnerDetail() {
         >
           Vérifier TVA maintenant
         </button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={processing}
+            onClick={() => updateVatAction("confirm_manual")}
+            className="px-3 py-1.5 bg-emerald-700 text-white rounded hover:bg-emerald-800 disabled:opacity-50 text-sm"
+          >
+            Valider TVA manuellement
+          </button>
+          <button
+            type="button"
+            disabled={processing}
+            onClick={() => updateVatAction("request_correction")}
+            className="px-3 py-1.5 bg-amber-700 text-white rounded hover:bg-amber-800 disabled:opacity-50 text-sm"
+          >
+            Demander correction TVA
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={processing}
+            onClick={() => ("approve")}
+            className="px-3 py-1.5 bg-emerald-700 text-white rounded hover:bg-emerald-800 disabled:opacity-50 text-sm"
+          >
+            Valider TVA manuellement
+          </button>
+          <button
+            type="button"
+            disabled={processing}
+            onClick={() => ("reject")}
+            className="px-3 py-1.5 bg-red-700 text-white rounded hover:bg-red-800 disabled:opacity-50 text-sm"
+          >
+            Invalider TVA
+          </button>
+        </div>
 
         <p><span className="font-semibold">Site web :</span> {partner.website || "—"}</p>
 
