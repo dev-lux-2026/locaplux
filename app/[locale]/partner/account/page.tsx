@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Toast from "@/app/components/Toast";
@@ -16,12 +16,30 @@ export default function PartnerAccountPage() {
   const [toast, setToast] = useState<any>(null);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/partner/account")
-      .then((res) => res.json())
-      .then((data) => {
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.status === 401) {
+          const locale = window.location.pathname.split("/")[1] || "fr";
+          window.location.href = `/${locale}/auth/login?callbackUrl=${encodeURIComponent(window.location.pathname)}`;
+          return;
+        }
+        if (!res.ok) {
+          setPartner({ __blocked: true, status: data?.status || "pending", error: data?.error || "Accès refusé" });
+          setLoading(false);
+          return;
+        }
         setPartner(data);
         setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setPartner({ __blocked: true, error: "Erreur de vérification d\x27accès" });
+        setLoading(false);
       });
+    return () => { active = false; };
   }, []);
 
   async function uploadToCloudinary(file: File, field: UploadField) {
@@ -148,6 +166,14 @@ export default function PartnerAccountPage() {
     setSaving(false);
   }
 
+  if (partner?.__blocked) {
+    return (
+      <div className="max-w-xl mx-auto my-16 p-6 rounded-xl border bg-white text-center space-y-3">
+        <h1 className="text-xl font-semibold">Espace partenaire indisponible</h1>
+        <p className="text-sm text-gray-600">Votre dossier partenaire n\x27est pas encore approuvé ou vous n\x27avez pas les droits requis.</p>
+      </div>
+    );
+  }
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-600">

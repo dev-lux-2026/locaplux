@@ -371,8 +371,8 @@ export async function PATCH(
             "Merci de vérifier ou corriger vos informations depuis votre espace partenaire : ",
             React.createElement(
               "a",
-              { href: `${baseUrl}/partner/account` },
-              `${baseUrl}/partner/account`
+              { href: `${baseUrl}/fr/auth/login?callbackUrl=%2Ffr%2Fpartner%2Faccount` },
+              `${baseUrl}/fr/auth/login?callbackUrl=%2Ffr%2Fpartner%2Faccount`
             ),
             "."
           ),

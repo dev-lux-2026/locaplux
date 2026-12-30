@@ -76,6 +76,9 @@ export async function GET() {
   if (!partner || (partner.role !== "partner" && partner.role !== "admin")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (partner.role === "partner" && partner.status !== "approved") {
+    return NextResponse.json({ error: "Partner not approved", status: partner.status }, { status: 403 });
+  }
 
   const { password, ...safePartner } = partner;
   const prefs =
