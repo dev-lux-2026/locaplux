@@ -12,11 +12,14 @@ interface FraudAttemptItem {
   createdAt: string;
   user?: {
     id: string;
+    role?: string | null;
+    isPartner?: boolean;
+    partnerId?: string | null;
+    partnerStatus?: string | null;
     name?: string | null;
     publicName?: string | null;
     company?: string | null;
     email?: string | null;
-    role?: string | null;
   } | null;
 }
 
@@ -365,16 +368,35 @@ export default function AdminAccountingAndCompliancePage() {
                         {new Date(item.createdAt).toLocaleString("fr-FR")}
                       </td>
                       <td className="py-2.5 pr-4 font-medium text-gray-900">
-                        {item.user?.id ? (
-                          <Link
-                            href={`/${locale}/admin/partners/${item.user.id}`}
-                            className="text-blue-600 hover:underline"
-                          >
-                            {actor}
-                          </Link>
-                        ) : (
-                          actor
-                        )}
+                        {(() => {
+                          const u = item.user;
+                          const isPartner = Boolean(
+                            u?.isPartner ||
+                              u?.partnerId ||
+                              (u?.role && /partner/i.test(u.role))
+                          );
+                          const targetId = u?.partnerId || u?.id;
+                          if (isPartner && targetId) {
+                            return (
+                              <Link
+                                href={`/${locale}/admin/partners/${targetId}`}
+                                className="text-blue-600 hover:underline"
+                              >
+                                {actor}
+                              </Link>
+                            );
+                          }
+                          return (
+                            <span className="inline-flex items-center gap-2 text-gray-800">
+                              <span>{actor}</span>
+                              {u && (
+                                <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-500">
+                                  Utilisateur
+                                </span>
+                              )}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-2.5 pr-4 text-gray-700">
                         {item.type || item.reason || "—"}
