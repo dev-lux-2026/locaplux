@@ -128,26 +128,38 @@ export default function AdminPartnerDetail() {
 
   useEffect(() => {
     if (!id) return;
+    let cancelled = false;
 
     async function load() {
-      const p = await fetch(`/api/admin/partners/${id}`).then((r) => r.json());
-      const k = await fetch(`/api/admin/partners/${id}/kyc`).then((r) =>
-        r.status === 200 ? r.json() : null
-      );
-      const l = await fetch(`/api/admin/partners/${id}/logs`).then((r) =>
-        r.status === 200 ? r.json() : []
-      );
-
-      setPartner(p);
-      if (p) {
-        syncFormFromPartner(p);
+      setLoading(true);
+      try {
+        const pRes = await fetch(`/api/admin/partners/${id}`);
+        const p = pRes.ok ? await pRes.json() : null;
+        const k = await fetch(`/api/admin/partners/${id}/kyc`).then((r) =>
+          r.status === 200 ? r.json() : null
+        );
+        const l = await fetch(`/api/admin/partners/${id}/logs`).then((r) =>
+          r.status === 200 ? r.json() : []
+        );
+        if (cancelled) return;
+        setPartner(p);
+        if (p) {
+          syncFormFromPartner(p);
+        }
+        setKyc(k);
+        setLogs(l);
+      } catch {
+        if (cancelled) return;
+        setPartner(null);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setKyc(k);
-      setLogs(l);
-      setLoading(false);
     }
 
     load();
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   function handleOfferSelectChange(newOfferId: string) {
