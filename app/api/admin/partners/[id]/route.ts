@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { createPartnerActivationToken } from "@/lib/auth/createPartnerActivationToken";
+import { sendPartnerKycApprovedEmail } from "@/lib/emails/partner/sendPartnerEmails";
 import { ensureDefaultOffers } from "@/lib/offers/ensureDefaultOffers";
 
 // GET — Détails complet du partenaire
@@ -81,7 +83,7 @@ export async function GET(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  return NextResponse.json(partner);
+  let activationEmailSent: boolean | undefined;
 }
 
 // PATCH — Mise à jour du statut et/ou de l'offre & taux de commission
@@ -173,13 +175,39 @@ export async function PATCH(
     updateData.commissionRate = rate;
   }
 
+  const previousPartner = body.status === "approved"
+    ? await prisma.user.findUnique({
+        where: { id },
+        select: { id: true, status: true, email: true, publicName: true, company: true },
+      })
+    : null;
+
   const partner = await prisma.user.update({
     where: { id },
     data: updateData,
     include: { offer: true },
   });
 
-  return NextResponse.json(partner);
+  let activationEmailSent: boolean | undefined;
+
+  if (body.status === "approved" && previousPartner?.status !== "approved") {
+    const displayName = partner.publicName || partner.company || partner.email || "";
+    try {
+      const token = await createPartnerActivationToken(partner.id);
+      const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://locaplux.com";
+      const createPasswordUrl = `${baseUrl}/auth/create-password?token=${token}`;
+      const mailResult = await sendPartnerKycApprovedEmail(partner.email ?? "", displayName, createPasswordUrl);
+      activationEmailSent = typeof mailResult === "object" && mailResult !== null ? Boolean((mailResult as { success?: boolean }).success ?? true) : true;
+      if (!activationEmailSent) {
+        console.error("Partner activation email failed after PATCH approve:", mailResult);
+      }
+    } catch (mailErr) {
+      activationEmailSent = false;
+      console.error("Partner activation email exception after PATCH approve:", mailErr);
+    }
+  }
+
+  return NextResponse.json(activationEmailSent === undefined ? partner : { ...partner, activationEmailSent });
 }
 
 // DELETE — Interdit
