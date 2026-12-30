@@ -107,6 +107,33 @@ export async function PATCH(
     if (!validStatuses.includes(body.status)) {
       return NextResponse.json({ error: "Invalid status" }, { status: 400 });
     }
+    const currentPartner = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        vat: true,
+        vatCheckFailed: true,
+      },
+    });
+
+    if (!currentPartner) {
+      return NextResponse.json({ error: "Partenaire introuvable" }, { status: 404 });
+    }
+
+    if (
+      (body.status === "approved" || body.status === "active") &&
+      currentPartner.vatCheckFailed === true
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Approbation bloquée : TVA invalide. Confirmez manuellement ou demandez une correction TVA.",
+          code: "VAT_APPROVAL_BLOCKED",
+        },
+        { status: 409 }
+      );
+    }
+
     updateData.status = body.status;
   }
 

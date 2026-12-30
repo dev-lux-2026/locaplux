@@ -50,6 +50,9 @@ interface Partner {
   freeBoostCredits?: number | null;
 
   vatCheckFailed?: boolean;
+  vatManualOverride?: boolean;
+  vatReviewNote?: string | null;
+  vatCorrectionRequestedAt?: string | null;
   products?: Product[];
 }
 
@@ -371,6 +374,38 @@ export default function AdminPartnerDetail() {
     setModalOpen(false);
   }
 
+  async function updateVatAction(action: "confirm_manual" | "request_correction") {
+    if (!partner?.id) return;
+    setProcessing(true);
+    try {
+      const res = await fetch(`/api/admin/partners/${partner.id}/vat`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setToast({
+          message:
+            action === "confirm_manual"
+              ? "TVA confirmée manuellement"
+              : "Demande de correction TVA envoyée",
+          type: "success",
+        });
+        const updated = await fetch(`/api/admin/partners/${partner.id}`).then((r) => r.json());
+        setPartner(updated);
+      } else {
+        setToast({
+          message: data?.error || data?.message || "Action TVA refusée",
+          type: "error",
+        });
+      }
+    } catch {
+      setToast({ message: "Erreur réseau lors de l'action TVA", type: "error" });
+    } finally {
+      setProcessing(false);
+    }
+  }
   async function updateKYC(newStatus: "approved" | "rejected") {
     setProcessing(true);
 
@@ -779,7 +814,8 @@ export default function AdminPartnerDetail() {
       <div className="space-x-3 bg-white p-6 shadow rounded">
         {partner.status !== "approved" && (
           <button
-            disabled={processing}
+            disabled={processing || (partner.vatCheckFailed === true && !partner.vatManualOverride)}
+            title={partner.vatCheckFailed === true && !partner.vatManualOverride ? "TVA invalide : confirmez manuellement avant approbation" : undefined}
             onClick={() => openModal("approved")}
             className="px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700"
           >
