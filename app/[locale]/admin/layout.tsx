@@ -1,6 +1,7 @@
 import { adminGuard } from "./guard";
 import Link from "next/link";
 import React from "react";
+import AdminNotificationBell from "./components/AdminNotificationBell";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -43,7 +44,10 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
       </aside>
 
       {/* CONTENU */}
-      <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-x-auto">
+      <main className="flex-1 p-4 sm:p-6 md:p-10 overflow-x-auto space-y-6">
+        <div className="flex items-center justify-end">
+          <AdminNotificationBell />
+        </div>
         {children}
       </main>
     </div>
