@@ -16,12 +16,14 @@ export default async function HomePage() {
     prisma.address.count({ where: { userId } }),
     prisma.user.findUnique({
       where: { id: userId },
-      select: { preferredLanguage: true },
+      select: { preferredLanguage: true, role: true, address: true },
     }),
   ]);
 
+  const hasAddress =
+    addressCount > 0 || (user?.role === "partner" && Boolean(user?.address?.trim()));
   const onboardingIncomplete =
-    addressCount < 1 || !user?.preferredLanguage;
+    !hasAddress || !user?.preferredLanguage;
 
   return (
     <HomePageClient onboardingIncomplete={onboardingIncomplete} />
