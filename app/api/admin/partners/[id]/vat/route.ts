@@ -1,6 +1,7 @@
 import React from "react";
 import { sendTemplatedEmail } from "@/lib/emails/sendTemplatedEmail";
 import { logAdminAction } from "@/lib/logAdminAction";
+import { createPartnerVatCorrectionToken } from "@/lib/auth/partnerVatCorrectionToken";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
@@ -342,6 +343,8 @@ export async function PATCH(
         process.env.NEXTAUTH_URL ||
         "https://locaplux.com";
 
+const correctionToken = await createPartnerVatCorrectionToken(id);
+      const correctionUrl = `${baseUrl}/fr/partner/vat-correction?token=${encodeURIComponent(correctionToken)}`;
       await sendTemplatedEmail({
         to: partner.email,
         subject: "Action requise : vérification de votre numéro de TVA",
@@ -368,11 +371,10 @@ export async function PATCH(
           React.createElement(
             "p",
             null,
-            "Merci de vérifier ou corriger vos informations depuis votre espace partenaire : ",
+            "Merci de mettre à jour votre numéro de TVA sur cette page dédiée : ",
             React.createElement(
               "a",
-              { href: `${baseUrl}/fr/auth/login?callbackUrl=%2Ffr%2Fpartner%2Faccount` },
-              `${baseUrl}/fr/auth/login?callbackUrl=%2Ffr%2Fpartner%2Faccount`
+              { href: correctionUrl }, correctionUrl
             ),
             "."
           ),
