@@ -143,15 +143,15 @@ export default function Header() {
   const effectiveTotalNotifs = totalNotifs + (role === "admin" ? adminAlerts.count : 0);
 
   useEffect(() => {
-    if (totalNotifs === 0) {
+    if (effectiveTotalNotifs === 0) {
       setBellSilencedForCount(null);
-    } else if (bellSilencedForCount !== null && totalNotifs > bellSilencedForCount) {
+    } else if (bellSilencedForCount !== null && effectiveTotalNotifs > bellSilencedForCount) {
       setBellSilencedForCount(null);
     }
-  }, [totalNotifs, bellSilencedForCount]);
+  }, [effectiveTotalNotifs, bellSilencedForCount]);
 
   const shouldRingBell =
-    totalNotifs > 0 && !openNotif && bellSilencedForCount !== effectiveTotalNotifs;
+    effectiveTotalNotifs > 0 && !openNotif && bellSilencedForCount !== effectiveTotalNotifs;
 
   const messagesHref =
     role === "partner" ? `/${locale}/partner/messages` : `/${locale}/account/messages`;
@@ -255,8 +255,8 @@ export default function Header() {
                 onClick={() => {
                   setOpenNotif((v) => {
                     const next = !v;
-                    if (next && totalNotifs > 0) {
-                      setBellSilencedForCount(totalNotifs);
+                    if (next && effectiveTotalNotifs > 0) {
+                      setBellSilencedForCount(effectiveTotalNotifs);
                     }
                     return next;
                   });
@@ -269,9 +269,7 @@ export default function Header() {
                 </span>
 
                 {effectiveTotalNotifs > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
-                    {totalNotifs}
-                  </span>
+                  <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">{effectiveTotalNotifs > 99 ? "99+" : effectiveTotalNotifs}</span>
                 )}
               </button>
 
@@ -287,12 +285,12 @@ export default function Header() {
                     <span>{t("notifications")}</span>
                     {effectiveTotalNotifs > 0 && (
                       <span className="text-[11px] font-normal text-gray-500 dark:text-gray-400">
-                        {totalNotifs} en attente
+                        {effectiveTotalNotifs} en attente
                       </span>
                     )}
                   </div>
 
-                  {totalNotifs === 0 && (
+                  {effectiveTotalNotifs === 0 && (
                     <div className="px-3 py-3 text-gray-600 dark:text-gray-400">
                       {t("noNotifications")}
             {role === "admin" && adminAlerts.items.length > 0 && (
