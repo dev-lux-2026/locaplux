@@ -28,6 +28,17 @@ export default function Header() {
     unreadQuestions: 0,
     newOrders: 0,
   });
+  const [adminAlerts, setAdminAlerts] = useState<{
+    count: number;
+    items: Array<{
+      id: string;
+      type: "vat_submitted" | "partner_pending" | "product_pending";
+      title: string;
+      description: string;
+      href: string;
+      createdAt: string;
+    }>;
+  }>({ count: 0, items: [] });
 
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -94,6 +105,31 @@ export default function Header() {
       clearInterval(interval);
     };
   }, [session?.user, pathname]);
+  useEffect(() => {
+    if (role !== "admin") {
+      setAdminAlerts({ count: 0, items: [] });
+      return;
+    }
+    let active = true;
+    const loadAdminAlerts = async () => {
+      try {
+        const res = await fetch("/api/admin/notifications", { cache: "no-store" });
+        if (res.ok && active) {
+          const data = await res.json();
+          setAdminAlerts({
+            count: Number(data?.count || 0),
+            items: Array.isArray(data?.items) ? data.items : [],
+          });
+        }
+      } catch {}
+    };
+    void loadAdminAlerts();
+    const interval = setInterval(loadAdminAlerts, 30000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [role, pathname]);
 
 
   const sessionUserId = (session?.user as { id?: string } | undefined)?.id ?? null;
@@ -104,6 +140,7 @@ export default function Header() {
   }, [sessionUserId]);
   const totalNotifs =
     counts.unreadMessages + counts.unreadQuestions + counts.newOrders;
+  const effectiveTotalNotifs = totalNotifs + (role === "admin" ? adminAlerts.count : 0);
 
   useEffect(() => {
     if (totalNotifs === 0) {
@@ -114,7 +151,7 @@ export default function Header() {
   }, [totalNotifs, bellSilencedForCount]);
 
   const shouldRingBell =
-    totalNotifs > 0 && !openNotif && bellSilencedForCount !== totalNotifs;
+    totalNotifs > 0 && !openNotif && bellSilencedForCount !== effectiveTotalNotifs;
 
   const messagesHref =
     role === "partner" ? `/${locale}/partner/messages` : `/${locale}/account/messages`;
@@ -231,7 +268,7 @@ export default function Header() {
                   🔔
                 </span>
 
-                {totalNotifs > 0 && (
+                {effectiveTotalNotifs > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
                     {totalNotifs}
                   </span>
@@ -248,7 +285,7 @@ export default function Header() {
                 >
                   <div className="px-3 py-2 font-semibold bg-gray-100 dark:bg-white/5 flex items-center justify-between">
                     <span>{t("notifications")}</span>
-                    {totalNotifs > 0 && (
+                    {effectiveTotalNotifs > 0 && (
                       <span className="text-[11px] font-normal text-gray-500 dark:text-gray-400">
                         {totalNotifs} en attente
                       </span>
@@ -258,6 +295,24 @@ export default function Header() {
                   {totalNotifs === 0 && (
                     <div className="px-3 py-3 text-gray-600 dark:text-gray-400">
                       {t("noNotifications")}
+            {role === "admin" && adminAlerts.items.length > 0 && (
+              <div className="border-t border-gray-200 dark:border-white/10 mt-1 pt-1">
+                <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Alertes admin ({adminAlerts.count})
+                </div>
+                {adminAlerts.items.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/${locale}${item.href}`}
+                    onClick={() => setOpenNotif(false)}
+                    className="block px-3 py-2 text-[12px] hover:bg-gray-100 dark:hover:bg-white/5"
+                  >
+                    <div className="font-medium">{item.title}</div>
+                    <div className="text-[11px] text-gray-500 dark:text-gray-400">{item.description}</div>
+                  </Link>
+                ))}
+              </div>
+            )}
                     </div>
                   )}
 
