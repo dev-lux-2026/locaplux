@@ -135,6 +135,19 @@ export async function POST(req: Request) {
         );
       }
 
+      const buyerEmail = String(sessionAuth?.user?.email ?? "").trim().toLowerCase();
+      const sellerEmail = String(product.partner?.email ?? "").trim().toLowerCase();
+      const isSelfPurchase =
+        (Boolean(sessionAuth?.user?.id) && product.partnerId === sessionAuth.user.id) ||
+        (Boolean(buyerEmail) && Boolean(sellerEmail) && buyerEmail === sellerEmail);
+
+      if (isSelfPurchase) {
+        return NextResponse.json(
+          { error: `Vous ne pouvez pas acheter votre propre produit : « ${product.name} ».` },
+          { status: 400 }
+        );
+      }
+
       if (product.stock < item.quantity) {
         return NextResponse.json(
           {
