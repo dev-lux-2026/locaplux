@@ -293,7 +293,9 @@ export default function Header() {
                   {effectiveTotalNotifs === 0 && (
                     <div className="px-3 py-3 text-gray-600 dark:text-gray-400">
                       {t("noNotifications")}
-            {role === "admin" && adminAlerts.items.length > 0 && (
+                    </div>
+                  )}
+{role === "admin" && adminAlerts.items.length > 0 && (
               <div className="border-t border-gray-200 dark:border-white/10 mt-1 pt-1">
                 <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
                   Alertes admin ({adminAlerts.count})
@@ -309,8 +311,6 @@ export default function Header() {
                     <div className="text-[11px] text-gray-500 dark:text-gray-400">{item.description}</div>
                   </Link>
                 ))}
-              </div>
-            )}
                     </div>
                   )}
 
