@@ -129,7 +129,7 @@ export default function Header() {
       active = false;
       clearInterval(interval);
     };
-  }, [role, pathname]);
+  }, [role, pathname, openNotif]);
 
 
   const sessionUserId = (session?.user as { id?: string } | undefined)?.id ?? null;

@@ -73,8 +73,15 @@ export async function GET() {
       : []),
   ];
 
-  return NextResponse.json({
-    count: items.length,
-    items,
-  });
+  return NextResponse.json(
+    {
+      count: items.length,
+      items,
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+      },
+    }
+  );
 }
