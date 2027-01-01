@@ -9,7 +9,7 @@ import {
   syncCartForUser,
 } from "@/lib/cart";
 import { useSession, signOut } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { usePathname, useSearchParams, useRouter, useParams } from "next/navigation";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { usePartnerQuickAction } from "@/lib/partnerQuickAction";
@@ -22,6 +22,7 @@ export default function Header() {
   const { data: session } = useSession();
   const [openMenu, setOpenMenu] = useState(false);
   const [openNotif, setOpenNotif] = useState(false);
+  const notifRef = useRef<HTMLDivElement | null>(null);
   const [bellSilencedForCount, setBellSilencedForCount] = useState<number | null>(null);
   const [counts, setCounts] = useState({
     unreadMessages: 0,
@@ -32,7 +33,7 @@ export default function Header() {
     count: number;
     items: Array<{
       id: string;
-      type: "vat_submitted" | "partner_pending" | "product_pending";
+      type: "vat_submitted" | "partner_pending" | "product_pending" | "support_ticket" | "category_pending" | "product_report" | "fraud_attempt";
       title: string;
       description: string;
       href: string;
@@ -150,6 +151,24 @@ export default function Header() {
     }
   }, [effectiveTotalNotifs, bellSilencedForCount]);
 
+  useEffect(() => {
+    if (!openNotif) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setOpenNotif(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpenNotif(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [openNotif]);
+
   const shouldRingBell =
     effectiveTotalNotifs > 0 && !openNotif && bellSilencedForCount !== effectiveTotalNotifs;
 
@@ -248,7 +267,7 @@ export default function Header() {
           )}
 
           {session && (
-            <div className="relative">
+            <div className="relative" ref={notifRef}>
               <button
                 type="button"
                 aria-label={t("notifications")}
@@ -334,7 +353,7 @@ export default function Header() {
                     </Link>
                   )}
 
-                  {counts.unreadMessages > 0 && (
+                  {role !== "admin" && counts.unreadMessages > 0 && (
                     <Link
                       href={messagesHref}
                       onClick={() => setOpenNotif(false)}
@@ -352,7 +371,7 @@ export default function Header() {
                     </Link>
                   )}
 
-                  {counts.unreadQuestions > 0 && (
+                  {role !== "admin" && counts.unreadQuestions > 0 && (
                     <Link
                       href={questionsHref}
                       onClick={() => setOpenNotif(false)}
@@ -390,7 +409,7 @@ export default function Header() {
           <ThemeIcon />
 
           {session && (
-            <div className="relative">
+            <div className="relative" ref={notifRef}>
               <button
                 type="button"
                 onClick={() => {
@@ -541,7 +560,7 @@ export default function Header() {
                             Suivi après achat
                           </div>
                         </div>
-                        {counts.unreadMessages > 0 && (
+                        {role !== "admin" && counts.unreadMessages > 0 && (
                           <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
                             {counts.unreadMessages}
                           </span>
@@ -561,7 +580,7 @@ export default function Header() {
                               : "Réponses avant achat"}
                           </div>
                         </div>
-                        {counts.unreadQuestions > 0 && (
+                        {role !== "admin" && counts.unreadQuestions > 0 && (
                           <span className="bg-red-600 text-white text-[11px] font-semibold px-2 py-0.5 rounded-full">
                             {counts.unreadQuestions}
                           </span>
